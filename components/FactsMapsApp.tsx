@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  Brain,
   Compass,
   Flame,
   Globe2,
@@ -12,8 +13,12 @@ import {
   X,
 } from "lucide-react";
 import { AnimatedCounter } from "@/components/AnimatedCounter";
+import {
+  MemoryQuizHub,
+  type MemoryQuizLaunchOptions,
+} from "@/components/MemoryQuizHub";
 import { PassportView } from "@/components/PassportView";
-import { QuizGate } from "@/components/QuizGate";
+import { QuizGate, type QuizSessionMode } from "@/components/QuizGate";
 import { StoryDeckCard } from "@/components/StoryDeckCard";
 import { TierSelector } from "@/components/TierSelector";
 import { fetchNewStory } from "@/lib/api";
@@ -36,20 +41,65 @@ import type {
 
 const QUIZ_GATE_TARGET = 3;
 
-type ActiveTab = "discover" | "passport";
+type ActiveScreen = "discover" | "quiz" | "memory" | "passport";
+
+function shuffleArray<T>(list: T[]): T[] {
+  const arr = [...list];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function pickPrimaryQuestion(
+  story: StoryCard,
+  prioritizePinDrop: boolean,
+  isThrowback: boolean
+): QuizItemWithStory | null {
+  if (!story.quiz_questions || story.quiz_questions.length === 0) return null;
+  const sorted = prioritizePinDrop
+    ? [...story.quiz_questions].sort(
+        (a, b) =>
+          Number(Boolean(b.location_pin?.eligible)) -
+          Number(Boolean(a.location_pin?.eligible))
+      )
+    : shuffleArray(story.quiz_questions);
+
+  const chosen = sorted[0];
+  if (!chosen) return null;
+  return {
+    storyId: story.id,
+    storyTitle: story.title,
+    eraLabel: story.era_label,
+    tier: story.tier,
+    isThrowback,
+    question: chosen,
+  };
+}
 
 export function FactsMapsApp() {
   const [progress, setProgress] = useState<PlayerProgress>(createInitialProgress);
   const [hydrated, setHydrated] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<ActiveTab>("discover");
+  const [activeScreen, setActiveScreen] = useState<ActiveScreen>("discover");
   const [currentStory, setCurrentStory] = useState<StoryCard | null>(null);
   const [storyMode, setStoryMode] = useState<"gemini" | "curated">("curated");
   const [modeNotice, setModeNotice] = useState<string | null>(null);
   const [dismissedNotice, setDismissedNotice] = useState(false);
 
   const [storyBatch, setStoryBatch] = useState<StoryCard[]>([]);
-  const [inQuizGate, setInQuizGate] = useState(false);
+  const [activeQuizMode, setActiveQuizMode] = useState<QuizSessionMode>("batch");
+  const [activeQuizItems, setActiveQuizItems] = useState<QuizItemWithStory[]>([]);
+  const [activeQuizKey, setActiveQuizKey] = useState(0);
+  const [lastMemoryOptions, setLastMemoryOptions] =
+    useState<MemoryQuizLaunchOptions>({
+      tierFilter: "all",
+      questionCount: 5,
+      prioritizePinDrop: false,
+    });
+  const [includeThrowbacksInBatch, setIncludeThrowbacksInBatch] = useState(true);
+
   const [loadingStory, setLoadingStory] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [topicInput, setTopicInput] = useState("");
@@ -211,34 +261,120 @@ export function FactsMapsApp() {
   }, [loadStory]);
 
   const handleTierChange = (tier: TierId) => {
-    setInQuizGate(false);
-    setActiveTab("discover");
+    setActiveScreen("discover");
     updateProgress((prev) => ({ ...prev, activeTier: tier }));
     void loadStory(tier, { resetBatch: true });
   };
 
-  const quizItems: QuizItemWithStory[] = useMemo(() => {
-    const items: QuizItemWithStory[] = [];
+  /**
+   * Transitions from the 3-story Discover screen to the dedicated, spoiler-free Quiz Screen.
+   * Pulls 1 question per story from the 3-story batch (shuffled) + optionally mixes in
+   * 1-2 past "Memory Throwback" questions from older discovered stories!
+   */
+  const handleLaunchBatchQuiz = () => {
+    if (storyBatch.length === 0) return;
+
+    const batchTitles = new Set(storyBatch.map((s) => s.title.toLowerCase()));
+    const batchQuestions: QuizItemWithStory[] = [];
+
     for (const story of storyBatch) {
-      const sortedQs = [...story.quiz_questions].sort(
-        (a, b) => Number(b.location_pin.eligible) - Number(a.location_pin.eligible)
+      const item = pickPrimaryQuestion(story, true, false);
+      if (item) batchQuestions.push(item);
+    }
+
+    // Mix in up to 2 throwback questions from past stories when enabled
+    const throwbackQuestions: QuizItemWithStory[] = [];
+    if (includeThrowbacksInBatch) {
+      const olderStories = shuffleArray(
+        progress.savedStories.filter(
+          (s) =>
+            !batchTitles.has(s.title.toLowerCase()) &&
+            s.quiz_questions?.length > 0
+        )
       );
-      for (const q of sortedQs.slice(0, 2)) {
-        items.push({
-          storyId: story.id,
-          storyTitle: story.title,
-          eraLabel: story.era_label,
-          tier: story.tier,
-          question: q,
-        });
+      for (const oldStory of olderStories.slice(0, 2)) {
+        const item = pickPrimaryQuestion(oldStory, false, true);
+        if (item) throwbackQuestions.push(item);
       }
     }
-    return items.slice(0, 5);
-  }, [storyBatch]);
 
-  const handleLaunchQuiz = () => {
-    if (quizItems.length === 0) return;
-    setInQuizGate(true);
+    const combined = shuffleArray([...batchQuestions, ...throwbackQuestions]).slice(
+      0,
+      5
+    );
+    if (combined.length === 0) return;
+
+    setActiveQuizMode("batch");
+    setActiveQuizItems(combined);
+    setActiveQuizKey((k) => k + 1);
+    setActiveScreen("quiz");
+  };
+
+  /**
+   * Launches a dedicated Memory Quiz strictly from past stories so players
+   * can test long-term recall anytime without seeing the story cards.
+   */
+  const handleStartMemoryQuiz = (options: MemoryQuizLaunchOptions) => {
+    setLastMemoryOptions(options);
+
+    const pool = progress.savedStories.filter(
+      (s) =>
+        s.quiz_questions?.length > 0 &&
+        (options.tierFilter === "all" || s.tier === options.tierFilter)
+    );
+
+    const shuffledStories = shuffleArray(pool);
+    const items: QuizItemWithStory[] = [];
+
+    // First pass: 1 question per distinct past story for maximum variety
+    for (const story of shuffledStories) {
+      if (options.prioritizePinDrop) {
+        const pinQ = story.quiz_questions.find((q) => q.location_pin?.eligible);
+        if (pinQ) {
+          items.push({
+            storyId: story.id,
+            storyTitle: story.title,
+            eraLabel: story.era_label,
+            tier: story.tier,
+            isThrowback: true,
+            question: pinQ,
+          });
+        }
+      } else {
+        const picked = pickPrimaryQuestion(story, false, true);
+        if (picked) items.push(picked);
+      }
+      if (items.length >= options.questionCount) break;
+    }
+
+    // Second pass: if player has fewer than 5 stories so far, pull secondary questions
+    if (items.length < options.questionCount) {
+      const usedQs = new Set(items.map((i) => i.question.question));
+      for (const story of shuffledStories) {
+        for (const q of story.quiz_questions) {
+          if (usedQs.has(q.question)) continue;
+          if (options.prioritizePinDrop && !q.location_pin?.eligible) continue;
+          items.push({
+            storyId: story.id,
+            storyTitle: story.title,
+            eraLabel: story.era_label,
+            tier: story.tier,
+            isThrowback: true,
+            question: q,
+          });
+          usedQs.add(q.question);
+          if (items.length >= options.questionCount) break;
+        }
+        if (items.length >= options.questionCount) break;
+      }
+    }
+
+    if (items.length === 0) return;
+
+    setActiveQuizMode("memory");
+    setActiveQuizItems(shuffleArray(items));
+    setActiveQuizKey((k) => k + 1);
+    setActiveScreen("quiz");
   };
 
   const handleQuizAnswerRecorded = (isCorrect: boolean) => {
@@ -266,22 +402,22 @@ export function FactsMapsApp() {
 
   const handleFinishQuiz = () => {
     updateProgress((prev) => recordQuizCompleted(prev));
-    setInQuizGate(false);
+    setActiveScreen("discover");
     void loadStory(progressRef.current.activeTier, { resetBatch: true });
   };
 
   const handleOpenPassportFromQuiz = () => {
     updateProgress((prev) => recordQuizCompleted(prev));
-    setInQuizGate(false);
-    setStoryBatch([]);
-    setActiveTab("passport");
+    if (activeQuizMode === "batch") {
+      setStoryBatch([]);
+    }
+    setActiveScreen("passport");
   };
 
   const handleReopenSavedStory = (story: StoryCard) => {
     setCurrentStory(story);
     setStoryBatch([story]);
-    setInQuizGate(false);
-    setActiveTab("discover");
+    setActiveScreen("discover");
   };
 
   const handleResetProgress = async () => {
@@ -289,26 +425,26 @@ export function FactsMapsApp() {
     setProgress(fresh);
     progressRef.current = fresh;
     setStoryBatch([]);
-    setInQuizGate(false);
-    setActiveTab("discover");
+    setActiveScreen("discover");
     void loadStory(fresh.activeTier, { resetBatch: true });
   };
 
   const level = getExplorerLevel(progress.xp);
   const activeTierCfg = TIERS[progress.activeTier];
+  const olderStoriesCount = Math.max(
+    0,
+    progress.savedStories.length - storyBatch.length
+  );
 
   return (
     <div className="min-h-screen bg-parchment-100 text-ink-900">
       {/* Sticky Editorial Top Navigation & HUD */}
       <header className="sticky top-0 z-30 border-b border-parchment-300/80 bg-parchment-50/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-2.5 px-4 py-3 sm:px-6">
           {/* Brand Wordmark */}
           <button
             type="button"
-            onClick={() => {
-              setActiveTab("discover");
-              setInQuizGate(false);
-            }}
+            onClick={() => setActiveScreen("discover")}
             className="flex items-center gap-2.5 text-left"
           >
             <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-ink-900 text-gold-400 shadow-sm">
@@ -324,11 +460,11 @@ export function FactsMapsApp() {
             </div>
           </button>
 
-          {/* HUD Pills: Streak + XP + Nav */}
+          {/* HUD Pills: Streak + XP + Screen Nav */}
           <div className="flex items-center gap-2">
             <div
               title="Daily Discovery Streak"
-              className="hidden items-center gap-1 rounded-full border border-orange-200 bg-orange-50 px-2.5 py-1 text-xs font-bold text-terracotta-600 sm:inline-flex"
+              className="hidden items-center gap-1 rounded-full border border-orange-200 bg-orange-50 px-2.5 py-1 text-xs font-bold text-terracotta-600 md:inline-flex"
             >
               <Flame className="h-3.5 w-3.5 fill-terracotta-500 text-terracotta-500" />
               <span>{progress.streak}d</span>
@@ -336,21 +472,21 @@ export function FactsMapsApp() {
 
             <div
               title={`Level ${level.level}: ${level.title}`}
-              className="inline-flex items-center gap-1.5 rounded-full border border-parchment-300 bg-parchment-100 px-3 py-1 text-xs font-bold text-ink-900"
+              className="hidden items-center gap-1.5 rounded-full border border-parchment-300 bg-parchment-100 px-3 py-1 text-xs font-bold text-ink-900 sm:inline-flex"
             >
               <Sparkles className="h-3.5 w-3.5 text-gold-600" />
               <AnimatedCounter value={progress.xp} suffix=" XP" />
             </div>
 
             <nav
-              aria-label="Primary sections"
+              aria-label="Primary screens"
               className="flex items-center rounded-full border border-parchment-300 bg-parchment-100 p-0.5"
             >
               <button
                 type="button"
-                onClick={() => setActiveTab("discover")}
+                onClick={() => setActiveScreen("discover")}
                 className={`rounded-full px-3 py-1 text-xs font-bold transition ${
-                  activeTab === "discover"
+                  activeScreen === "discover"
                     ? "bg-ink-900 text-parchment-50 shadow-sm"
                     : "text-ink-700 hover:text-ink-900"
                 }`}
@@ -359,9 +495,22 @@ export function FactsMapsApp() {
               </button>
               <button
                 type="button"
-                onClick={() => setActiveTab("passport")}
+                onClick={() => setActiveScreen("memory")}
                 className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold transition ${
-                  activeTab === "passport"
+                  activeScreen === "memory" ||
+                  (activeScreen === "quiz" && activeQuizMode === "memory")
+                    ? "bg-ink-900 text-parchment-50 shadow-sm"
+                    : "text-ink-700 hover:text-ink-900"
+                }`}
+              >
+                <Brain className="h-3.5 w-3.5" />
+                Memory Quiz
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveScreen("passport")}
+                className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold transition ${
+                  activeScreen === "passport"
                     ? "bg-ink-900 text-parchment-50 shadow-sm"
                     : "text-ink-700 hover:text-ink-900"
                 }`}
@@ -371,7 +520,7 @@ export function FactsMapsApp() {
                 {progress.passportStamps.length > 0 && (
                   <span
                     className={`ml-0.5 rounded-full px-1.5 text-[10px] ${
-                      activeTab === "passport"
+                      activeScreen === "passport"
                         ? "bg-gold-500 text-ink-900"
                         : "bg-atlas-100 text-atlas-800"
                     }`}
@@ -385,9 +534,9 @@ export function FactsMapsApp() {
         </div>
       </header>
 
-      {/* Main Editorial Stage */}
+      {/* Main Editorial Stage — Completely Separate Screens */}
       <main className="mx-auto max-w-4xl px-4 pb-16 pt-5 sm:px-6 sm:pt-7">
-        {modeNotice && !dismissedNotice && activeTab === "discover" && (
+        {modeNotice && !dismissedNotice && activeScreen === "discover" && (
           <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-parchment-300 bg-parchment-50/90 px-4 py-2.5 text-xs text-ink-700">
             <div className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 shrink-0 text-atlas-600" />
@@ -404,84 +553,126 @@ export function FactsMapsApp() {
           </div>
         )}
 
-        {activeTab === "passport" ? (
+        {activeScreen === "quiz" ? (
+          /* DEDICATED QUIZ SCREEN — Story cards are completely unmounted/hidden! */
+          <QuizGate
+            key={activeQuizKey}
+            mode={activeQuizMode}
+            items={activeQuizItems}
+            onAnswerRecorded={handleQuizAnswerRecorded}
+            onPinDropRecorded={handlePinDropRecorded}
+            onFinishQuiz={handleFinishQuiz}
+            onPlayMemoryQuizAgain={() => handleStartMemoryQuiz(lastMemoryOptions)}
+            onOpenPassport={handleOpenPassportFromQuiz}
+            onAbandonQuiz={() =>
+              setActiveScreen(
+                activeQuizMode === "memory" ? "memory" : "discover"
+              )
+            }
+          />
+        ) : activeScreen === "memory" ? (
+          /* DEDICATED MEMORY QUIZ HUB — Quiz across past stories */
+          <MemoryQuizHub
+            savedStories={progress.savedStories}
+            onStartMemoryQuiz={handleStartMemoryQuiz}
+            onGoDiscover={() => setActiveScreen("discover")}
+          />
+        ) : activeScreen === "passport" ? (
+          /* PASSPORT WORLD MAP SCREEN */
           <PassportView
             progress={progress}
             onSelectSavedStory={handleReopenSavedStory}
+            onOpenMemoryQuiz={() => setActiveScreen("memory")}
             onResetProgress={handleResetProgress}
           />
         ) : (
+          /* DISCOVER SCREEN — Read/Listen to 3 stories before entering Quiz Screen */
           <div className="space-y-5">
-            {!inQuizGate && (
-              <section aria-label="Difficulty tier selection" className="space-y-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <span className="text-xs font-bold uppercase tracking-wider text-ink-500">
-                      Choose Your Discovery Tier
-                    </span>
-                    <span className="ml-2 hidden text-xs text-ink-500 sm:inline">
-                      — {activeTierCfg.tagline}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowTopicBar((v) => !v)}
-                    className="inline-flex items-center gap-1 rounded-full border border-parchment-300 bg-parchment-50 px-3 py-1 text-xs font-semibold text-ink-700 transition hover:border-atlas-500 hover:text-atlas-800"
-                  >
-                    <Search className="h-3 w-3" />
-                    {showTopicBar ? "Hide Topic Filter" : "Pick a Topic"}
-                  </button>
+            <section
+              aria-label="Difficulty tier selection"
+              className="space-y-2.5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="text-xs font-bold uppercase tracking-wider text-ink-500">
+                    Choose Your Discovery Tier
+                  </span>
+                  <span className="ml-2 hidden text-xs text-ink-500 sm:inline">
+                    — {activeTierCfg.tagline}
+                  </span>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setShowTopicBar((v) => !v)}
+                  className="inline-flex items-center gap-1 rounded-full border border-parchment-300 bg-parchment-50 px-3 py-1 text-xs font-semibold text-ink-700 transition hover:border-atlas-500 hover:text-atlas-800"
+                >
+                  <Search className="h-3 w-3" />
+                  {showTopicBar ? "Hide Topic Filter" : "Pick a Topic"}
+                </button>
+              </div>
 
-                <TierSelector
-                  activeTier={progress.activeTier}
-                  onChangeTier={handleTierChange}
-                  disabled={loadingStory}
-                />
+              <TierSelector
+                activeTier={progress.activeTier}
+                onChangeTier={handleTierChange}
+                disabled={loadingStory}
+              />
 
-                <AnimatePresence>
-                  {showTopicBar && (
-                    <motion.form
-                      initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: "auto" }}
-                      exit={{ opacity: 0, height: 0 }}
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        void loadStory(progress.activeTier, {
-                          topic: topicInput,
-                        });
-                      }}
-                      className="flex items-center gap-2 overflow-hidden pt-1"
+              <AnimatePresence>
+                {showTopicBar && (
+                  <motion.form
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={{ opacity: 0, height: 0 }}
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void loadStory(progress.activeTier, {
+                        topic: topicInput,
+                      });
+                    }}
+                    className="flex items-center gap-2 overflow-hidden pt-1"
+                  >
+                    <input
+                      type="text"
+                      value={topicInput}
+                      onChange={(e) => setTopicInput(e.target.value)}
+                      placeholder="e.g., Silk Road inventions, ancient Japan, strange Olympics, space race..."
+                      className="w-full rounded-2xl border border-parchment-300 bg-parchment-50 px-4 py-2.5 text-sm text-ink-900 placeholder:text-ink-500 focus:border-atlas-500 focus:outline-none"
+                    />
+                    <button
+                      type="submit"
+                      disabled={loadingStory || !topicInput.trim()}
+                      className="shrink-0 rounded-2xl bg-ink-900 px-4 py-2.5 text-sm font-bold text-parchment-50 transition hover:bg-ink-700 disabled:opacity-50"
                     >
-                      <input
-                        type="text"
-                        value={topicInput}
-                        onChange={(e) => setTopicInput(e.target.value)}
-                        placeholder="e.g., Silk Road inventions, ancient Japan, strange Olympics, space race..."
-                        className="w-full rounded-2xl border border-parchment-300 bg-parchment-50 px-4 py-2.5 text-sm text-ink-900 placeholder:text-ink-500 focus:border-atlas-500 focus:outline-none"
-                      />
-                      <button
-                        type="submit"
-                        disabled={loadingStory || !topicInput.trim()}
-                        className="shrink-0 rounded-2xl bg-ink-900 px-4 py-2.5 text-sm font-bold text-parchment-50 transition hover:bg-ink-700 disabled:opacity-50"
-                      >
-                        Explore
-                      </button>
-                    </motion.form>
-                  )}
-                </AnimatePresence>
-              </section>
+                      Explore
+                    </button>
+                  </motion.form>
+                )}
+              </AnimatePresence>
+            </section>
+
+            {/* Optional toggle to mix past throwback questions into the 3-story Quiz Gate */}
+            {olderStoriesCount > 0 && storyBatch.length >= QUIZ_GATE_TARGET && (
+              <label className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-amber-300/70 bg-amber-50/80 px-4 py-3 text-xs sm:text-sm">
+                <div className="flex items-center gap-2">
+                  <Brain className="h-4 w-4 shrink-0 text-amber-800" />
+                  <span className="font-medium text-ink-900">
+                    Mix in <strong>past story memory questions</strong> from your{" "}
+                    {olderStoriesCount} earlier{" "}
+                    {olderStoriesCount === 1 ? "story" : "stories"} during the quiz
+                  </span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={includeThrowbacksInBatch}
+                  onChange={(e) =>
+                    setIncludeThrowbacksInBatch(e.target.checked)
+                  }
+                  className="h-4 w-4 accent-atlas-600"
+                />
+              </label>
             )}
 
-            {inQuizGate ? (
-              <QuizGate
-                items={quizItems}
-                onAnswerRecorded={handleQuizAnswerRecorded}
-                onPinDropRecorded={handlePinDropRecorded}
-                onFinishQuiz={handleFinishQuiz}
-                onOpenPassport={handleOpenPassportFromQuiz}
-              />
-            ) : errorMessage ? (
+            {errorMessage ? (
               <div className="rounded-3xl border border-terracotta-500/30 bg-parchment-50 p-8 text-center shadow-card">
                 <p className="text-sm font-semibold text-terracotta-600">
                   {errorMessage}
@@ -518,7 +709,7 @@ export function FactsMapsApp() {
                       topic: topicInput.trim() || undefined,
                     })
                   }
-                  onLaunchQuiz={handleLaunchQuiz}
+                  onLaunchQuiz={handleLaunchBatchQuiz}
                 />
               </AnimatePresence>
             ) : null}

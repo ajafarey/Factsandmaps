@@ -5,10 +5,13 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
   Award,
+  Brain,
   CheckCircle2,
   Compass,
   Globe2,
+  History,
   MapPin,
+  RotateCcw,
   Sparkles,
   XCircle,
 } from "lucide-react";
@@ -18,23 +21,28 @@ import type { PinDropResult } from "@/lib/geo";
 import { triggerHaptic } from "@/lib/haptics";
 import type { QuizItemWithStory } from "@/types/game";
 
+export type QuizSessionMode = "batch" | "memory";
+
 interface QuizGateProps {
+  mode: QuizSessionMode;
   items: QuizItemWithStory[];
   onAnswerRecorded: (isCorrect: boolean) => void;
-  onPinDropRecorded: (
-    item: QuizItemWithStory,
-    result: PinDropResult
-  ) => void;
+  onPinDropRecorded: (item: QuizItemWithStory, result: PinDropResult) => void;
   onFinishQuiz: () => void;
+  onPlayMemoryQuizAgain?: () => void;
   onOpenPassport: () => void;
+  onAbandonQuiz?: () => void;
 }
 
 export function QuizGate({
+  mode,
   items,
   onAnswerRecorded,
   onPinDropRecorded,
   onFinishQuiz,
+  onPlayMemoryQuizAgain,
   onOpenPassport,
+  onAbandonQuiz,
 }: QuizGateProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
@@ -46,10 +54,19 @@ export function QuizGate({
   const [stampedLocations, setStampedLocations] = useState<string[]>([]);
   const [completed, setCompleted] = useState(false);
 
+  // Scroll to top when entering the dedicated quiz screen so focus is clean
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, [currentIndex, completed]);
+
   const currentItem = items[currentIndex];
   const hasAnswered = selectedIdx !== null;
   const isCorrect =
-    hasAnswered && currentItem && selectedIdx === currentItem.question.correct_index;
+    hasAnswered &&
+    currentItem &&
+    selectedIdx === currentItem.question.correct_index;
 
   // Keyboard 1-4 selection for crisp desktop flow
   useEffect(() => {
@@ -110,22 +127,28 @@ export function QuizGate({
         className="rounded-3xl border border-parchment-300 bg-parchment-50 p-6 text-center shadow-card sm:p-10"
       >
         <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-atlas-100 text-atlas-800">
-          <Award className="h-9 w-9" />
+          {mode === "memory" ? (
+            <Brain className="h-9 w-9" />
+          ) : (
+            <Award className="h-9 w-9" />
+          )}
         </div>
         <div className="text-xs font-bold uppercase tracking-widest text-terracotta-600">
-          Quiz Gate Complete
+          {mode === "memory" ? "Memory Quiz Complete" : "Quiz Round Complete"}
         </div>
         <h2 className="mt-1 font-serif text-3xl font-bold text-ink-900">
-          Bravo, Time Traveler!
+          {mode === "memory" ? "Sharp Memory, Explorer!" : "Bravo, Time Traveler!"}
         </h2>
         <p className="mx-auto mt-2 max-w-md text-sm text-ink-500">
-          Every story you read and every pin you drop expands your living World Passport.
+          {mode === "memory"
+            ? "Testing yourself on past stories locks history into long-term memory."
+            : "Every story you recall and every pin you drop expands your living World Passport."}
         </p>
 
         <div className="mx-auto mt-6 grid max-w-lg grid-cols-3 gap-3">
           <div className="rounded-2xl border border-parchment-300 bg-parchment-100 p-3.5">
             <div className="text-[11px] font-semibold uppercase tracking-wider text-ink-500">
-              Accuracy
+              Recall
             </div>
             <div className="mt-1 font-serif text-2xl font-bold text-ink-900">
               {roundCorrect}/{items.length}
@@ -169,21 +192,33 @@ export function QuizGate({
         )}
 
         <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+          {mode === "memory" && onPlayMemoryQuizAgain ? (
+            <button
+              type="button"
+              onClick={onPlayMemoryQuizAgain}
+              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-atlas-600 px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-atlas-800"
+            >
+              <RotateCcw className="h-4 w-4" />
+              Another Memory Quiz
+            </button>
+          ) : null}
+
           <button
             type="button"
             onClick={onFinishQuiz}
             className="inline-flex items-center justify-center gap-2 rounded-2xl bg-terracotta-500 px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-terracotta-600"
           >
-            Discover Next Stories
+            Discover Next 3 Stories
             <ArrowRight className="h-4 w-4" />
           </button>
+
           <button
             type="button"
             onClick={onOpenPassport}
             className="inline-flex items-center justify-center gap-2 rounded-2xl border border-parchment-300 bg-parchment-100 px-6 py-3 text-sm font-bold text-ink-900 transition hover:bg-parchment-200"
           >
             <Globe2 className="h-4 w-4 text-atlas-600" />
-            View Passport Map
+            View Passport
           </button>
         </div>
       </motion.div>
@@ -195,24 +230,80 @@ export function QuizGate({
     currentItem.question.location_pin.eligible &&
     !pinDropDoneForCurrent;
 
+  const isThrowbackQuestion = mode === "memory" || Boolean(currentItem.isThrowback);
+
   return (
     <>
+      {/* Dedicated Quiz Screen Header Banner */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-ink-900/10 bg-ink-900 px-4 py-3 text-parchment-50">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-parchment-50/15 text-gold-400">
+            {mode === "memory" ? (
+              <Brain className="h-4 w-4" />
+            ) : (
+              <Sparkles className="h-4 w-4" />
+            )}
+          </div>
+          <div>
+            <div className="text-xs font-bold uppercase tracking-wider text-gold-400">
+              {mode === "memory"
+                ? "Memory Quiz • Past Stories Recall"
+                : "Quiz Challenge • Stories Hidden"}
+            </div>
+            <div className="text-xs text-parchment-200">
+              Answer from memory—no peeking back at the story cards!
+            </div>
+          </div>
+        </div>
+
+        {onAbandonQuiz && (
+          <button
+            type="button"
+            onClick={onAbandonQuiz}
+            className="rounded-xl border border-parchment-50/20 px-3 py-1.5 text-xs font-semibold text-parchment-200 transition hover:bg-parchment-50/10 hover:text-white"
+          >
+            Exit Quiz
+          </button>
+        )}
+      </div>
+
+      {/* Progress Dots */}
+      <div className="mb-4 flex items-center gap-1.5">
+        {items.map((_, idx) => (
+          <div
+            key={idx}
+            className={`h-2 flex-1 rounded-full transition-all ${
+              idx < currentIndex
+                ? "bg-atlas-600"
+                : idx === currentIndex
+                  ? "bg-terracotta-500"
+                  : "bg-parchment-300"
+            }`}
+          />
+        ))}
+      </div>
+
       <motion.div
         key={`${currentItem.storyId}-${currentIndex}`}
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
         className="rounded-3xl border border-parchment-300 bg-parchment-50 p-5 shadow-card sm:p-8"
       >
-        {/* Top Progress Header */}
-        <div className="mb-5 flex items-center justify-between gap-2">
-          <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-atlas-100 px-3 py-1 text-xs font-bold uppercase tracking-wider text-atlas-800">
-              <Sparkles className="h-3.5 w-3.5" />
-              Quiz Gate • Question {currentIndex + 1} of {items.length}
-            </div>
-            <div className="mt-1.5 text-xs font-medium text-ink-500">
-              From: <span className="text-ink-700">{currentItem.storyTitle}</span> ({currentItem.eraLabel})
-            </div>
+        {/* Top Progress Header — Deliberately hides story title before answering so nothing spoils the answer! */}
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-atlas-100 px-3 py-1 text-xs font-bold uppercase tracking-wider text-atlas-800">
+              Question {currentIndex + 1} of {items.length}
+            </span>
+            <span className="inline-flex items-center rounded-full border border-parchment-300 bg-parchment-100 px-2.5 py-1 text-xs font-semibold text-ink-700">
+              {currentItem.eraLabel}
+            </span>
+            {isThrowbackQuestion && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-900">
+                <History className="h-3 w-3" />
+                Past Story Memory
+              </span>
+            )}
           </div>
 
           <div className="text-right">
@@ -244,8 +335,7 @@ export function QuizGate({
                 styleClass =
                   "border-emerald-600 bg-emerald-50 text-emerald-950 ring-1 ring-emerald-500/30";
               } else if (isSelected) {
-                styleClass =
-                  "border-terracotta-500 bg-orange-50 text-ink-900";
+                styleClass = "border-terracotta-500 bg-orange-50 text-ink-900";
               } else {
                 styleClass =
                   "border-parchment-200 bg-parchment-100/40 text-ink-500 opacity-70";
@@ -286,7 +376,7 @@ export function QuizGate({
           })}
         </div>
 
-        {/* Immediate Friendly 1-Sentence Rationale */}
+        {/* Immediate Friendly 1-Sentence Rationale + Story Title Reveal AFTER answering */}
         <AnimatePresence>
           {hasAnswered && (
             <motion.div
@@ -298,11 +388,14 @@ export function QuizGate({
                   : "border-amber-300 bg-amber-50/90"
               }`}
             >
-              <div className="mb-1 flex items-center justify-between gap-2">
+              <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-extrabold uppercase tracking-wider text-ink-900">
                   {isCorrect
                     ? "Spot on! (+100 XP)"
                     : "Good guess — here's the twist! (+25 XP)"}
+                </span>
+                <span className="text-xs font-semibold text-ink-500">
+                  Story: <strong className="text-ink-700">{currentItem.storyTitle}</strong>
                 </span>
               </div>
               <p className="text-sm leading-relaxed text-ink-700">

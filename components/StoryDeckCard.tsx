@@ -508,8 +508,8 @@ export function StoryDeckCard({
           <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-ink-700">
             <span>
               {quizReady
-                ? "Quiz Gate Unlocked!"
-                : `Quiz Gate: Story ${storiesInBatch} of ${quizGateTarget}`}
+                ? `All ${quizGateTarget} stories complete — ready for the Quiz Screen!`
+                : `Story ${storiesInBatch} of ${quizGateTarget} — read or listen to ${quizGateTarget - storiesInBatch} more to unlock the Quiz`}
             </span>
             <span className="text-ink-500">
               {Math.min(storiesInBatch, quizGateTarget)}/{quizGateTarget}
@@ -530,19 +530,6 @@ export function StoryDeckCard({
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-2">
-          {storiesInBatch >= 1 && !quizReady && (
-            <button
-              type="button"
-              onClick={() => {
-                void triggerHaptic("medium");
-                onLaunchQuiz();
-              }}
-              className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-atlas-600/30 bg-atlas-50 px-4 py-3 text-sm font-bold text-atlas-800 transition hover:bg-atlas-100 active:scale-[0.98]"
-            >
-              Quiz Now
-            </button>
-          )}
-
           {quizReady ? (
             <button
               type="button"
@@ -552,7 +539,7 @@ export function StoryDeckCard({
               }}
               className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-atlas-600 px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-atlas-800 active:scale-[0.98] sm:flex-initial"
             >
-              Enter Quiz Gate &amp; Pin Drop
+              Start Quiz Screen
               <ArrowRight className="h-4 w-4" />
             </button>
           ) : (
@@ -568,11 +555,11 @@ export function StoryDeckCard({
               {loadingNext ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Fetching Story...
+                  Loading Next Story...
                 </>
               ) : (
                 <>
-                  New Story
+                  Next Story ({storiesInBatch + 1}/{quizGateTarget})
                   <ArrowRight className="h-4 w-4" />
                 </>
               )}

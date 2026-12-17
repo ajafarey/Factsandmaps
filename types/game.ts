@@ -98,5 +98,6 @@ export interface QuizItemWithStory {
   storyTitle: string;
   eraLabel: string;
   tier: TierId;
+  isThrowback?: boolean;
   question: QuizQuestion;
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Award, BookMarked, Compass, Globe2, MapPin, RotateCcw, Trophy } from "lucide-react";
+import { Award, BookMarked, Brain, Compass, Globe2, MapPin, RotateCcw, Trophy } from "lucide-react";
 import { WorldMapCanvas } from "@/components/WorldMapCanvas";
 import { ACHIEVEMENTS, TIERS, getExplorerLevel } from "@/lib/tiers";
 import type { PassportStamp, PlayerProgress, StoryCard } from "@/types/game";
@@ -19,12 +19,14 @@ const WORLD_REGIONS = [
 interface PassportViewProps {
   progress: PlayerProgress;
   onSelectSavedStory: (story: StoryCard) => void;
+  onOpenMemoryQuiz: () => void;
   onResetProgress: () => void;
 }
 
 export function PassportView({
   progress,
   onSelectSavedStory,
+  onOpenMemoryQuiz,
   onResetProgress,
 }: PassportViewProps) {
   const [selectedStamp, setSelectedStamp] = useState<PassportStamp | null>(
@@ -239,6 +241,16 @@ export function PassportView({
                 Discovered Stories ({progress.savedStories.length})
               </h3>
             </div>
+            {progress.savedStories.length > 0 && (
+              <button
+                type="button"
+                onClick={onOpenMemoryQuiz}
+                className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900 transition hover:bg-amber-200"
+              >
+                <Brain className="h-3.5 w-3.5" />
+                Quiz Past Stories
+              </button>
+            )}
           </div>
 
           {progress.savedStories.length === 0 ? (
