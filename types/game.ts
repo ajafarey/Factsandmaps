@@ -1,0 +1,102 @@
+export type TierId = "kindergarten" | "explorer" | "curious" | "deep_diver";
+
+export interface LocationPinInfo {
+  eligible: boolean;
+  location_name: string;
+  latitude: number;
+  longitude: number;
+  hint: string;
+}
+
+export interface QuizQuestion {
+  question: string;
+  options: string[];
+  correct_index: number;
+  rationale: string;
+  location_pin: LocationPinInfo;
+}
+
+export interface StoryCard {
+  id: string;
+  tier: TierId;
+  title: string;
+  era_label: string;
+  hook: string;
+  story_bullets: string[];
+  source_credit: string;
+  follow_up_prompts: string[];
+  quiz_questions: QuizQuestion[];
+}
+
+export interface GenerateStoryResponse {
+  story: StoryCard;
+  mode: "gemini" | "curated";
+  notice?: string;
+}
+
+export interface FollowUpEntry {
+  question: string;
+  answer: string;
+  mode: "gemini" | "curated";
+}
+
+export interface PassportStamp {
+  id: string;
+  storyId: string;
+  title: string;
+  era_label: string;
+  tier: TierId;
+  location_name: string;
+  latitude: number;
+  longitude: number;
+  region: string;
+  bestDistanceKm: number | null;
+  bestBonusPoints: number;
+  discoveredAt: string;
+}
+
+export interface PlayerProgress {
+  xp: number;
+  streak: number;
+  lastPlayedDate: string | null;
+  activeTier: TierId;
+  totalStoriesRead: number;
+  totalQuizzesCompleted: number;
+  totalCorrectAnswers: number;
+  totalQuestionsAnswered: number;
+  pinDropAttempts: number;
+  bestPinDropKm: number | null;
+  seenTitles: string[];
+  passportStamps: PassportStamp[];
+  savedStories: StoryCard[];
+  unlockedAchievements: string[];
+}
+
+export interface TierConfig {
+  id: TierId;
+  number: 1 | 2 | 3 | 4;
+  name: string;
+  shortName: string;
+  ageRange: string;
+  tagline: string;
+  tone: string;
+  focus: string;
+  mapCalibration: string;
+  showContinentLabels: boolean;
+  showRegionHints: boolean;
+  /** Distance (km) within which player scores full +500 Pin Drop bonus */
+  perfectRadiusKm: number;
+  /** Distance (km) beyond which bonus tapers to floor */
+  maxScoringRadiusKm: number;
+  badgeBg: string;
+  badgeText: string;
+  accentHex: string;
+}
+
+export interface QuizItemWithStory {
+  storyId: string;
+  storyTitle: string;
+  eraLabel: string;
+  tier: TierId;
+  question: QuizQuestion;
+}

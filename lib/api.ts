@@ -1,0 +1,81 @@
+import type { FollowUpEntry, StoryCard, TierId } from "@/types/game";
+
+const API_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(/\/$/, "");
+
+export async function fetchNewStory(params: {
+  tier: TierId;
+  excludeTitles: string[];
+  topic?: string;
+  signal?: AbortSignal;
+}): Promise<{
+  story: StoryCard;
+  mode: "gemini" | "curated";
+  notice?: string;
+}> {
+  const { signal, ...payload } = params;
+  const res = await fetch(`${API_BASE}/api/generate-story`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+    signal,
+  });
+
+  if (!res.ok) {
+    throw new Error(`Story generation failed (${res.status})`);
+  }
+
+  const story = (await res.json()) as StoryCard;
+  const modeHeader = res.headers.get("X-FactsMaps-Mode");
+  const notice = res.headers.get("X-FactsMaps-Notice") ?? undefined;
+
+  return {
+    story,
+    mode: modeHeader === "gemini" ? "gemini" : "curated",
+    notice,
+  };
+}
+
+export async function fetchFollowUpAnswer(params: {
+  story: StoryCard;
+  question: string;
+}): Promise<FollowUpEntry> {
+  const res = await fetch(`${API_BASE}/api/follow-up`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(params),
+  });
+
+  if (!res.ok) {
+    throw new Error(`Follow-up request failed (${res.status})`);
+  }
+
+  const data = (await res.json()) as {
+    answer: string;
+    mode: "gemini" | "curated";
+  };
+
+  return {
+    question: params.question,
+    answer: data.answer,
+    mode: data.mode,
+  };
+}
+
+export async function fetchStoryAudioBlob(params: {
+  text: string;
+  tier: TierId;
+  signal?: AbortSignal;
+}): Promise<Blob> {
+  const res = await fetch(`${API_BASE}/api/speak`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text: params.text, tier: params.tier }),
+    signal: params.signal,
+  });
+
+  if (!res.ok) {
+    throw new Error(`Speech synthesis failed (${res.status})`);
+  }
+
+  return res.blob();
+}

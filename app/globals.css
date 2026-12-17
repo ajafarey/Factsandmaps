@@ -1,0 +1,19 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    background-color: #faf5eb;
+    color: #1b1917;
+    min-height: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Safe-area padding support for Capacitor iOS notch & home indicator */
+  body {
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}

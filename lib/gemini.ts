@@ -1,0 +1,391 @@
+import { GoogleGenAI, ThinkingLevel, Type, type Schema } from "@google/genai";
+import { TIERS } from "@/lib/tiers";
+import type { StoryCard, TierId } from "@/types/game";
+
+const MODEL_NAME = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
+const FALLBACK_MODEL_NAME = "gemini-3.1-flash-lite";
+const TTS_MODEL_NAME =
+  process.env.GEMINI_TTS_MODEL?.trim() || "gemini-3.8-flash-lite-tts";
+const TTS_VOICE_NAME = process.env.GEMINI_TTS_VOICE?.trim() || "Vindemiatrix";
+const GEMINI_TIMEOUT_MS = 10_000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new Error(`${label} timed out after ${ms}ms`)),
+      ms
+    );
+    promise.then(
+      (val) => {
+        clearTimeout(timer);
+        resolve(val);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
+
+export const STORY_RESPONSE_SCHEMA: Schema = {
+  type: Type.OBJECT,
+  properties: {
+    id: {
+      type: Type.STRING,
+      description: "A unique UUID string for this story.",
+    },
+    tier: {
+      type: Type.STRING,
+      enum: ["kindergarten", "explorer", "curious", "deep_diver"],
+      description: "The exact difficulty tier requested.",
+    },
+    title: {
+      type: Type.STRING,
+      description: "A punchy, captivating headline for the historical story.",
+    },
+    era_label: {
+      type: Type.STRING,
+      description: "Concise year/era label, e.g. '1858 • Victorian Era'.",
+    },
+    hook: {
+      type: Type.STRING,
+      description: "A 1-sentence 'Did You Know?' curiosity hook.",
+    },
+    story_bullets: {
+      type: Type.ARRAY,
+      items: { type: Type.STRING },
+      description: "3 to 4 concise, tier-appropriate story bullets.",
+    },
+    source_credit: {
+      type: Type.STRING,
+      description: "An accessible, credible book, museum, or historical record.",
+    },
+    follow_up_prompts: {
+      type: Type.ARRAY,
+      items: { type: Type.STRING },
+      description: "2 short, intriguing follow-up questions a curious player would tap.",
+    },
+    quiz_questions: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          question: {
+            type: Type.STRING,
+            description: "Comprehension question based directly on the story.",
+          },
+          options: {
+            type: Type.ARRAY,
+            items: { type: Type.STRING },
+            description: "Exactly 4 answer choices.",
+          },
+          correct_index: {
+            type: Type.INTEGER,
+            description: "Zero-based index (0-3) of the correct option.",
+          },
+          rationale: {
+            type: Type.STRING,
+            description: "Friendly, encouraging 1-sentence explanation.",
+          },
+          location_pin: {
+            type: Type.OBJECT,
+            properties: {
+              eligible: {
+                type: Type.BOOLEAN,
+                description: "True if this question ties to a real-world geographic place.",
+              },
+              location_name: {
+                type: Type.STRING,
+                description: "Place name, e.g. 'Strasbourg, France'.",
+              },
+              latitude: {
+                type: Type.NUMBER,
+                description: "Accurate WGS84 latitude (-90 to 90).",
+              },
+              longitude: {
+                type: Type.NUMBER,
+                description: "Accurate WGS84 longitude (-180 to 180).",
+              },
+              hint: {
+                type: Type.STRING,
+                description: "Tier-appropriate geographic clue without giving away exact coordinates.",
+              },
+            },
+            required: [
+              "eligible",
+              "location_name",
+              "latitude",
+              "longitude",
+              "hint",
+            ],
+          },
+        },
+        required: [
+          "question",
+          "options",
+          "correct_index",
+          "rationale",
+          "location_pin",
+        ],
+      },
+      description: "1 to 2 multiple-choice quiz questions grounded strictly in the story.",
+    },
+  },
+  required: [
+    "id",
+    "tier",
+    "title",
+    "era_label",
+    "hook",
+    "story_bullets",
+    "source_credit",
+    "follow_up_prompts",
+    "quiz_questions",
+  ],
+};
+
+function getClient(): GoogleGenAI | null {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) return null;
+  return new GoogleGenAI({ apiKey });
+}
+
+export function isGeminiConfigured(): boolean {
+  return Boolean(process.env.GEMINI_API_KEY?.trim());
+}
+
+export async function generateStoryWithGemini(
+  tier: TierId,
+  excludeTitles: string[] = [],
+  topicHint?: string
+): Promise<StoryCard | null> {
+  const ai = getClient();
+  if (!ai) return null;
+
+  const tierCfg = TIERS[tier];
+  const avoidList =
+    excludeTitles.length > 0
+      ? `\nDo NOT repeat any of these previously shown topics/titles:\n- ${excludeTitles.slice(-25).join("\n- ")}`
+      : "";
+
+  const topicInstruction = topicHint?.trim()
+    ? `\nFocus the story around this theme or region if historically accurate: "${topicHint.trim()}".`
+    : "\nPick a globally diverse, surprising, verifiable real-world historical event, invention, place, or figure from any continent or era.";
+
+  const prompt = `You are the lead storyteller and historical fact-checker for Facts&Maps, a joyful global history and map discovery game.
+
+Generate ONE original, historically accurate story card for:
+- Tier ID: "${tier}" (${tierCfg.name} — ${tierCfg.ageRange})
+- Tone: ${tierCfg.tone}
+- Focus: ${tierCfg.focus}
+- Pin Drop Calibration: ${tierCfg.mapCalibration}
+${topicInstruction}
+${avoidList}
+
+Strict Guidelines:
+1. ZERO gatekeeping: never quiz on obscure memorized dates or dry jargon. Quiz comprehension and curiosity directly from your bullets!
+2. Provide 3 to 4 crisp, memorable story_bullets tailored specifically to ${tierCfg.ageRange}.
+3. Provide 2 short follow_up_prompts (under 55 characters each) like "How did that work?" or "What happened next?".
+4. Provide 2 quiz_questions. At least ONE question MUST have location_pin.eligible = true with accurate real-world latitude/longitude coordinates and a helpful tier-calibrated geographic hint.
+5. Every quiz question MUST have exactly 4 distinct options and a valid correct_index between 0 and 3.
+6. Keep facts accurate and cite a real, accessible source in source_credit.`;
+
+  const buildConfig = (model: string) => {
+    const supportsLowThinking = model.includes("3.8");
+    return {
+      responseMimeType: "application/json" as const,
+      responseSchema: STORY_RESPONSE_SCHEMA,
+      temperature: 0.9,
+      ...(supportsLowThinking
+        ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
+        : {}),
+    };
+  };
+
+  let response;
+  try {
+    response = await withTimeout(
+      ai.models.generateContent({
+        model: MODEL_NAME,
+        contents: prompt,
+        config: buildConfig(MODEL_NAME),
+      }),
+      GEMINI_TIMEOUT_MS,
+      `Story generation (${MODEL_NAME})`
+    );
+  } catch (err) {
+    console.warn(
+      `[Facts&Maps] ${MODEL_NAME} slow or unavailable, retrying with ${FALLBACK_MODEL_NAME}:`,
+      err
+    );
+    response = await withTimeout(
+      ai.models.generateContent({
+        model: FALLBACK_MODEL_NAME,
+        contents: prompt,
+        config: buildConfig(FALLBACK_MODEL_NAME),
+      }),
+      GEMINI_TIMEOUT_MS,
+      `Story generation (${FALLBACK_MODEL_NAME})`
+    );
+  }
+
+  const rawText = response.text;
+  if (!rawText) {
+    throw new Error("Gemini returned an empty response.");
+  }
+
+  const parsed = JSON.parse(rawText) as StoryCard;
+
+  // Normalize & safeguard critical fields
+  return {
+    ...parsed,
+    id: crypto.randomUUID(),
+    tier,
+    story_bullets: (parsed.story_bullets ?? []).slice(0, 4),
+    follow_up_prompts: (parsed.follow_up_prompts ?? []).slice(0, 2),
+    quiz_questions: (parsed.quiz_questions ?? []).map((q) => ({
+      ...q,
+      options: (q.options ?? []).slice(0, 4),
+      correct_index:
+        typeof q.correct_index === "number" &&
+        q.correct_index >= 0 &&
+        q.correct_index < (q.options?.length ?? 4)
+          ? q.correct_index
+          : 0,
+      location_pin: {
+        eligible: Boolean(q.location_pin?.eligible),
+        location_name: q.location_pin?.location_name || "Unknown Location",
+        latitude: Number.isFinite(q.location_pin?.latitude)
+          ? Math.max(-85, Math.min(85, q.location_pin.latitude))
+          : 0,
+        longitude: Number.isFinite(q.location_pin?.longitude)
+          ? Math.max(-180, Math.min(180, q.location_pin.longitude))
+          : 0,
+        hint: q.location_pin?.hint || "Think about where this story took place!",
+      },
+    })),
+  };
+}
+
+export async function generateFollowUpWithGemini(
+  story: StoryCard,
+  question: string
+): Promise<string | null> {
+  const ai = getClient();
+  if (!ai) return null;
+
+  const tierCfg = TIERS[story.tier];
+
+  const prompt = `You are Facts&Maps's friendly historical guide.
+The player just read this story card:
+Title: ${story.title} (${story.era_label})
+Hook: ${story.hook}
+Bullets:
+${story.story_bullets.map((b) => `- ${b}`).join("\n")}
+
+The player is in tier "${tierCfg.name}" (${tierCfg.ageRange}).
+Tone: ${tierCfg.tone}
+
+They tapped/asked: "${question}"
+
+Answer in 2 to 4 warm, vivid, factually accurate sentences tailored to ${tierCfg.ageRange}. Avoid jargon or dry textbook phrasing. Return plain text only (no markdown headings).`;
+
+  const supportsLowThinking = MODEL_NAME.includes("3.8");
+  const response = await withTimeout(
+    ai.models.generateContent({
+      model: MODEL_NAME,
+      contents: prompt,
+      config: {
+        temperature: 0.7,
+        ...(supportsLowThinking
+          ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
+          : {}),
+      },
+    }),
+    GEMINI_TIMEOUT_MS,
+    `Follow-up (${MODEL_NAME})`
+  );
+
+  return response.text?.trim() ?? null;
+}
+
+function wrapPcmAsWav(
+  pcmBuffer: Buffer,
+  sampleRate = 24000,
+  numChannels = 1,
+  bitsPerSample = 16
+): Buffer {
+  const byteRate = (sampleRate * numChannels * bitsPerSample) / 8;
+  const blockAlign = (numChannels * bitsPerSample) / 8;
+  const header = Buffer.alloc(44);
+
+  header.write("RIFF", 0);
+  header.writeUInt32LE(36 + pcmBuffer.length, 4);
+  header.write("WAVE", 8);
+  header.write("fmt ", 12);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20); // PCM
+  header.writeUInt16LE(numChannels, 22);
+  header.writeUInt32LE(sampleRate, 24);
+  header.writeUInt32LE(byteRate, 28);
+  header.writeUInt16LE(blockAlign, 32);
+  header.writeUInt16LE(bitsPerSample, 34);
+  header.write("data", 36);
+  header.writeUInt32LE(pcmBuffer.length, 40);
+
+  return Buffer.concat([header, pcmBuffer]);
+}
+
+export async function synthesizeStoryAudioWithGemini(
+  text: string,
+  _tier: TierId = "curious"
+): Promise<{ audio: Buffer; mimeType: string } | null> {
+  const ai = getClient();
+  if (!ai) return null;
+
+  // Dedicated *-tts models synthesize `contents` verbatim, so pass ONLY the
+  // clean story text here; voice warmth/soothing tone comes from Vindemiatrix.
+  const response = await withTimeout(
+    ai.models.generateContent({
+      model: TTS_MODEL_NAME,
+      contents: text,
+      config: {
+        responseModalities: ["AUDIO"],
+        speechConfig: {
+          voiceConfig: {
+            prebuiltVoiceConfig: {
+              voiceName: TTS_VOICE_NAME,
+            },
+          },
+        },
+      },
+    }),
+    20_000,
+    `TTS (${TTS_MODEL_NAME})`
+  );
+
+  const part = response.candidates?.[0]?.content?.parts?.[0];
+  const inlineData = part?.inlineData;
+  if (!inlineData?.data) {
+    throw new Error("Gemini TTS returned no audio data.");
+  }
+
+  const rawBuffer = Buffer.from(inlineData.data, "base64");
+  const mime = inlineData.mimeType || "audio/wav";
+
+  // Wrap raw PCM in a WAV header if the API returns L16/PCM instead of WAV
+  if (mime.toLowerCase().includes("pcm") || mime.toLowerCase().includes("l16")) {
+    const rateMatch = mime.match(/rate=(\d+)/i);
+    const sampleRate = rateMatch ? Number(rateMatch[1]) : 24000;
+    return {
+      audio: wrapPcmAsWav(rawBuffer, sampleRate),
+      mimeType: "audio/wav",
+    };
+  }
+
+  return {
+    audio: rawBuffer,
+    mimeType: mime,
+  };
+}
