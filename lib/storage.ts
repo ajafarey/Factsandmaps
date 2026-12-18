@@ -1,11 +1,43 @@
 import { ACHIEVEMENTS, inferWorldRegion } from "@/lib/tiers";
-import type { PassportStamp, PlayerProgress, StoryCard, TierId } from "@/types/game";
+import type {
+  PassportStamp,
+  PlayerProgress,
+  StoryCard,
+  TierId,
+  XpLedger,
+} from "@/types/game";
 
 const STORAGE_KEY = "facts_and_maps_progress_v1";
+const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+const MAX_REWARDED_FOLLOWUPS_PER_STORY = 3;
+
+export const XP_RULES = {
+  OPEN_STORY: 0,
+  COMPLETE_STORY: 10,
+  ASK_FOLLOW_UP: 5,
+  QUIZ_CORRECT: 20,
+  QUIZ_FLAWLESS_BONUS: 50,
+  PIN_DROP_MIN: 10,
+  PIN_DROP_MAX: 50,
+  LONG_TERM_RECALL_7D: 30,
+} as const;
+
+export function createEmptyXpLedger(): XpLedger {
+  return {
+    completedStoryKeys: [],
+    followUpKeys: [],
+    quizCorrectKeys: [],
+    longTermRecallKeys: [],
+    pinDropAwardedKeys: [],
+    perfectQuizBatchKeys: [],
+  };
+}
 
 export function createInitialProgress(): PlayerProgress {
   return {
     xp: 0,
+    discoveryXp: 0,
+    recallXp: 0,
     streak: 0,
     lastPlayedDate: null,
     activeTier: "curious",
@@ -16,10 +48,16 @@ export function createInitialProgress(): PlayerProgress {
     pinDropAttempts: 0,
     bestPinDropKm: null,
     seenTitles: [],
+    storyDiscoveredAt: {},
+    xpLedger: createEmptyXpLedger(),
     passportStamps: [],
     savedStories: [],
     unlockedAchievements: [],
   };
+}
+
+export function normalizeKey(text: string): string {
+  return text.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
 /**
@@ -41,9 +79,30 @@ class LocalStorageAdapter implements StorageAdapter {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (!raw) return createInitialProgress();
       const parsed = JSON.parse(raw) as Partial<PlayerProgress>;
+      const initial = createInitialProgress();
+
+      // Backfill storyDiscoveredAt cleanly from existing passportStamps if migrating older progress
+      const backfilledDates: Record<string, string> = {
+        ...(parsed.storyDiscoveredAt ?? {}),
+      };
+      for (const stamp of parsed.passportStamps ?? []) {
+        const key = normalizeKey(stamp.title);
+        if (!backfilledDates[key] && stamp.discoveredAt) {
+          backfilledDates[key] = stamp.discoveredAt;
+        }
+      }
+
       return {
-        ...createInitialProgress(),
+        ...initial,
         ...parsed,
+        discoveryXp:
+          typeof parsed.discoveryXp === "number" ? parsed.discoveryXp : 0,
+        recallXp: typeof parsed.recallXp === "number" ? parsed.recallXp : 0,
+        storyDiscoveredAt: backfilledDates,
+        xpLedger: {
+          ...createEmptyXpLedger(),
+          ...(parsed.xpLedger ?? {}),
+        },
       };
     } catch {
       return createInitialProgress();
@@ -55,7 +114,10 @@ class LocalStorageAdapter implements StorageAdapter {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
     } catch (err) {
-      console.warn("[Facts&Maps] Failed to persist progress to localStorage:", err);
+      console.warn(
+        "[Facts&Maps] Failed to persist progress to localStorage:",
+        err
+      );
     }
   }
 
@@ -120,30 +182,41 @@ function evaluateAchievements(progress: PlayerProgress): PlayerProgress {
   };
 }
 
-export function recordStoryDiscovered(
+/**
+ * Opening a story awards 0 XP (discovering vs. completing), while recording the story
+ * in the player's Passport, archive, and first-seen timestamp (for 7+ day recall tracking).
+ */
+export function recordStoryOpened(
   progress: PlayerProgress,
-  story: StoryCard
+  story: StoryCard,
+  nowIso: string = new Date().toISOString()
 ): PlayerProgress {
   const withStreak = touchDailyStreak(progress);
+  const storyKey = normalizeKey(story.title);
+
   const alreadySeen = withStreak.seenTitles.some(
-    (t) => t.toLowerCase() === story.title.toLowerCase()
+    (t) => normalizeKey(t) === storyKey
   );
   const seenTitles = alreadySeen
     ? withStreak.seenTitles
     : [...withStreak.seenTitles, story.title].slice(-80);
 
   const savedStories = withStreak.savedStories.some(
-    (s) => s.title.toLowerCase() === story.title.toLowerCase()
+    (s) => normalizeKey(s.title) === storyKey
   )
     ? withStreak.savedStories
     : [story, ...withStreak.savedStories].slice(0, 40);
+
+  const storyDiscoveredAt = withStreak.storyDiscoveredAt[storyKey]
+    ? withStreak.storyDiscoveredAt
+    : { ...withStreak.storyDiscoveredAt, [storyKey]: nowIso };
 
   const geoQ = story.quiz_questions.find((q) => q.location_pin?.eligible);
   let passportStamps = withStreak.passportStamps;
 
   if (geoQ) {
     const existingIdx = passportStamps.findIndex(
-      (s) => s.title.toLowerCase() === story.title.toLowerCase()
+      (s) => normalizeKey(s.title) === storyKey
     );
     if (existingIdx === -1) {
       const stamp: PassportStamp = {
@@ -161,7 +234,7 @@ export function recordStoryDiscovered(
         ),
         bestDistanceKm: null,
         bestBonusPoints: 0,
-        discoveredAt: new Date().toISOString(),
+        discoveredAt: nowIso,
       };
       passportStamps = [stamp, ...passportStamps];
     }
@@ -169,28 +242,180 @@ export function recordStoryDiscovered(
 
   return evaluateAchievements({
     ...withStreak,
-    xp: withStreak.xp + 30,
-    totalStoriesRead: withStreak.totalStoriesRead + 1,
     seenTitles,
+    storyDiscoveredAt,
     savedStories,
     passportStamps,
   });
 }
 
-export function recordQuizAnswer(
+/**
+ * Completing a story (finishing reading/listening and moving forward) awards +10 Discovery XP
+ * once per unique story.
+ */
+export function recordStoryCompleted(
   progress: PlayerProgress,
-  isCorrect: boolean
-): PlayerProgress {
+  story: StoryCard
+): { progress: PlayerProgress; xpAwarded: number } {
   const withStreak = touchDailyStreak(progress);
-  const xpGain = isCorrect ? 100 : 25;
-  return evaluateAchievements({
+  const storyKey = normalizeKey(story.title);
+  const alreadyCompleted =
+    withStreak.xpLedger.completedStoryKeys.includes(storyKey);
+
+  if (alreadyCompleted) {
+    return { progress: withStreak, xpAwarded: 0 };
+  }
+
+  const xpAwarded = XP_RULES.COMPLETE_STORY;
+  const next = evaluateAchievements({
     ...withStreak,
-    xp: withStreak.xp + xpGain,
-    totalQuestionsAnswered: withStreak.totalQuestionsAnswered + 1,
-    totalCorrectAnswers: withStreak.totalCorrectAnswers + (isCorrect ? 1 : 0),
+    xp: withStreak.xp + xpAwarded,
+    discoveryXp: withStreak.discoveryXp + xpAwarded,
+    totalStoriesRead: withStreak.totalStoriesRead + 1,
+    xpLedger: {
+      ...withStreak.xpLedger,
+      completedStoryKeys: [...withStreak.xpLedger.completedStoryKeys, storyKey],
+    },
   });
+
+  return { progress: next, xpAwarded };
 }
 
+/**
+ * Asking a follow-up question awards +5 Discovery XP once per unique question
+ * (capped at 3 rewarded follow-ups per story to prevent XP farming).
+ */
+export function recordFollowUpAsked(
+  progress: PlayerProgress,
+  storyTitle: string,
+  question: string
+): { progress: PlayerProgress; xpAwarded: number } {
+  const withStreak = touchDailyStreak(progress);
+  const storyKey = normalizeKey(storyTitle);
+  const qKey = `${storyKey}::${normalizeKey(question)}`;
+
+  if (withStreak.xpLedger.followUpKeys.includes(qKey)) {
+    return { progress: withStreak, xpAwarded: 0 };
+  }
+
+  const storyFollowUpCount = withStreak.xpLedger.followUpKeys.filter((k) =>
+    k.startsWith(`${storyKey}::`)
+  ).length;
+  if (storyFollowUpCount >= MAX_REWARDED_FOLLOWUPS_PER_STORY) {
+    return { progress: withStreak, xpAwarded: 0 };
+  }
+
+  const xpAwarded = XP_RULES.ASK_FOLLOW_UP;
+  const next = evaluateAchievements({
+    ...withStreak,
+    xp: withStreak.xp + xpAwarded,
+    discoveryXp: withStreak.discoveryXp + xpAwarded,
+    xpLedger: {
+      ...withStreak.xpLedger,
+      followUpKeys: [...withStreak.xpLedger.followUpKeys, qKey],
+    },
+  });
+
+  return { progress: next, xpAwarded };
+}
+
+export interface QuizAnswerAward {
+  progress: PlayerProgress;
+  baseXpAwarded: number;
+  longTermRecallXpAwarded: number;
+  totalXpAwarded: number;
+  alreadyMastered: boolean;
+}
+
+/**
+ * Answering a quiz question:
+ * - Correct (first time for this question): +20 Recall XP
+ * - Correct on a fact first learned > 7 days ago (first time for 7-day recall): +30 Recall XP
+ * - Incorrect or repeat within 7 days: 0 XP (prevents repeated point farming)
+ */
+export function recordQuizAnswer(
+  progress: PlayerProgress,
+  payload: {
+    storyTitle: string;
+    questionText: string;
+    isCorrect: boolean;
+    nowMs?: number;
+  }
+): QuizAnswerAward {
+  const withStreak = touchDailyStreak(progress);
+  const storyKey = normalizeKey(payload.storyTitle);
+  const questionKey = `${storyKey}::${normalizeKey(payload.questionText)}`;
+  const nowMs = payload.nowMs ?? Date.now();
+
+  if (!payload.isCorrect) {
+    const next = evaluateAchievements({
+      ...withStreak,
+      totalQuestionsAnswered: withStreak.totalQuestionsAnswered + 1,
+    });
+    return {
+      progress: next,
+      baseXpAwarded: 0,
+      longTermRecallXpAwarded: 0,
+      totalXpAwarded: 0,
+      alreadyMastered: false,
+    };
+  }
+
+  const alreadyAwardedBase =
+    withStreak.xpLedger.quizCorrectKeys.includes(questionKey);
+  const alreadyAwarded7d =
+    withStreak.xpLedger.longTermRecallKeys.includes(questionKey);
+
+  // Check if story was originally discovered more than 7 days ago
+  const discoveredIso =
+    withStreak.storyDiscoveredAt[storyKey] ??
+    withStreak.passportStamps.find((s) => normalizeKey(s.title) === storyKey)
+      ?.discoveredAt;
+  const discoveredMs = discoveredIso ? Date.parse(discoveredIso) : NaN;
+  const isOlderThan7Days =
+    Number.isFinite(discoveredMs) && nowMs - discoveredMs > SEVEN_DAYS_MS;
+
+  const baseXpAwarded = alreadyAwardedBase ? 0 : XP_RULES.QUIZ_CORRECT;
+  const longTermRecallXpAwarded =
+    isOlderThan7Days && !alreadyAwarded7d ? XP_RULES.LONG_TERM_RECALL_7D : 0;
+  const totalXpAwarded = baseXpAwarded + longTermRecallXpAwarded;
+
+  const nextQuizCorrectKeys =
+    baseXpAwarded > 0
+      ? [...withStreak.xpLedger.quizCorrectKeys, questionKey]
+      : withStreak.xpLedger.quizCorrectKeys;
+
+  const nextLongTermRecallKeys =
+    longTermRecallXpAwarded > 0
+      ? [...withStreak.xpLedger.longTermRecallKeys, questionKey]
+      : withStreak.xpLedger.longTermRecallKeys;
+
+  const next = evaluateAchievements({
+    ...withStreak,
+    xp: withStreak.xp + totalXpAwarded,
+    recallXp: withStreak.recallXp + totalXpAwarded,
+    totalQuestionsAnswered: withStreak.totalQuestionsAnswered + 1,
+    totalCorrectAnswers: withStreak.totalCorrectAnswers + 1,
+    xpLedger: {
+      ...withStreak.xpLedger,
+      quizCorrectKeys: nextQuizCorrectKeys,
+      longTermRecallKeys: nextLongTermRecallKeys,
+    },
+  });
+
+  return {
+    progress: next,
+    baseXpAwarded,
+    longTermRecallXpAwarded,
+    totalXpAwarded,
+    alreadyMastered: totalXpAwarded === 0,
+  };
+}
+
+/**
+ * Completing a Pin Drop challenge awards 10–50 Recall XP based on accuracy once per story.
+ * Replaying Pin Drop for the same story updates personal best distance without re-awarding XP.
+ */
 export function recordPinDropStamp(
   progress: PlayerProgress,
   payload: {
@@ -204,10 +429,15 @@ export function recordPinDropStamp(
     distanceKm: number;
     bonusPoints: number;
   }
-): PlayerProgress {
+): { progress: PlayerProgress; xpAwarded: number; alreadyAwarded: boolean } {
   const withStreak = touchDailyStreak(progress);
+  const storyKey = normalizeKey(payload.title);
+  const alreadyAwarded =
+    withStreak.xpLedger.pinDropAwardedKeys.includes(storyKey);
+  const xpAwarded = alreadyAwarded ? 0 : payload.bonusPoints;
+
   const existingIdx = withStreak.passportStamps.findIndex(
-    (s) => s.title.toLowerCase() === payload.title.toLowerCase()
+    (s) => normalizeKey(s.title) === storyKey
   );
 
   const nextStamps = [...withStreak.passportStamps];
@@ -243,18 +473,60 @@ export function recordPinDropStamp(
       ? payload.distanceKm
       : Math.min(withStreak.bestPinDropKm, payload.distanceKm);
 
-  return evaluateAchievements({
+  const nextPinDropKeys = alreadyAwarded
+    ? withStreak.xpLedger.pinDropAwardedKeys
+    : [...withStreak.xpLedger.pinDropAwardedKeys, storyKey];
+
+  const next = evaluateAchievements({
     ...withStreak,
-    xp: withStreak.xp + payload.bonusPoints,
+    xp: withStreak.xp + xpAwarded,
+    recallXp: withStreak.recallXp + xpAwarded,
     pinDropAttempts: withStreak.pinDropAttempts + 1,
     bestPinDropKm,
+    xpLedger: {
+      ...withStreak.xpLedger,
+      pinDropAwardedKeys: nextPinDropKeys,
+    },
     passportStamps: nextStamps,
   });
+
+  return { progress: next, xpAwarded, alreadyAwarded };
 }
 
-export function recordQuizCompleted(progress: PlayerProgress): PlayerProgress {
-  return evaluateAchievements({
-    ...touchDailyStreak(progress),
-    totalQuizzesCompleted: progress.totalQuizzesCompleted + 1,
+/**
+ * Completing a quiz without mistakes awards a +50 Recall XP bonus once per unique story set.
+ */
+export function recordQuizCompleted(
+  progress: PlayerProgress,
+  payload?: { storyTitles: string[]; isFlawless: boolean }
+): { progress: PlayerProgress; flawlessBonusXp: number } {
+  const withStreak = touchDailyStreak(progress);
+  let flawlessBonusXp = 0;
+  let nextPerfectKeys = withStreak.xpLedger.perfectQuizBatchKeys;
+
+  if (payload?.isFlawless && payload.storyTitles.length > 0) {
+    const batchKey = Array.from(
+      new Set(payload.storyTitles.map(normalizeKey))
+    )
+      .sort()
+      .join("|");
+
+    if (!nextPerfectKeys.includes(batchKey)) {
+      flawlessBonusXp = XP_RULES.QUIZ_FLAWLESS_BONUS;
+      nextPerfectKeys = [...nextPerfectKeys, batchKey];
+    }
+  }
+
+  const next = evaluateAchievements({
+    ...withStreak,
+    xp: withStreak.xp + flawlessBonusXp,
+    recallXp: withStreak.recallXp + flawlessBonusXp,
+    totalQuizzesCompleted: withStreak.totalQuizzesCompleted + 1,
+    xpLedger: {
+      ...withStreak.xpLedger,
+      perfectQuizBatchKeys: nextPerfectKeys,
+    },
   });
+
+  return { progress: next, flawlessBonusXp };
 }

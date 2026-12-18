@@ -92,12 +92,12 @@ export interface ExplorerLevel {
 
 const LEVEL_THRESHOLDS = [
   { xp: 0, title: "Curious Traveler" },
-  { xp: 300, title: "Map Apprentice" },
-  { xp: 800, title: "Chronicle Seeker" },
-  { xp: 1500, title: "Atlas Navigator" },
-  { xp: 2500, title: "Time Cartographer" },
-  { xp: 4000, title: "Grand Historian" },
-  { xp: 6000, title: "Keeper of Eras" },
+  { xp: 100, title: "Map Apprentice" },
+  { xp: 250, title: "Chronicle Seeker" },
+  { xp: 500, title: "Atlas Navigator" },
+  { xp: 850, title: "Time Cartographer" },
+  { xp: 1300, title: "Grand Historian" },
+  { xp: 2000, title: "Keeper of Eras" },
 ];
 
 export function getExplorerLevel(xp: number): ExplorerLevel {

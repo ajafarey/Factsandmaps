@@ -23,11 +23,29 @@ import type { QuizItemWithStory } from "@/types/game";
 
 export type QuizSessionMode = "batch" | "memory";
 
+export interface QuizAnswerFeedback {
+  baseXpAwarded: number;
+  longTermRecallXpAwarded: number;
+  totalXpAwarded: number;
+  alreadyMastered: boolean;
+}
+
 interface QuizGateProps {
   mode: QuizSessionMode;
   items: QuizItemWithStory[];
-  onAnswerRecorded: (isCorrect: boolean) => void;
-  onPinDropRecorded: (item: QuizItemWithStory, result: PinDropResult) => void;
+  awardedPinDropTitles: string[];
+  onAnswerRecorded: (
+    item: QuizItemWithStory,
+    isCorrect: boolean
+  ) => QuizAnswerFeedback;
+  onPinDropRecorded: (
+    item: QuizItemWithStory,
+    result: PinDropResult
+  ) => { xpAwarded: number; alreadyAwarded: boolean };
+  onQuizRoundCompleted: (payload: {
+    storyTitles: string[];
+    isFlawless: boolean;
+  }) => number;
   onFinishQuiz: () => void;
   onPlayMemoryQuizAgain?: () => void;
   onOpenPassport: () => void;
@@ -37,8 +55,10 @@ interface QuizGateProps {
 export function QuizGate({
   mode,
   items,
+  awardedPinDropTitles,
   onAnswerRecorded,
   onPinDropRecorded,
+  onQuizRoundCompleted,
   onFinishQuiz,
   onPlayMemoryQuizAgain,
   onOpenPassport,
@@ -46,11 +66,15 @@ export function QuizGate({
 }: QuizGateProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
+  const [answerFeedback, setAnswerFeedback] =
+    useState<QuizAnswerFeedback | null>(null);
   const [showPinDrop, setShowPinDrop] = useState(false);
   const [pinDropDoneForCurrent, setPinDropDoneForCurrent] = useState(false);
   const [roundCorrect, setRoundCorrect] = useState(0);
   const [roundXp, setRoundXp] = useState(0);
   const [roundMapBonus, setRoundMapBonus] = useState(0);
+  const [flawlessBonusEarned, setFlawlessBonusEarned] = useState(0);
+  const [longTermRecallCount, setLongTermRecallCount] = useState(0);
   const [stampedLocations, setStampedLocations] = useState<string[]>([]);
   const [completed, setCompleted] = useState(false);
 
@@ -86,20 +110,33 @@ export function QuizGate({
     if (hasAnswered || !currentItem) return;
     setSelectedIdx(idx);
     const correct = idx === currentItem.question.correct_index;
-    const earned = correct ? 100 : 25;
+    const feedback = onAnswerRecorded(currentItem, correct);
+    setAnswerFeedback(feedback);
     if (correct) setRoundCorrect((c) => c + 1);
-    setRoundXp((x) => x + earned);
+    if (feedback.longTermRecallXpAwarded > 0) {
+      setLongTermRecallCount((n) => n + 1);
+    }
+    setRoundXp((x) => x + feedback.totalXpAwarded);
     void triggerHaptic(correct ? "success" : "warning");
-    onAnswerRecorded(correct);
   };
 
   const advanceQuestion = () => {
     if (currentIndex + 1 >= items.length) {
+      const isFlawless = items.length > 0 && roundCorrect === items.length;
+      const bonus = onQuizRoundCompleted({
+        storyTitles: items.map((i) => i.storyTitle),
+        isFlawless,
+      });
+      if (bonus > 0) {
+        setFlawlessBonusEarned(bonus);
+        setRoundXp((x) => x + bonus);
+      }
       setCompleted(true);
       void triggerHaptic("success");
     } else {
       setCurrentIndex((i) => i + 1);
       setSelectedIdx(null);
+      setAnswerFeedback(null);
       setPinDropDoneForCurrent(false);
     }
   };
@@ -108,14 +145,14 @@ export function QuizGate({
     if (!currentItem) return;
     setShowPinDrop(false);
     setPinDropDoneForCurrent(true);
-    setRoundMapBonus((b) => b + result.bonusPoints);
-    setRoundXp((x) => x + result.bonusPoints);
+    const { xpAwarded } = onPinDropRecorded(currentItem, result);
+    setRoundMapBonus((b) => b + xpAwarded);
+    setRoundXp((x) => x + xpAwarded);
     setStampedLocations((prev) =>
       prev.includes(currentItem.question.location_pin.location_name)
         ? prev
         : [...prev, currentItem.question.location_pin.location_name]
     );
-    onPinDropRecorded(currentItem, result);
     advanceQuestion();
   };
 
@@ -164,13 +201,30 @@ export function QuizGate({
           </div>
           <div className="rounded-2xl border border-terracotta-500/30 bg-orange-50 p-3.5">
             <div className="text-[11px] font-semibold uppercase tracking-wider text-terracotta-600">
-              Total XP
+              Recall XP
             </div>
             <div className="mt-1 font-serif text-2xl font-bold text-terracotta-600">
               +<AnimatedCounter value={roundXp} />
             </div>
           </div>
         </div>
+
+        {(flawlessBonusEarned > 0 || longTermRecallCount > 0) && (
+          <div className="mx-auto mt-4 flex max-w-lg flex-wrap items-center justify-center gap-2">
+            {flawlessBonusEarned > 0 && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-900">
+                <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
+                Flawless Quiz Bonus: +{flawlessBonusEarned} Recall XP!
+              </span>
+            )}
+            {longTermRecallCount > 0 && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-900">
+                <History className="h-3.5 w-3.5 text-amber-700" />
+                7+ Day Long-Term Memory Recall Bonus!
+              </span>
+            )}
+          </div>
+        )}
 
         {stampedLocations.length > 0 && (
           <div className="mx-auto mt-5 max-w-lg rounded-2xl border border-atlas-500/20 bg-atlas-50 px-4 py-3 text-left">
@@ -416,8 +470,12 @@ export function QuizGate({
               <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-extrabold uppercase tracking-wider text-ink-900">
                   {isCorrect
-                    ? "Spot on! (+100 XP)"
-                    : "Good guess — here's the twist! (+25 XP)"}
+                    ? answerFeedback?.longTermRecallXpAwarded
+                      ? `7+ Day Memory Recall! (+${answerFeedback.totalXpAwarded} Recall XP)`
+                      : answerFeedback?.alreadyMastered
+                        ? "Spot on! (Already mastered — 0 repeat XP)"
+                        : `Spot on! (+${answerFeedback?.totalXpAwarded ?? 20} Recall XP)`
+                    : "Good guess — here's the twist! (0 XP)"}
                 </span>
                 <span className="text-xs font-semibold text-ink-500">
                   Story: <strong className="text-ink-700">{currentItem.storyTitle}</strong>
@@ -445,10 +503,10 @@ export function QuizGate({
                   >
                     <Compass className={isLittleExplorer ? "h-5 w-5" : "h-4 w-4"} />
                     {isLittleExplorer
-                      ? "Find It on the Map! (+500 XP)"
+                      ? "Find It on the Map! (+10–50 XP)"
                       : isAdventurer
-                        ? "Launch Pin Drop Mission (+500 XP)"
-                        : "Play Pin Drop Bonus (+500 XP)"}
+                        ? "Launch Pin Drop Mission (+10–50 XP)"
+                        : "Play Pin Drop Challenge (+10–50 XP)"}
                     <ArrowRight className={isLittleExplorer ? "h-5 w-5" : "h-4 w-4"} />
                   </button>
                 ) : (
@@ -485,6 +543,9 @@ export function QuizGate({
             eraLabel={currentItem.eraLabel}
             tier={currentItem.tier}
             locationPin={currentItem.question.location_pin}
+            alreadyAwardedXp={awardedPinDropTitles.includes(
+              currentItem.storyTitle.trim().toLowerCase().replace(/\s+/g, " ")
+            )}
             onComplete={handlePinDropComplete}
           />
         )}

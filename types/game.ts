@@ -85,8 +85,19 @@ export interface PassportStamp {
   discoveredAt: string;
 }
 
+export interface XpLedger {
+  completedStoryKeys: string[];
+  followUpKeys: string[];
+  quizCorrectKeys: string[];
+  longTermRecallKeys: string[];
+  pinDropAwardedKeys: string[];
+  perfectQuizBatchKeys: string[];
+}
+
 export interface PlayerProgress {
   xp: number;
+  discoveryXp: number;
+  recallXp: number;
   streak: number;
   lastPlayedDate: string | null;
   activeTier: TierId;
@@ -97,6 +108,8 @@ export interface PlayerProgress {
   pinDropAttempts: number;
   bestPinDropKm: number | null;
   seenTitles: string[];
+  storyDiscoveredAt: Record<string, string>;
+  xpLedger: XpLedger;
   passportStamps: PassportStamp[];
   savedStories: StoryCard[];
   unlockedAchievements: string[];

@@ -38,6 +38,9 @@ interface StoryDeckCardProps {
   quizGateTarget: number;
   loadingNext: boolean;
   isPinDropCompleted?: boolean;
+  isStoryCompleted?: boolean;
+  onFollowUpAsked?: (story: StoryCard, question: string) => number;
+  onStoryAudioFinished?: (story: StoryCard) => void;
   onNextStory: () => void;
   onLaunchQuiz: () => void;
 }
@@ -49,10 +52,15 @@ export function StoryDeckCard({
   quizGateTarget,
   loadingNext,
   isPinDropCompleted = false,
+  isStoryCompleted = false,
+  onFollowUpAsked,
+  onStoryAudioFinished,
   onNextStory,
   onLaunchQuiz,
 }: StoryDeckCardProps) {
-  const [followUps, setFollowUps] = useState<FollowUpEntry[]>([]);
+  const [followUps, setFollowUps] = useState<
+    Array<FollowUpEntry & { xpAwarded?: number }>
+  >([]);
   const [loadingPrompt, setLoadingPrompt] = useState<string | null>(null);
   const [customQuestion, setCustomQuestion] = useState("");
   const [imageFailed, setImageFailed] = useState(false);
@@ -234,6 +242,7 @@ export function StoryDeckCard({
           if (audioSourceRef.current === source) {
             audioSourceRef.current = null;
             setAudioState("idle");
+            onStoryAudioFinished?.(story);
           }
         };
         audioSourceRef.current = source;
@@ -305,7 +314,8 @@ export function StoryDeckCard({
     setLoadingPrompt(trimmed);
     try {
       const entry = await fetchFollowUpAnswer({ story, question: trimmed });
-      setFollowUps((prev) => [...prev, entry]);
+      const xpAwarded = onFollowUpAsked?.(story, trimmed) ?? 0;
+      setFollowUps((prev) => [...prev, { ...entry, xpAwarded }]);
       setCustomQuestion("");
     } catch {
       setFollowUps((prev) => [
@@ -923,8 +933,13 @@ export function StoryDeckCard({
                   animate={{ opacity: 1, y: 0 }}
                   className="rounded-xl border border-parchment-300/80 bg-parchment-50 p-3 text-sm"
                 >
-                  <div className="mb-1 text-xs font-bold text-atlas-800">
-                    {entry.question}
+                  <div className="mb-1 flex items-center justify-between gap-2 text-xs font-bold text-atlas-800">
+                    <span>{entry.question}</span>
+                    {entry.xpAwarded && entry.xpAwarded > 0 ? (
+                      <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-900">
+                        +{entry.xpAwarded} Discovery XP
+                      </span>
+                    ) : null}
                   </div>
                   <p
                     className={`leading-relaxed text-ink-700 ${
@@ -992,6 +1007,7 @@ export function StoryDeckCard({
                   : `Story ${storiesInBatch} of ${quizGateTarget} — read or listen to ${quizGateTarget - storiesInBatch} more to unlock the Quiz`}
             </span>
             <span className="text-ink-500">
+              {!isStoryCompleted ? "+10 XP on finish • " : ""}
               {Math.min(storiesInBatch, quizGateTarget)}/{quizGateTarget}
             </span>
           </div>

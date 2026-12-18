@@ -25,10 +25,13 @@ import { fetchNewStory } from "@/lib/api";
 import type { PinDropResult } from "@/lib/geo";
 import {
   createInitialProgress,
+  normalizeKey,
+  recordFollowUpAsked,
   recordPinDropStamp,
   recordQuizAnswer,
   recordQuizCompleted,
-  recordStoryDiscovered,
+  recordStoryCompleted,
+  recordStoryOpened,
   storageAdapter,
 } from "@/lib/storage";
 import { TIERS, getExplorerLevel } from "@/lib/tiers";
@@ -104,6 +107,25 @@ export function FactsMapsApp() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [topicInput, setTopicInput] = useState("");
   const [showTopicBar, setShowTopicBar] = useState(false);
+  const [xpToast, setXpToast] = useState<{
+    id: number;
+    amount: number;
+    category: "Discovery XP" | "Recall XP";
+    label: string;
+  } | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showXpNotification = useCallback(
+    (amount: number, category: "Discovery XP" | "Recall XP", label: string) => {
+      if (amount <= 0) return;
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      setXpToast({ id: Date.now(), amount, category, label });
+      toastTimerRef.current = setTimeout(() => {
+        setXpToast(null);
+      }, 2800);
+    },
+    []
+  );
 
   const progressRef = useRef(progress);
   progressRef.current = progress;
@@ -182,7 +204,7 @@ export function FactsMapsApp() {
         });
 
         updateProgress((prev) =>
-          recordStoryDiscovered({ ...prev, activeTier: tier }, ready.story)
+          recordStoryOpened({ ...prev, activeTier: tier }, ready.story)
         );
 
         prefetchNextStory(tier, ready.story.title);
@@ -217,7 +239,7 @@ export function FactsMapsApp() {
         });
 
         updateProgress((prev) =>
-          recordStoryDiscovered({ ...prev, activeTier: tier }, story)
+          recordStoryOpened({ ...prev, activeTier: tier }, story)
         );
 
         if (!hasTopic) {
@@ -242,6 +264,7 @@ export function FactsMapsApp() {
     return () => {
       activeAbortRef.current?.abort();
       prefetchAbortRef.current?.abort();
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     };
   }, []);
 
@@ -269,13 +292,49 @@ export function FactsMapsApp() {
     void loadStory(tier, { resetBatch: true });
   };
 
+  const markStoryFinished = useCallback(
+    (story: StoryCard | null) => {
+      if (!story) return;
+      const { progress: next, xpAwarded } = recordStoryCompleted(
+        progressRef.current,
+        story
+      );
+      if (xpAwarded > 0) {
+        progressRef.current = next;
+        setProgress(next);
+        void storageAdapter.saveProgress(next);
+        showXpNotification(xpAwarded, "Discovery XP", "Story completed");
+      }
+    },
+    [showXpNotification]
+  );
+
+  const handleFollowUpAsked = useCallback(
+    (story: StoryCard, question: string): number => {
+      const { progress: next, xpAwarded } = recordFollowUpAsked(
+        progressRef.current,
+        story.title,
+        question
+      );
+      if (xpAwarded > 0) {
+        progressRef.current = next;
+        setProgress(next);
+        void storageAdapter.saveProgress(next);
+        showXpNotification(xpAwarded, "Discovery XP", "Follow-up curiosity");
+      }
+      return xpAwarded;
+    },
+    [showXpNotification]
+  );
+
   /**
    * Transitions from the 3-story Discover screen to the dedicated, spoiler-free Quiz Screen.
-   * Pulls 1 question per story from the 3-story batch (shuffled) + optionally mixes in
-   * 1-2 past "Memory Throwback" questions from older discovered stories!
+   * Marks the 3rd story completed (+10 Discovery XP once), then pulls 1 question per story
+   * from the 3-story batch + optionally mixes in 1-2 past "Memory Throwback" questions!
    */
   const handleLaunchBatchQuiz = () => {
     if (storyBatch.length === 0) return;
+    markStoryFinished(currentStory);
 
     const batchTitles = new Set(storyBatch.map((s) => s.title.toLowerCase()));
     const batchQuestions: QuizItemWithStory[] = [];
@@ -380,37 +439,85 @@ export function FactsMapsApp() {
     setActiveScreen("quiz");
   };
 
-  const handleQuizAnswerRecorded = (isCorrect: boolean) => {
-    updateProgress((prev) => recordQuizAnswer(prev, isCorrect));
+  const handleQuizAnswerRecorded = (
+    item: QuizItemWithStory,
+    isCorrect: boolean
+  ) => {
+    const result = recordQuizAnswer(progressRef.current, {
+      storyTitle: item.storyTitle,
+      questionText: item.question.question,
+      isCorrect,
+    });
+    progressRef.current = result.progress;
+    setProgress(result.progress);
+    void storageAdapter.saveProgress(result.progress);
+    if (result.totalXpAwarded > 0) {
+      showXpNotification(
+        result.totalXpAwarded,
+        "Recall XP",
+        result.longTermRecallXpAwarded > 0
+          ? "7+ day memory recall!"
+          : "Correct answer"
+      );
+    }
+    return {
+      baseXpAwarded: result.baseXpAwarded,
+      longTermRecallXpAwarded: result.longTermRecallXpAwarded,
+      totalXpAwarded: result.totalXpAwarded,
+      alreadyMastered: result.alreadyMastered,
+    };
   };
 
   const handlePinDropRecorded = (
     item: QuizItemWithStory,
     result: PinDropResult
   ) => {
-    updateProgress((prev) =>
-      recordPinDropStamp(prev, {
-        storyId: item.storyId,
-        title: item.storyTitle,
-        era_label: item.eraLabel,
-        tier: item.tier,
-        location_name: item.question.location_pin.location_name,
-        latitude: item.question.location_pin.latitude,
-        longitude: item.question.location_pin.longitude,
-        distanceKm: result.distanceKm,
-        bonusPoints: result.bonusPoints,
-      })
+    const outcome = recordPinDropStamp(progressRef.current, {
+      storyId: item.storyId,
+      title: item.storyTitle,
+      era_label: item.eraLabel,
+      tier: item.tier,
+      location_name: item.question.location_pin.location_name,
+      latitude: item.question.location_pin.latitude,
+      longitude: item.question.location_pin.longitude,
+      distanceKm: result.distanceKm,
+      bonusPoints: result.bonusPoints,
+    });
+    progressRef.current = outcome.progress;
+    setProgress(outcome.progress);
+    void storageAdapter.saveProgress(outcome.progress);
+    if (outcome.xpAwarded > 0) {
+      showXpNotification(outcome.xpAwarded, "Recall XP", "Pin Drop accuracy");
+    }
+    return {
+      xpAwarded: outcome.xpAwarded,
+      alreadyAwarded: outcome.alreadyAwarded,
+    };
+  };
+
+  const handleQuizRoundCompleted = (payload: {
+    storyTitles: string[];
+    isFlawless: boolean;
+  }): number => {
+    const { progress: next, flawlessBonusXp } = recordQuizCompleted(
+      progressRef.current,
+      payload
     );
+    progressRef.current = next;
+    setProgress(next);
+    void storageAdapter.saveProgress(next);
+    if (flawlessBonusXp > 0) {
+      showXpNotification(flawlessBonusXp, "Recall XP", "Flawless quiz bonus!");
+    }
+    return flawlessBonusXp;
   };
 
   const handleFinishQuiz = () => {
-    updateProgress((prev) => recordQuizCompleted(prev));
     setActiveScreen("discover");
     void loadStory(progressRef.current.activeTier, { resetBatch: true });
   };
 
   const handleOpenPassportFromQuiz = () => {
-    updateProgress((prev) => recordQuizCompleted(prev));
     if (activeQuizMode === "batch") {
       setStoryBatch([]);
     }
@@ -474,7 +581,7 @@ export function FactsMapsApp() {
             </div>
 
             <div
-              title={`Level ${level.level}: ${level.title}`}
+              title={`Level ${level.level}: ${level.title} • Discovery: ${progress.discoveryXp} XP | Recall: ${progress.recallXp} XP`}
               className="hidden items-center gap-1.5 rounded-full border border-parchment-300 bg-parchment-100 px-3 py-1 text-xs font-bold text-ink-900 sm:inline-flex"
             >
               <Sparkles className="h-3.5 w-3.5 text-gold-600" />
@@ -537,6 +644,35 @@ export function FactsMapsApp() {
         </div>
       </header>
 
+      {/* Floating XP Toast — Distinguishes Discovery XP vs. Recall XP */}
+      <AnimatePresence>
+        {xpToast && (
+          <motion.div
+            key={xpToast.id}
+            initial={{ opacity: 0, y: -12, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -10, scale: 0.96 }}
+            role="status"
+            aria-live="polite"
+            className="pointer-events-none fixed left-1/2 top-20 z-40 -translate-x-1/2"
+          >
+            <div
+              className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-bold shadow-lg backdrop-blur ${
+                xpToast.category === "Recall XP"
+                  ? "border-atlas-600/30 bg-atlas-800/95 text-parchment-50"
+                  : "border-amber-400/50 bg-ink-900/95 text-parchment-50"
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5 text-gold-400" />
+              <span>
+                +{xpToast.amount} {xpToast.category}
+              </span>
+              <span className="text-parchment-300">• {xpToast.label}</span>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Main Editorial Stage — Completely Separate Screens */}
       <main className="mx-auto max-w-4xl px-4 pb-16 pt-5 sm:px-6 sm:pt-7">
         {modeNotice && !dismissedNotice && activeScreen === "discover" && (
@@ -562,8 +698,10 @@ export function FactsMapsApp() {
             key={activeQuizKey}
             mode={activeQuizMode}
             items={activeQuizItems}
+            awardedPinDropTitles={progress.xpLedger.pinDropAwardedKeys}
             onAnswerRecorded={handleQuizAnswerRecorded}
             onPinDropRecorded={handlePinDropRecorded}
+            onQuizRoundCompleted={handleQuizRoundCompleted}
             onFinishQuiz={handleFinishQuiz}
             onPlayMemoryQuizAgain={() => handleStartMemoryQuiz(lastMemoryOptions)}
             onOpenPassport={handleOpenPassportFromQuiz}
@@ -711,15 +849,21 @@ export function FactsMapsApp() {
                   loadingNext={loadingStory}
                   isPinDropCompleted={progress.passportStamps.some(
                     (s) =>
-                      s.title.toLowerCase() ===
-                        currentStory.title.toLowerCase() &&
+                      normalizeKey(s.title) ===
+                        normalizeKey(currentStory.title) &&
                       s.bestDistanceKm !== null
                   )}
-                  onNextStory={() =>
+                  isStoryCompleted={progress.xpLedger.completedStoryKeys.includes(
+                    normalizeKey(currentStory.title)
+                  )}
+                  onFollowUpAsked={handleFollowUpAsked}
+                  onStoryAudioFinished={markStoryFinished}
+                  onNextStory={() => {
+                    markStoryFinished(currentStory);
                     void loadStory(progress.activeTier, {
                       topic: topicInput.trim() || undefined,
-                    })
-                  }
+                    });
+                  }}
                   onLaunchQuiz={handleLaunchBatchQuiz}
                 />
               </AnimatePresence>

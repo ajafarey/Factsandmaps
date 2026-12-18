@@ -136,8 +136,8 @@ export interface PinDropResult {
 }
 
 /**
- * Computes exact Haversine distance via @turf/distance and scores up to +500 bonus points
- * calibrated to the player's difficulty tier.
+ * Computes exact Haversine distance via @turf/distance and scores 10–50 Recall XP
+ * based on accuracy calibrated to the player's difficulty tier.
  */
 export function evaluatePinDrop(
   guessLat: number,
@@ -153,24 +153,24 @@ export function evaluatePinDrop(
   const distanceMiles = Math.round(rawKm * 0.621371);
 
   const cfg = TIERS[tier];
-  let bonusPoints = 0;
+  let bonusPoints = 10;
 
   if (rawKm <= cfg.perfectRadiusKm) {
-    bonusPoints = 500;
+    bonusPoints = 50;
   } else if (rawKm < cfg.maxScoringRadiusKm) {
     const ratio =
       (rawKm - cfg.perfectRadiusKm) /
       (cfg.maxScoringRadiusKm - cfg.perfectRadiusKm);
-    bonusPoints = Math.max(25, Math.round(500 * Math.pow(1 - ratio, 1.55)));
+    bonusPoints = Math.max(10, Math.round(10 + 40 * Math.pow(1 - ratio, 1.45)));
   } else {
-    bonusPoints = 25;
+    bonusPoints = 10;
   }
 
   let rating = "Keep Exploring!";
-  if (bonusPoints >= 485) rating = "Bullseye!";
-  else if (bonusPoints >= 400) rating = "Dead On!";
-  else if (bonusPoints >= 280) rating = "Close Call!";
-  else if (bonusPoints >= 140) rating = "Good Instinct!";
+  if (bonusPoints >= 48) rating = "Bullseye!";
+  else if (bonusPoints >= 40) rating = "Dead On!";
+  else if (bonusPoints >= 28) rating = "Close Call!";
+  else if (bonusPoints >= 18) rating = "Good Instinct!";
 
   return {
     distanceKm,

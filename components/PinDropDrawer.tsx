@@ -15,6 +15,7 @@ interface PinDropDrawerProps {
   eraLabel: string;
   tier: TierId;
   locationPin: LocationPinInfo;
+  alreadyAwardedXp?: boolean;
   onComplete: (result: PinDropResult) => void;
 }
 
@@ -23,6 +24,7 @@ export function PinDropDrawer({
   eraLabel,
   tier,
   locationPin,
+  alreadyAwardedXp = false,
   onComplete,
 }: PinDropDrawerProps) {
   const [guessPin, setGuessPin] = useState<MapCoordinate | null>(null);
@@ -45,7 +47,7 @@ export function PinDropDrawer({
       tier
     );
     setResult(evaluated);
-    void triggerHaptic(evaluated.bonusPoints >= 350 ? "success" : "medium");
+    void triggerHaptic(evaluated.bonusPoints >= 35 ? "success" : "medium");
   };
 
   return (
@@ -67,7 +69,9 @@ export function PinDropDrawer({
           <div>
             <div className="mb-1 inline-flex items-center gap-1.5 rounded-full bg-atlas-100 px-2.5 py-0.5 text-xs font-semibold tracking-wide text-atlas-800">
               <Compass className="h-3.5 w-3.5" />
-              PIN DROP BONUS ROUND • UP TO +500 XP
+              {alreadyAwardedXp
+                ? "PIN DROP PRACTICE • PERSONAL BEST MODE"
+                : "PIN DROP CHALLENGE • 10–50 RECALL XP"}
             </div>
             <h2 className="font-serif text-xl font-bold text-ink-900 sm:text-2xl">
               Where in the world did this happen?
@@ -166,10 +170,20 @@ export function PinDropDrawer({
               <div className="flex items-center justify-between gap-4 sm:justify-end">
                 <div className="text-left sm:text-right">
                   <div className="text-[11px] font-semibold uppercase tracking-wider text-atlas-800">
-                    Pin Drop Bonus
+                    {alreadyAwardedXp ? "Practice Round" : "Recall XP"}
                   </div>
                   <div className="font-serif text-2xl font-extrabold text-terracotta-600">
-                    <AnimatedCounter value={result.bonusPoints} prefix="+" suffix=" XP" />
+                    {alreadyAwardedXp ? (
+                      <span className="text-sm font-bold text-ink-500">
+                        Already earned
+                      </span>
+                    ) : (
+                      <AnimatedCounter
+                        value={result.bonusPoints}
+                        prefix="+"
+                        suffix=" XP"
+                      />
+                    )}
                   </div>
                 </div>
                 <button
