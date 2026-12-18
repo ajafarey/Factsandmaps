@@ -106,6 +106,7 @@ export function FactsMapsApp() {
   const [currentStory, setCurrentStory] = useState<StoryCard | null>(null);
 
   const [storyBatch, setStoryBatch] = useState<StoryCard[]>([]);
+  const [seriesStoryBatch, setSeriesStoryBatch] = useState<StoryCard[]>([]);
   const [activeQuizMode, setActiveQuizMode] = useState<QuizSessionMode>("batch");
   const [activeQuizItems, setActiveQuizItems] = useState<QuizItemWithStory[]>([]);
   const [activeQuizKey, setActiveQuizKey] = useState(0);
@@ -321,6 +322,18 @@ export function FactsMapsApp() {
   const handleSeriesStoryOpened = useCallback(
     (story: StoryCard) => {
       updateProgress((prev) => recordStoryOpened(prev, story));
+      setSeriesStoryBatch((prev) => {
+        if (
+          prev.some(
+            (s) =>
+              s.id === story.id ||
+              normalizeKey(s.title) === normalizeKey(story.title)
+          )
+        ) {
+          return prev;
+        }
+        return [...prev, story];
+      });
     },
     [updateProgress]
   );
@@ -375,23 +388,18 @@ export function FactsMapsApp() {
     [showXpNotification]
   );
 
-  const handleLaunchSeriesQuiz = useCallback((story: StoryCard) => {
+  const handleLaunchSeriesBatchQuiz = useCallback((stories: StoryCard[]) => {
     const questions: QuizItemWithStory[] = [];
-    for (const q of story.quiz_questions ?? []) {
-      questions.push({
-        storyId: story.id,
-        storyTitle: story.title,
-        eraLabel: story.era_label,
-        tier: story.tier,
-        isThrowback: false,
-        question: q,
-      });
+    for (const story of stories) {
+      const item = pickPrimaryQuestion(story, true, false);
+      if (item) questions.push(item);
     }
-    if (questions.length === 0) return;
+    const shuffled = shuffleArray(questions);
+    if (shuffled.length === 0) return;
 
-    setActiveQuizMode("batch");
+    setActiveQuizMode("series");
     setQuizReturnScreen("series");
-    setActiveQuizItems(questions);
+    setActiveQuizItems(shuffled);
     setActiveQuizKey((k) => k + 1);
     setActiveScreen("quiz");
   }, []);
@@ -682,6 +690,7 @@ export function FactsMapsApp() {
 
   const handleFinishQuiz = () => {
     if (quizReturnScreen === "series") {
+      setSeriesStoryBatch([]);
       setActiveScreen("series");
       return;
     }
@@ -777,6 +786,7 @@ export function FactsMapsApp() {
           /* GUIDED CHRONOLOGICAL SERIES: "HOW THE WORLD CAME TO BE" */
           <OriginsSeriesView
             progress={progress}
+            seriesBatch={seriesStoryBatch}
             onChangeTier={handleTierChange}
             onSeriesStoryOpened={handleSeriesStoryOpened}
             onSeriesChapterFinished={handleSeriesChapterFinished}
@@ -784,7 +794,7 @@ export function FactsMapsApp() {
             onFollowUpAsked={handleFollowUpAsked}
             onExploreCountry={handleExploreCountry}
             onOpenMeanwhile={(s) => setMeanwhileStory(s)}
-            onLaunchSeriesQuiz={handleLaunchSeriesQuiz}
+            onLaunchSeriesBatchQuiz={handleLaunchSeriesBatchQuiz}
           />
         ) : activeScreen === "timeline" ? (
           /* DEDICATED INTERACTIVE HISTORY TIMELINE SCREEN */

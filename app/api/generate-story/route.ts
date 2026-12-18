@@ -76,11 +76,11 @@ export async function POST(request: NextRequest) {
 
       const seriesTopic = seriesRipple
         ? `${seriesRipple.title} (${seriesRipple.yearLabel}, ${seriesRipple.locationName}): ${seriesRipple.topicPrompt}`
-        : `Chapter ${seriesChapter.chapterNumber} of "How the World Came to Be" — ${seriesChapter.title} (${seriesChapter.yearLabel}, ${seriesChapter.locationName}, featuring ${seriesChapter.keyFigure}): ${seriesChapter.topicPrompt}`;
+        : `Story #${seriesChapter.chapterNumber} of 100 in "How the World Came to Be" — ${seriesChapter.title} (${seriesChapter.yearLabel}, ${seriesChapter.locationName}, featuring ${seriesChapter.keyFigure}): ${seriesChapter.topicPrompt}`;
 
       const seriesGuidance = seriesRipple
         ? `This is a Future Ripple follow-up in the "How the World Came to Be" series, showing how "${seriesChapter.title}" (${seriesChapter.yearLabel}) directly sparked "${seriesRipple.title}" (${seriesRipple.yearLabel}). Explicitly connect the earlier breakthrough to this later development.`
-        : `This is Chapter ${seriesChapter.chapterNumber} of 15 in the chronological "How the World Came to Be" series. Highlight the key inventor/people (${seriesChapter.keyFigure}), the exact breakthrough, where it happened (${seriesChapter.locationName}), and how it laid the groundwork for future developments like ${seriesChapter.futureRipples.map((r) => r.title).join(", ")}.`;
+        : `This is Story #${seriesChapter.chapterNumber} of 100 (Epoch story ${seriesChapter.epochOrder} of 20) in the chronological "How the World Came to Be" series. Highlight the key inventor/people (${seriesChapter.keyFigure}), the exact breakthrough, where it happened (${seriesChapter.locationName}), and how it laid the groundwork for future developments like ${seriesChapter.futureRipples.map((r) => r.title).join(", ")}.`;
 
       if (isGeminiConfigured()) {
         try {
@@ -95,7 +95,7 @@ export async function POST(request: NextRequest) {
               ...generated,
               year: generated.year ?? seriesChapter.year,
             });
-            if (seriesStoryCache.size > 120) {
+            if (seriesStoryCache.size > 400) {
               const oldest = seriesStoryCache.keys().next().value;
               if (oldest) seriesStoryCache.delete(oldest);
             }

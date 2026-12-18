@@ -21,7 +21,7 @@ import type { PinDropResult } from "@/lib/geo";
 import { triggerHaptic } from "@/lib/haptics";
 import type { QuizItemWithStory } from "@/types/game";
 
-export type QuizSessionMode = "batch" | "memory";
+export type QuizSessionMode = "batch" | "memory" | "series";
 
 export interface QuizAnswerFeedback {
   baseXpAwarded: number;
@@ -173,15 +173,25 @@ export function QuizGate({
           )}
         </div>
         <div className="text-xs font-bold uppercase tracking-widest text-terracotta-600">
-          {mode === "memory" ? "Memory Quiz Complete" : "Discovery Quiz Complete"}
+          {mode === "memory"
+            ? "Memory Quiz Complete"
+            : mode === "series"
+              ? "Series Quiz Complete"
+              : "Discovery Quiz Complete"}
         </div>
         <h2 className="mt-1 font-serif text-3xl font-bold text-ink-900">
-          {mode === "memory" ? "Sharp Memory, Explorer!" : "Bravo, Time Traveler!"}
+          {mode === "memory"
+            ? "Sharp Memory, Explorer!"
+            : mode === "series"
+              ? "5-Story Milestone Complete!"
+              : "Bravo, Time Traveler!"}
         </h2>
         <p className="mx-auto mt-2 max-w-md text-sm text-ink-500">
           {mode === "memory"
             ? "Memory Quizzes test stories across your full Facts&Maps history—helping facts stick for the long run."
-            : "Discovery Quizzes test the 3 stories you just completed. Want to challenge your recall across older stories too? Try a Memory Quiz anytime!"}
+            : mode === "series"
+              ? `Great work tracing How the World Came to Be! You just tested your recall across ${items.length} chronological stories.`
+              : "Discovery Quizzes test the 3 stories you just completed. Want to challenge your recall across older stories too? Try a Memory Quiz anytime!"}
         </p>
 
         <div className="mx-auto mt-6 grid max-w-lg grid-cols-3 gap-3">
@@ -273,7 +283,9 @@ export function QuizGate({
             onClick={onFinishQuiz}
             className="inline-flex items-center justify-center gap-2 rounded-2xl bg-terracotta-500 px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-terracotta-600"
           >
-            Discover Next 3 Stories
+            {mode === "series"
+              ? "Continue How the World Came to Be"
+              : "Discover Next 3 Stories"}
             <ArrowRight className="h-4 w-4" />
           </button>
 
@@ -316,12 +328,16 @@ export function QuizGate({
             <div className="text-xs font-bold uppercase tracking-wider text-gold-400">
               {mode === "memory"
                 ? "Memory Quiz • Past Stories Across Your History"
-                : "Discovery Quiz • Your Latest 3 Stories"}
+                : mode === "series"
+                  ? `Series Quiz • How the World Came to Be (${items.length} Stories)`
+                  : "Discovery Quiz • Your Latest 3 Stories"}
             </div>
             <div className="text-xs text-parchment-200">
               {mode === "memory"
                 ? "Prioritizing questions you missed before and older stories—no peeking!"
-                : "Testing the 3 stories you just completed—story cards stay hidden while you answer."}
+                : mode === "series"
+                  ? `Testing ${items.length} chronological stories from this milestone—story cards stay hidden while you answer.`
+                  : "Testing the 3 stories you just completed—story cards stay hidden while you answer."}
             </div>
           </div>
         </div>

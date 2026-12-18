@@ -28,7 +28,7 @@ export type NavScreen =
 
 interface LeftNavSidebarProps {
   activeScreen: NavScreen;
-  activeQuizMode: "batch" | "memory";
+  activeQuizMode: "batch" | "memory" | "series";
   progress: PlayerProgress;
   mobileOpen: boolean;
   onOpenMobile: () => void;
@@ -242,9 +242,15 @@ export function LeftNavSidebar({
           <button
             type="button"
             onClick={() => handleNavigate("series")}
-            aria-current={activeScreen === "series" ? "page" : undefined}
+            aria-current={
+              activeScreen === "series" ||
+              (activeScreen === "quiz" && activeQuizMode === "series")
+                ? "page"
+                : undefined
+            }
             className={`w-full rounded-2xl border p-3 text-left transition ${
-              activeScreen === "series"
+              activeScreen === "series" ||
+              (activeScreen === "quiz" && activeQuizMode === "series")
                 ? "border-terracotta-500 bg-ink-900 text-parchment-50 shadow-md"
                 : "border-amber-300/80 bg-gradient-to-br from-amber-50 via-parchment-50 to-orange-50/70 text-ink-900 hover:border-terracotta-500/70 hover:shadow-sm"
             }`}
@@ -270,8 +276,7 @@ export function LeftNavSidebar({
                       : "text-ink-600"
                   }`}
                 >
-                  Dawn of humanity to today — inventors, breakthroughs &amp;
-                  future ripples
+                  5 Epochs • 100 chronological stories • Quizzes every 5 stories
                 </div>
               </div>
             </div>
@@ -286,8 +291,8 @@ export function LeftNavSidebar({
               >
                 <span>
                   {completedChapters === 0
-                    ? "Start at Chapter 1"
-                    : `${completedChapters} of ${totalChapters} Chapters`}
+                    ? "Start at Story #1 (2.5M BCE)"
+                    : `${completedChapters} of ${totalChapters} Stories`}
                 </span>
                 <span>{seriesPct}%</span>
               </div>
