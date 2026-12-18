@@ -28,6 +28,7 @@ export function PinDropDrawer({
   const [guessPin, setGuessPin] = useState<MapCoordinate | null>(null);
   const [result, setResult] = useState<PinDropResult | null>(null);
   const tierCfg = TIERS[tier];
+  const isLittleExplorer = tier === "kindergarten";
 
   const handleSelectCoord = (coord: MapCoordinate) => {
     setGuessPin(coord);
@@ -130,10 +131,12 @@ export function PinDropDrawer({
                 type="button"
                 disabled={!guessPin}
                 onClick={handleLockIn}
-                className="inline-flex items-center justify-center gap-2 rounded-2xl bg-terracotta-500 px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-terracotta-600 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-parchment-300 disabled:text-ink-500"
+                className={`inline-flex items-center justify-center gap-2 rounded-2xl bg-terracotta-500 font-bold text-white shadow-sm transition hover:bg-terracotta-600 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-parchment-300 disabled:text-ink-500 ${
+                  isLittleExplorer ? "px-7 py-4 text-base" : "px-6 py-3 text-sm"
+                }`}
               >
-                <Target className="h-4 w-4" />
-                Lock In Pin
+                <Target className={isLittleExplorer ? "h-5 w-5" : "h-4 w-4"} />
+                {isLittleExplorer ? "Lock In My Pin!" : "Lock In Pin"}
               </button>
             </div>
           ) : (

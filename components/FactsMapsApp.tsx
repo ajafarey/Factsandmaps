@@ -262,6 +262,9 @@ export function FactsMapsApp() {
 
   const handleTierChange = (tier: TierId) => {
     setActiveScreen("discover");
+    if (tier === "kindergarten") {
+      setShowTopicBar(false);
+    }
     updateProgress((prev) => ({ ...prev, activeTier: tier }));
     void loadStory(tier, { resetBatch: true });
   };
@@ -601,14 +604,16 @@ export function FactsMapsApp() {
                     — {activeTierCfg.tagline}
                   </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setShowTopicBar((v) => !v)}
-                  className="inline-flex items-center gap-1 rounded-full border border-parchment-300 bg-parchment-50 px-3 py-1 text-xs font-semibold text-ink-700 transition hover:border-atlas-500 hover:text-atlas-800"
-                >
-                  <Search className="h-3 w-3" />
-                  {showTopicBar ? "Hide Topic Filter" : "Pick a Topic"}
-                </button>
+                {progress.activeTier !== "kindergarten" && (
+                  <button
+                    type="button"
+                    onClick={() => setShowTopicBar((v) => !v)}
+                    className="inline-flex items-center gap-1 rounded-full border border-parchment-300 bg-parchment-50 px-3 py-1 text-xs font-semibold text-ink-700 transition hover:border-atlas-500 hover:text-atlas-800"
+                  >
+                    <Search className="h-3 w-3" />
+                    {showTopicBar ? "Hide Topic Filter" : "Pick a Topic"}
+                  </button>
+                )}
               </div>
 
               <TierSelector

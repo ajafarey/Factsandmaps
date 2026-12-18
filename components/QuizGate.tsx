@@ -231,6 +231,9 @@ export function QuizGate({
     !pinDropDoneForCurrent;
 
   const isThrowbackQuestion = mode === "memory" || Boolean(currentItem.isThrowback);
+  const isLittleExplorer = currentItem.tier === "kindergarten";
+  const isAdventurer = currentItem.tier === "explorer";
+  const isDeepDiver = currentItem.tier === "deep_diver";
 
   return (
     <>
@@ -287,7 +290,15 @@ export function QuizGate({
         key={`${currentItem.storyId}-${currentIndex}`}
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
-        className="rounded-3xl border border-parchment-300 bg-parchment-50 p-5 shadow-card sm:p-8"
+        className={`border bg-parchment-50 p-5 shadow-card sm:p-8 ${
+          isLittleExplorer
+            ? "rounded-[2rem] border-2 border-amber-300/90"
+            : isAdventurer
+              ? "rounded-3xl border-2 border-emerald-400/60"
+              : isDeepDiver
+                ? "rounded-2xl border-atlas-600/35"
+                : "rounded-3xl border-parchment-300"
+        }`}
       >
         {/* Top Progress Header — Deliberately hides story title before answering so nothing spoils the answer! */}
         <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
@@ -317,12 +328,16 @@ export function QuizGate({
         </div>
 
         {/* Question */}
-        <h2 className="font-serif text-xl font-bold leading-snug text-ink-900 sm:text-2xl">
+        <h2
+          className={`font-serif font-bold leading-snug text-ink-900 ${
+            isLittleExplorer ? "text-2xl sm:text-3xl" : "text-xl sm:text-2xl"
+          }`}
+        >
           {currentItem.question.question}
         </h2>
 
-        {/* 4 Multiple Choice Options */}
-        <div className="mt-5 grid gap-3">
+        {/* 4 Multiple Choice Options — Larger touch targets for Little Explorer */}
+        <div className={`mt-5 grid ${isLittleExplorer ? "gap-3.5" : "gap-3"}`}>
           {currentItem.question.options.map((option, idx) => {
             const isSelected = selectedIdx === idx;
             const isRightOption = idx === currentItem.question.correct_index;
@@ -348,16 +363,26 @@ export function QuizGate({
                 type="button"
                 disabled={hasAnswered}
                 onClick={() => handleSelectOption(idx)}
-                className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3.5 text-left text-sm font-medium transition-all sm:text-base ${styleClass}`}
+                className={`flex items-center justify-between gap-3 rounded-2xl border text-left font-medium transition-all ${
+                  isLittleExplorer
+                    ? "border-2 px-5 py-4 text-base sm:text-lg"
+                    : "px-4 py-3.5 text-sm sm:text-base"
+                } ${styleClass}`}
               >
                 <div className="flex items-start gap-3">
                   <span
-                    className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${
+                    className={`mt-0.5 flex shrink-0 items-center justify-center font-bold ${
+                      isLittleExplorer
+                        ? "h-8 w-8 rounded-full text-sm"
+                        : "h-6 w-6 rounded-lg text-xs"
+                    } ${
                       hasAnswered && isRightOption
                         ? "bg-emerald-600 text-white"
                         : hasAnswered && isSelected
                           ? "bg-terracotta-500 text-white"
-                          : "bg-parchment-200 text-ink-700"
+                          : isLittleExplorer
+                            ? "bg-amber-200 text-ink-900"
+                            : "bg-parchment-200 text-ink-700"
                     }`}
                   >
                     {idx + 1}
@@ -410,22 +435,40 @@ export function QuizGate({
                       void triggerHaptic("medium");
                       setShowPinDrop(true);
                     }}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-atlas-600 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-atlas-800 active:scale-[0.98] sm:w-auto"
+                    className={`inline-flex w-full items-center justify-center gap-2 rounded-2xl font-bold text-white shadow-sm transition active:scale-[0.98] sm:w-auto ${
+                      isLittleExplorer
+                        ? "bg-atlas-600 px-6 py-4 text-base hover:bg-atlas-800"
+                        : isAdventurer
+                          ? "bg-emerald-600 px-5 py-3 text-sm hover:bg-emerald-700"
+                          : "bg-atlas-600 px-5 py-3 text-sm hover:bg-atlas-800"
+                    }`}
                   >
-                    <Compass className="h-4 w-4" />
-                    Play Pin Drop Bonus (+500 XP)
-                    <ArrowRight className="h-4 w-4" />
+                    <Compass className={isLittleExplorer ? "h-5 w-5" : "h-4 w-4"} />
+                    {isLittleExplorer
+                      ? "Find It on the Map! (+500 XP)"
+                      : isAdventurer
+                        ? "Launch Pin Drop Mission (+500 XP)"
+                        : "Play Pin Drop Bonus (+500 XP)"}
+                    <ArrowRight className={isLittleExplorer ? "h-5 w-5" : "h-4 w-4"} />
                   </button>
                 ) : (
                   <button
                     type="button"
                     onClick={advanceQuestion}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-ink-900 px-5 py-3 text-sm font-bold text-parchment-50 transition hover:bg-ink-700 sm:w-auto"
+                    className={`inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-ink-900 font-bold text-parchment-50 transition hover:bg-ink-700 sm:w-auto ${
+                      isLittleExplorer
+                        ? "px-6 py-4 text-base"
+                        : "px-5 py-3 text-sm"
+                    }`}
                   >
                     {currentIndex + 1 >= items.length
-                      ? "See Quiz Results"
-                      : "Next Question"}
-                    <ArrowRight className="h-4 w-4" />
+                      ? isLittleExplorer
+                        ? "See My Score!"
+                        : "See Quiz Results"
+                      : isLittleExplorer
+                        ? "Next Question!"
+                        : "Next Question"}
+                    <ArrowRight className={isLittleExplorer ? "h-5 w-5" : "h-4 w-4"} />
                   </button>
                 )}
               </div>

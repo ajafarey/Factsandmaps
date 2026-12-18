@@ -71,6 +71,53 @@ export const STORY_RESPONSE_SCHEMA: Schema = {
       items: { type: Type.STRING },
       description: "2 short, intriguing follow-up questions a curious player would tap.",
     },
+    deep_dive: {
+      type: Type.OBJECT,
+      nullable: true,
+      description:
+        "Populated ONLY for tier 'deep_diver' (null for other tiers): chronological timeline, broader historical context, competing scholarly interpretations, and references.",
+      properties: {
+        timeline: {
+          type: Type.ARRAY,
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              year: { type: Type.STRING, description: "Short year/date label, e.g. '1854' or 'c. 1200 BCE'." },
+              label: { type: Type.STRING, description: "Concise 1-sentence milestone." },
+            },
+            required: ["year", "label"],
+          },
+          description: "3 to 4 chronological milestones (before, during, and aftermath).",
+        },
+        historical_context: {
+          type: Type.STRING,
+          description: "2-sentence synthesis of the broader geopolitical, economic, or scientific backdrop.",
+        },
+        competing_interpretations: {
+          type: Type.ARRAY,
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              viewpoint: { type: Type.STRING, description: "Short name of scholarly school or hypothesis." },
+              argument: { type: Type.STRING, description: "1-2 sentence explanation of this interpretation." },
+            },
+            required: ["viewpoint", "argument"],
+          },
+          description: "Exactly 2 distinct scholarly interpretations or historiographical debates around this event.",
+        },
+        further_references: {
+          type: Type.ARRAY,
+          items: { type: Type.STRING },
+          description: "2 credible books, primary sources, or archival references.",
+        },
+      },
+      required: [
+        "timeline",
+        "historical_context",
+        "competing_interpretations",
+        "further_references",
+      ],
+    },
     quiz_questions: {
       type: Type.ARRAY,
       items: {
@@ -179,6 +226,15 @@ export async function generateStoryWithGemini(
     ? `\nFocus the story around this theme or region if historically accurate: "${topicHint.trim()}".`
     : "\nPick a globally diverse, surprising, verifiable real-world historical event, invention, place, or figure from any continent or era.";
 
+  const tierSpecificRule =
+    tier === "kindergarten"
+      ? "8. LITTLE EXPLORER RULE: Use exactly 3 very short, concrete, playful 1-sentence bullets (under 18 words each) with vivid everyday comparisons suitable for ages 5-7. Set deep_dive to null."
+      : tier === "explorer"
+        ? "8. ADVENTURER RULE: Use 3-4 energetic, quest-like bullets highlighting clever tricks, mysteries, or daring feats for ages 8-12. Set deep_dive to null."
+        : tier === "deep_diver"
+          ? "8. DEEP DIVER RULE: Populate the full deep_dive object with a 3-4 step chronological timeline, broader historical_context, 2 genuine competing_interpretations debated by historians, and 2 real further_references."
+          : "8. CURIOUS RULE: Keep the tone warm, witty, and podcast-like. Set deep_dive to null.";
+
   const prompt = `You are the lead storyteller and historical fact-checker for Facts&Maps, a joyful global history and map discovery game.
 
 Generate ONE original, historically accurate story card for:
@@ -196,7 +252,8 @@ Strict Guidelines:
 4. Provide 2 quiz_questions. At least ONE question MUST have location_pin.eligible = true with accurate real-world latitude/longitude coordinates and a helpful tier-calibrated geographic hint.
 5. Every quiz question MUST have exactly 4 distinct options and a valid correct_index between 0 and 3.
 6. Keep facts accurate and cite a real, accessible source in source_credit.
-7. Set image_search_query to the canonical Wikipedia / Wikimedia Commons subject name (e.g. 'Antikythera mechanism', 'Lascaux', 'Great Molasses Flood') so a genuine historical photo, painting, illustration, or artifact can be fetched.`;
+7. Set image_search_query to the canonical Wikipedia / Wikimedia Commons subject name (e.g. 'Antikythera mechanism', 'Lascaux', 'Great Molasses Flood') so a genuine historical photo, painting, illustration, or artifact can be fetched.
+${tierSpecificRule}`;
 
   const buildConfig = (model: string) => {
     const supportsLowThinking = model.includes("3.8");
@@ -249,8 +306,24 @@ Strict Guidelines:
     ...parsed,
     id: crypto.randomUUID(),
     tier,
-    story_bullets: (parsed.story_bullets ?? []).slice(0, 4),
+    story_bullets: (parsed.story_bullets ?? []).slice(
+      0,
+      tier === "kindergarten" ? 3 : 4
+    ),
     follow_up_prompts: (parsed.follow_up_prompts ?? []).slice(0, 2),
+    deep_dive:
+      tier === "deep_diver" && parsed.deep_dive
+        ? {
+            timeline: (parsed.deep_dive.timeline ?? []).slice(0, 4),
+            historical_context: parsed.deep_dive.historical_context ?? "",
+            competing_interpretations: (
+              parsed.deep_dive.competing_interpretations ?? []
+            ).slice(0, 2),
+            further_references: (
+              parsed.deep_dive.further_references ?? []
+            ).slice(0, 3),
+          }
+        : null,
     quiz_questions: (parsed.quiz_questions ?? []).map((q) => ({
       ...q,
       options: (q.options ?? []).slice(0, 4),

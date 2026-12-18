@@ -4,17 +4,22 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
+  Award,
   BookOpen,
   CheckCircle2,
+  Clock,
   Compass,
   ExternalLink,
+  Flag,
   Loader2,
   Lock,
   MapPin,
   Maximize2,
   MessageCircleQuestion,
+  Scale,
   Send,
   Sparkles,
+  Star,
   Volume2,
   VolumeX,
   X,
@@ -63,12 +68,18 @@ export function StoryDeckCard({
   const audioAbortRef = useRef<AbortController | null>(null);
 
   const tierCfg = TIERS[story.tier];
+  const isLittleExplorer = story.tier === "kindergarten";
+  const isAdventurer = story.tier === "explorer";
+  const isDeepDiver = story.tier === "deep_diver";
   const quizReady = storiesInBatch >= quizGateTarget;
   const storyLocation = getStoryLocation(story);
   const hasGeoLocation = Boolean(storyLocation?.hasPinDropChallenge);
   const revealExactPin = Boolean(
     storyLocation && (!storyLocation.hasPinDropChallenge || isPinDropCompleted)
   );
+  const displayedBullets = isLittleExplorer
+    ? story.story_bullets.slice(0, 3)
+    : story.story_bullets;
 
   const stopAudio = useCallback(() => {
     audioAbortRef.current?.abort();
@@ -311,6 +322,70 @@ export function StoryDeckCard({
     }
   };
 
+  const cardBorderStyle = isLittleExplorer
+    ? "rounded-[2rem] border-2 border-amber-300/90 bg-parchment-50 p-5 shadow-card sm:p-8"
+    : isAdventurer
+      ? "rounded-3xl border-2 border-emerald-400/60 bg-parchment-50 p-5 shadow-card sm:p-8"
+      : isDeepDiver
+        ? "rounded-2xl border border-atlas-600/35 bg-parchment-50 p-5 shadow-card sm:p-8"
+        : "rounded-3xl border border-parchment-300 bg-parchment-50 p-5 shadow-card sm:p-8";
+
+  const imageFigure =
+    story.image && !imageFailed ? (
+      <figure
+        className={`${
+          isLittleExplorer ? "mt-4" : "mt-5"
+        } overflow-hidden rounded-2xl border border-parchment-300 bg-parchment-100/80 shadow-sm`}
+      >
+        <div className="relative bg-parchment-200/70">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={story.image.url}
+            alt={story.image.alt}
+            loading="eager"
+            decoding="async"
+            referrerPolicy="no-referrer"
+            onError={() => setImageFailed(true)}
+            className={`${
+              isLittleExplorer
+                ? "max-h-[380px] sm:max-h-[420px]"
+                : "max-h-[340px] sm:max-h-[380px]"
+            } w-full object-cover object-center`}
+          />
+          <button
+            type="button"
+            onClick={() => setImageExpanded(true)}
+            aria-label="Inspect full historical image"
+            title="Inspect full image"
+            className={`absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-xl border border-parchment-300/80 bg-parchment-50/90 font-semibold text-ink-900 shadow-sm backdrop-blur transition hover:bg-parchment-50 ${
+              isLittleExplorer ? "px-3.5 py-2 text-sm" : "px-2.5 py-1.5 text-xs"
+            }`}
+          >
+            <Maximize2 className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">View Full</span>
+          </button>
+        </div>
+        <figcaption className="flex flex-col gap-1 border-t border-parchment-200 px-3.5 py-2.5 text-xs text-ink-700 sm:flex-row sm:items-center sm:justify-between">
+          <span className="line-clamp-2 font-medium text-ink-900">
+            {story.image.caption}
+          </span>
+          <a
+            href={story.image.sourceUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-atlas-800 underline-offset-2 hover:underline"
+          >
+            <span>
+              {story.image.attribution}
+              {story.image.license ? ` • ${story.image.license}` : ""} (
+              {story.image.sourceName})
+            </span>
+            <ExternalLink className="h-3 w-3 shrink-0" />
+          </a>
+        </figcaption>
+      </figure>
+    ) : null;
+
   return (
     <motion.article
       key={story.id}
@@ -318,8 +393,19 @@ export function StoryDeckCard({
       animate={{ opacity: 1, y: 0, rotateX: 0 }}
       exit={{ opacity: 0, y: -14, scale: 0.98 }}
       transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
-      className="relative overflow-hidden rounded-3xl border border-parchment-300 bg-parchment-50 p-5 shadow-card sm:p-8"
+      className={`relative overflow-hidden ${cardBorderStyle}`}
     >
+      {/* Subtle tier-adaptive top accent bar */}
+      {isDeepDiver && (
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-atlas-800 via-atlas-500 to-gold-500" />
+      )}
+      {isAdventurer && (
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-emerald-500 via-atlas-500 to-gold-400" />
+      )}
+      {isLittleExplorer && (
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-2 bg-gradient-to-r from-amber-400 via-terracotta-400 to-gold-400" />
+      )}
+
       {/* Subtle decorative corner ribbon */}
       <div
         className="pointer-events-none absolute right-0 top-0 h-24 w-24 opacity-[0.07]"
@@ -328,10 +414,30 @@ export function StoryDeckCard({
         }}
       />
 
+      {/* Adventurer Field Mission Banner */}
+      {isAdventurer && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-300/70 bg-emerald-50/80 px-3.5 py-2 text-xs">
+          <div className="flex items-center gap-2 font-bold text-emerald-950">
+            <Flag className="h-3.5 w-3.5 text-emerald-600" />
+            <span>
+              Field Mission: Stop {storiesInBatch} of {quizGateTarget}
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5 font-semibold text-emerald-800">
+            <Award className="h-3.5 w-3.5 text-gold-600" />
+            <span>Complete {quizGateTarget} stops to unlock Quiz &amp; Pin Drop!</span>
+          </div>
+        </div>
+      )}
+
       {/* Top Meta Row */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center rounded-full bg-ink-900 px-3 py-1 text-xs font-bold tracking-wide text-parchment-50">
+          <span
+            className={`inline-flex items-center rounded-full bg-ink-900 px-3 py-1 text-xs font-bold tracking-wide text-parchment-50 ${
+              isDeepDiver ? "font-mono text-[11px]" : ""
+            }`}
+          >
             {story.era_label}
           </span>
           <span
@@ -339,129 +445,168 @@ export function StoryDeckCard({
           >
             {tierCfg.name}
           </span>
-          {hasGeoLocation && (
+          {hasGeoLocation && !isLittleExplorer && (
             <span className="inline-flex items-center gap-1 rounded-full bg-atlas-100 px-2.5 py-0.5 text-xs font-semibold text-atlas-800">
               <MapPin className="h-3 w-3" />
-              Pin Drop Bonus
+              {isAdventurer ? "Pin Drop Challenge" : "Pin Drop Bonus"}
             </span>
           )}
         </div>
 
         <div className="flex items-center gap-2">
-          <span
-            title={
-              mode === "gemini"
-                ? "Generated live by Gemini 3.8 Flash"
-                : "Curated offline-ready atlas story"
-            }
-            className="rounded-full border border-parchment-300 bg-parchment-100 px-2.5 py-0.5 text-[11px] font-semibold text-ink-500"
-          >
-            {mode === "gemini" ? "✦ Gemini Live" : "✦ Curated Atlas"}
-          </span>
-          <button
-            type="button"
-            onClick={() => void toggleReadAloud()}
-            title={
-              audioState === "playing"
-                ? "Stop narration"
-                : audioState === "loading"
-                  ? "Preparing soothing narrator..."
-                  : "Listen with soothing female narrator"
-            }
-            aria-label={
-              audioState === "playing"
-                ? "Stop reading aloud"
-                : "Read story aloud"
-            }
-            className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition ${
-              audioState === "playing"
-                ? "border-terracotta-500 bg-terracotta-500 text-white"
-                : audioState === "loading"
-                  ? "border-atlas-500/40 bg-atlas-50 text-atlas-800"
-                  : "border-parchment-300 bg-parchment-100 text-ink-700 hover:bg-parchment-200"
-            }`}
-          >
-            {audioState === "loading" ? (
-              <>
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                <span>Voice...</span>
-              </>
-            ) : audioState === "playing" ? (
-              <>
-                <VolumeX className="h-3.5 w-3.5" />
-                <span>Stop</span>
-              </>
-            ) : (
-              <>
-                <Volume2 className="h-3.5 w-3.5" />
-                <span>Listen</span>
-              </>
-            )}
-          </button>
+          {!isLittleExplorer && (
+            <span
+              title={
+                mode === "gemini"
+                  ? "Generated live by Gemini 3.8 Flash"
+                  : "Curated offline-ready atlas story"
+              }
+              className="rounded-full border border-parchment-300 bg-parchment-100 px-2.5 py-0.5 text-[11px] font-semibold text-ink-500"
+            >
+              {mode === "gemini" ? "✦ Gemini Live" : "✦ Curated Atlas"}
+            </span>
+          )}
+          {!isLittleExplorer && (
+            <button
+              type="button"
+              onClick={() => void toggleReadAloud()}
+              title={
+                audioState === "playing"
+                  ? "Stop narration"
+                  : audioState === "loading"
+                    ? "Preparing soothing narrator..."
+                    : "Listen with soothing female narrator"
+              }
+              aria-label={
+                audioState === "playing"
+                  ? "Stop reading aloud"
+                  : "Read story aloud"
+              }
+              className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition ${
+                audioState === "playing"
+                  ? "border-terracotta-500 bg-terracotta-500 text-white"
+                  : audioState === "loading"
+                    ? "border-atlas-500/40 bg-atlas-50 text-atlas-800"
+                    : "border-parchment-300 bg-parchment-100 text-ink-700 hover:bg-parchment-200"
+              }`}
+            >
+              {audioState === "loading" ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <span>Voice...</span>
+                </>
+              ) : audioState === "playing" ? (
+                <>
+                  <VolumeX className="h-3.5 w-3.5" />
+                  <span>Stop</span>
+                </>
+              ) : (
+                <>
+                  <Volume2 className="h-3.5 w-3.5" />
+                  <span>Listen</span>
+                </>
+              )}
+            </button>
+          )}
         </div>
       </div>
 
       {/* Story Title */}
-      <h1 className="font-serif text-2xl font-bold leading-tight tracking-tight text-ink-900 sm:text-3xl">
+      <h1
+        className={`font-serif font-bold leading-tight tracking-tight text-ink-900 ${
+          isLittleExplorer
+            ? "text-2xl sm:text-4xl"
+            : "text-2xl sm:text-3xl"
+        }`}
+      >
         {story.title}
       </h1>
 
-      {/* Did You Know Hook */}
-      <div className="mt-4 rounded-2xl border-l-4 border-terracotta-500 bg-parchment-100/90 px-4 py-3">
-        <div className="mb-0.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-terracotta-600">
-          <Sparkles className="h-3.5 w-3.5" />
-          Did You Know?
+      {/* LITTLE EXPLORER: Big, Joyful Primary Narration Button + Illustration First */}
+      {isLittleExplorer && (
+        <div className="mt-4">
+          <button
+            type="button"
+            onClick={() => void toggleReadAloud()}
+            aria-label={
+              audioState === "playing"
+                ? "Stop reading story aloud"
+                : "Listen to this story"
+            }
+            className={`inline-flex w-full items-center justify-center gap-2.5 rounded-2xl border-2 px-5 py-3.5 text-base font-extrabold shadow-sm transition active:scale-[0.98] sm:w-auto ${
+              audioState === "playing"
+                ? "border-terracotta-600 bg-terracotta-500 text-white"
+                : audioState === "loading"
+                  ? "border-amber-400 bg-amber-100 text-amber-950"
+                  : "border-amber-400 bg-amber-100/90 text-ink-900 hover:bg-amber-200/80"
+            }`}
+          >
+            {audioState === "loading" ? (
+              <>
+                <Loader2 className="h-5 w-5 animate-spin" />
+                <span>Getting Story Voice Ready...</span>
+              </>
+            ) : audioState === "playing" ? (
+              <>
+                <VolumeX className="h-5 w-5" />
+                <span>Stop Listening</span>
+              </>
+            ) : (
+              <>
+                <Volume2 className="h-5 w-5 text-terracotta-600" />
+                <span>Listen to Story</span>
+              </>
+            )}
+          </button>
         </div>
-        <p className="text-sm font-medium leading-relaxed text-ink-900 sm:text-base">
+      )}
+
+      {/* LITTLE EXPLORER leads with the illustration right under the title & Listen button */}
+      {isLittleExplorer && imageFigure}
+
+      {/* Did You Know Hook */}
+      <div
+        className={`mt-4 rounded-2xl border-l-4 px-4 py-3 ${
+          isLittleExplorer
+            ? "border-amber-500 bg-amber-50/80"
+            : isAdventurer
+              ? "border-emerald-600 bg-emerald-50/50"
+              : isDeepDiver
+                ? "border-atlas-600 bg-atlas-50/50"
+                : "border-terracotta-500 bg-parchment-100/90"
+        }`}
+      >
+        <div
+          className={`mb-0.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider ${
+            isLittleExplorer
+              ? "text-amber-800"
+              : isAdventurer
+                ? "text-emerald-800"
+                : isDeepDiver
+                  ? "text-atlas-800"
+                  : "text-terracotta-600"
+          }`}
+        >
+          <Sparkles className="h-3.5 w-3.5" />
+          {isLittleExplorer
+            ? "Fun Discovery!"
+            : isAdventurer
+              ? "Mission Briefing"
+              : isDeepDiver
+                ? "Key Thesis"
+                : "Did You Know?"}
+        </div>
+        <p
+          className={`font-medium leading-relaxed text-ink-900 ${
+            isLittleExplorer ? "text-base sm:text-lg" : "text-sm sm:text-base"
+          }`}
+        >
           {story.hook}
         </p>
       </div>
 
-      {/* Authentic Archival / Museum Story Image with Attribution (gracefully omitted if unavailable) */}
-      {story.image && !imageFailed && (
-        <figure className="mt-5 overflow-hidden rounded-2xl border border-parchment-300 bg-parchment-100/80 shadow-sm">
-          <div className="relative bg-parchment-200/70">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={story.image.url}
-              alt={story.image.alt}
-              loading="eager"
-              decoding="async"
-              referrerPolicy="no-referrer"
-              onError={() => setImageFailed(true)}
-              className="max-h-[340px] w-full object-cover object-center sm:max-h-[380px]"
-            />
-            <button
-              type="button"
-              onClick={() => setImageExpanded(true)}
-              aria-label="Inspect full historical image"
-              title="Inspect full image"
-              className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-xl border border-parchment-300/80 bg-parchment-50/90 px-2.5 py-1.5 text-xs font-semibold text-ink-900 shadow-sm backdrop-blur transition hover:bg-parchment-50"
-            >
-              <Maximize2 className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">View Full</span>
-            </button>
-          </div>
-          <figcaption className="flex flex-col gap-1 border-t border-parchment-200 px-3.5 py-2.5 text-xs text-ink-700 sm:flex-row sm:items-center sm:justify-between">
-            <span className="line-clamp-2 font-medium text-ink-900">
-              {story.image.caption}
-            </span>
-            <a
-              href={story.image.sourceUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-atlas-800 underline-offset-2 hover:underline"
-            >
-              <span>
-                {story.image.attribution}
-                {story.image.license ? ` • ${story.image.license}` : ""} (
-                {story.image.sourceName})
-              </span>
-              <ExternalLink className="h-3 w-3 shrink-0" />
-            </a>
-          </figcaption>
-        </figure>
-      )}
+      {/* Tiers 2, 3, 4 display archival figure cleanly beneath the Hook */}
+      {!isLittleExplorer && imageFigure}
 
       {/* Full Image Lightbox Modal */}
       <AnimatePresence>
@@ -523,21 +668,127 @@ export function StoryDeckCard({
         )}
       </AnimatePresence>
 
-      {/* Story Bullets */}
-      <ul className="mt-5 space-y-3">
-        {story.story_bullets.map((bullet, idx) => (
+      {/* Story Bullets — Adapted visually per tier */}
+      <ul className={`mt-5 ${isLittleExplorer ? "space-y-3.5" : "space-y-3"}`}>
+        {displayedBullets.map((bullet, idx) => (
           <motion.li
             key={idx}
             initial={{ opacity: 0, x: -6 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: 0.06 * idx }}
-            className="flex items-start gap-3 text-[15px] leading-relaxed text-ink-700 sm:text-base"
+            className={
+              isLittleExplorer
+                ? "flex items-start gap-3.5 rounded-2xl border border-amber-200/80 bg-amber-50/50 p-3.5 text-base font-medium leading-relaxed text-ink-900 sm:text-lg"
+                : isAdventurer
+                  ? "flex items-start gap-3 rounded-2xl border border-emerald-200/70 bg-parchment-100/60 p-3 text-[15px] leading-relaxed text-ink-700 sm:text-base"
+                  : "flex items-start gap-3 text-[15px] leading-relaxed text-ink-700 sm:text-base"
+            }
           >
-            <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-terracotta-500" />
+            {isLittleExplorer ? (
+              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-400 text-sm font-extrabold text-ink-900 shadow-sm">
+                {idx + 1}
+              </span>
+            ) : isAdventurer ? (
+              <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-xs font-bold text-white">
+                {idx + 1}
+              </span>
+            ) : (
+              <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-terracotta-500" />
+            )}
             <span>{bullet}</span>
           </motion.li>
         ))}
       </ul>
+
+      {/* DEEP DIVER EXCLUSIVE — Chronological Timeline, Historical Context, & Competing Interpretations */}
+      {isDeepDiver && story.deep_dive && (
+        <div className="mt-6 space-y-4">
+          {/* Chronological Timeline */}
+          {story.deep_dive.timeline.length > 0 && (
+            <section
+              aria-label="Historical timeline"
+              className="rounded-2xl border border-atlas-600/25 bg-atlas-50/50 p-4"
+            >
+              <div className="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-atlas-800">
+                <Clock className="h-4 w-4 text-atlas-600" />
+                Chronological Timeline
+              </div>
+              <ol className="relative space-y-3 border-l-2 border-atlas-500/35 pl-4">
+                {story.deep_dive.timeline.map((step, i) => (
+                  <li key={`${step.year}-${i}`} className="relative text-sm">
+                    <span className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-parchment-50 bg-atlas-600" />
+                    <div className="font-mono text-xs font-bold text-atlas-800">
+                      {step.year}
+                    </div>
+                    <div className="mt-0.5 leading-relaxed text-ink-700">
+                      {step.label}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+
+          {/* Broader Historical Context */}
+          {story.deep_dive.historical_context && (
+            <section
+              aria-label="Broader historical context"
+              className="rounded-2xl border border-parchment-300 bg-parchment-100/75 p-4"
+            >
+              <div className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-ink-700">
+                <Compass className="h-4 w-4 text-atlas-600" />
+                Historical Context
+              </div>
+              <p className="text-sm leading-relaxed text-ink-700">
+                {story.deep_dive.historical_context}
+              </p>
+            </section>
+          )}
+
+          {/* Competing Interpretations (Historians Debate) */}
+          {story.deep_dive.competing_interpretations.length > 0 && (
+            <section
+              aria-label="Competing historical interpretations"
+              className="rounded-2xl border border-gold-500/35 bg-amber-50/50 p-4"
+            >
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-ink-900">
+                  <Scale className="h-4 w-4 text-gold-600" />
+                  Competing Interpretations
+                </div>
+                <button
+                  type="button"
+                  disabled={Boolean(loadingPrompt)}
+                  onClick={() =>
+                    void askFollowUp(
+                      "Compare the competing historical interpretations of this event and what evidence supports each."
+                    )
+                  }
+                  className="inline-flex items-center gap-1 rounded-full border border-gold-500/40 bg-parchment-50 px-2.5 py-1 text-[11px] font-bold text-ink-900 transition hover:bg-amber-100 disabled:opacity-50"
+                >
+                  <MessageCircleQuestion className="h-3 w-3 text-atlas-600" />
+                  Debate in Tell Me More
+                </button>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {story.deep_dive.competing_interpretations.map((interp, idx) => (
+                  <div
+                    key={idx}
+                    className="rounded-xl border border-parchment-300 bg-parchment-50 p-3.5"
+                  >
+                    <div className="text-xs font-extrabold uppercase tracking-wide text-atlas-800">
+                      Perspective {idx + 1}: {interp.viewpoint}
+                    </div>
+                    <p className="mt-1.5 text-xs leading-relaxed text-ink-700 sm:text-sm">
+                      {interp.argument}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+      )}
 
       {/* Interactive Story Atlas ("Where It Happened") — Spoiler-safe before Pin Drop! */}
       {storyLocation && (
@@ -589,23 +840,47 @@ export function StoryDeckCard({
         </section>
       )}
 
-      {/* Credible Source Credit */}
-      <div className="mt-5 flex items-center gap-2 border-t border-parchment-200 pt-3.5 text-xs text-ink-500">
-        <BookOpen className="h-3.5 w-3.5 shrink-0 text-atlas-600" />
-        <span>
-          <strong className="font-semibold text-ink-700">Source:</strong>{" "}
-          {story.source_credit}
-        </span>
-      </div>
+      {/* Credible Source Credit & Deep Diver References */}
+      {isDeepDiver &&
+      story.deep_dive &&
+      story.deep_dive.further_references.length > 0 ? (
+        <section
+          aria-label="References and primary sources"
+          className="mt-5 rounded-2xl border border-parchment-300/80 bg-parchment-100/50 p-3.5 text-xs text-ink-700"
+        >
+          <div className="mb-1.5 flex items-center gap-1.5 font-bold uppercase tracking-wider text-ink-900">
+            <BookOpen className="h-3.5 w-3.5 text-atlas-600" />
+            References &amp; Further Reading
+          </div>
+          <ul className="space-y-1 pl-4 list-disc text-ink-700">
+            <li>{story.source_credit}</li>
+            {story.deep_dive.further_references.map((ref, idx) => (
+              <li key={idx}>{ref}</li>
+            ))}
+          </ul>
+        </section>
+      ) : (
+        <div
+          className={`mt-5 flex items-center gap-2 border-t border-parchment-200 pt-3.5 text-xs text-ink-500 ${
+            isLittleExplorer ? "opacity-75" : ""
+          }`}
+        >
+          <BookOpen className="h-3.5 w-3.5 shrink-0 text-atlas-600" />
+          <span>
+            <strong className="font-semibold text-ink-700">Source:</strong>{" "}
+            {story.source_credit}
+          </span>
+        </div>
+      )}
 
       {/* Optional "Tell Me More" Thread */}
       <div className="mt-5 rounded-2xl border border-parchment-300/80 bg-parchment-100/60 p-4">
         <div className="mb-2.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-atlas-800">
           <MessageCircleQuestion className="h-4 w-4 text-atlas-600" />
-          Tell Me More
+          {isLittleExplorer ? "Ask & Wonder More!" : "Tell Me More"}
         </div>
 
-        {/* Suggested Follow-Up Chips */}
+        {/* Suggested Follow-Up Chips — Bigger tap targets for Little Explorer */}
         <div className="flex flex-wrap gap-2">
           {story.follow_up_prompts.map((prompt) => {
             const alreadyAsked = followUps.some((f) => f.question === prompt);
@@ -616,7 +891,11 @@ export function StoryDeckCard({
                 type="button"
                 disabled={Boolean(loadingPrompt) || alreadyAsked}
                 onClick={() => void askFollowUp(prompt)}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition sm:text-sm ${
+                className={`inline-flex items-center gap-1.5 rounded-full border font-semibold transition ${
+                  isLittleExplorer
+                    ? "px-4 py-2.5 text-sm sm:text-base"
+                    : "px-3.5 py-1.5 text-xs sm:text-sm"
+                } ${
                   alreadyAsked
                     ? "border-atlas-500/30 bg-atlas-50 text-atlas-800"
                     : "border-parchment-300 bg-parchment-50 text-ink-900 hover:border-atlas-500 hover:bg-atlas-50"
@@ -647,42 +926,54 @@ export function StoryDeckCard({
                   <div className="mb-1 text-xs font-bold text-atlas-800">
                     {entry.question}
                   </div>
-                  <p className="leading-relaxed text-ink-700">{entry.answer}</p>
+                  <p
+                    className={`leading-relaxed text-ink-700 ${
+                      isLittleExplorer ? "text-base" : ""
+                    }`}
+                  >
+                    {entry.answer}
+                  </p>
                 </motion.div>
               ))}
             </div>
           )}
         </AnimatePresence>
 
-        {/* Custom Curiosity Input */}
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void askFollowUp(customQuestion);
-          }}
-          className="mt-3 flex items-center gap-2"
-        >
-          <input
-            type="text"
-            value={customQuestion}
-            onChange={(e) => setCustomQuestion(e.target.value)}
-            placeholder="Ask your own follow-up question..."
-            disabled={Boolean(loadingPrompt)}
-            className="w-full rounded-xl border border-parchment-300 bg-parchment-50 px-3 py-2 text-xs text-ink-900 placeholder:text-ink-500 focus:border-atlas-500 focus:outline-none sm:text-sm"
-          />
-          <button
-            type="submit"
-            disabled={!customQuestion.trim() || Boolean(loadingPrompt)}
-            aria-label="Send follow-up question"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-atlas-600 text-white transition hover:bg-atlas-800 disabled:bg-parchment-300 disabled:text-ink-500"
+        {/* Custom Curiosity Input — Hidden for ages 5-7 so the card stays uncluttered & tap-first */}
+        {!isLittleExplorer && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void askFollowUp(customQuestion);
+            }}
+            className="mt-3 flex items-center gap-2"
           >
-            {loadingPrompt && loadingPrompt === customQuestion.trim() ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Send className="h-4 w-4" />
-            )}
-          </button>
-        </form>
+            <input
+              type="text"
+              value={customQuestion}
+              onChange={(e) => setCustomQuestion(e.target.value)}
+              placeholder={
+                isDeepDiver
+                  ? "Ask about primary sources, causes, or historiographical debates..."
+                  : "Ask your own follow-up question..."
+              }
+              disabled={Boolean(loadingPrompt)}
+              className="w-full rounded-xl border border-parchment-300 bg-parchment-50 px-3 py-2 text-xs text-ink-900 placeholder:text-ink-500 focus:border-atlas-500 focus:outline-none sm:text-sm"
+            />
+            <button
+              type="submit"
+              disabled={!customQuestion.trim() || Boolean(loadingPrompt)}
+              aria-label="Send follow-up question"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-atlas-600 text-white transition hover:bg-atlas-800 disabled:bg-parchment-300 disabled:text-ink-500"
+            >
+              {loadingPrompt && loadingPrompt === customQuestion.trim() ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Send className="h-4 w-4" />
+              )}
+            </button>
+          </form>
+        )}
       </div>
 
       {/* Quiz Gate Progress & Action Bar */}
@@ -691,17 +982,33 @@ export function StoryDeckCard({
           <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-ink-700">
             <span>
               {quizReady
-                ? `All ${quizGateTarget} stories complete — ready for the Quiz Screen!`
-                : `Story ${storiesInBatch} of ${quizGateTarget} — read or listen to ${quizGateTarget - storiesInBatch} more to unlock the Quiz`}
+                ? isLittleExplorer
+                  ? "Yay! Time for the Fun Quiz Game!"
+                  : isAdventurer
+                    ? "Mission Ready! Launch Quiz & Pin Drop Challenge!"
+                    : `All ${quizGateTarget} stories complete — ready for the Quiz Screen!`
+                : isLittleExplorer
+                  ? `Story ${storiesInBatch} of ${quizGateTarget} done!`
+                  : `Story ${storiesInBatch} of ${quizGateTarget} — read or listen to ${quizGateTarget - storiesInBatch} more to unlock the Quiz`}
             </span>
             <span className="text-ink-500">
               {Math.min(storiesInBatch, quizGateTarget)}/{quizGateTarget}
             </span>
           </div>
-          <div className="h-2 w-full overflow-hidden rounded-full bg-parchment-200">
+          <div
+            className={`${
+              isLittleExplorer ? "h-3" : "h-2"
+            } w-full overflow-hidden rounded-full bg-parchment-200`}
+          >
             <motion.div
               className={`h-full rounded-full ${
-                quizReady ? "bg-atlas-600" : "bg-terracotta-500"
+                quizReady
+                  ? "bg-atlas-600"
+                  : isLittleExplorer
+                    ? "bg-amber-500"
+                    : isAdventurer
+                      ? "bg-emerald-600"
+                      : "bg-terracotta-500"
               }`}
               initial={false}
               animate={{
@@ -720,10 +1027,19 @@ export function StoryDeckCard({
                 void triggerHaptic("medium");
                 onLaunchQuiz();
               }}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-atlas-600 px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-atlas-800 active:scale-[0.98] sm:flex-initial"
+              className={`inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-atlas-600 font-bold text-white shadow-sm transition hover:bg-atlas-800 active:scale-[0.98] sm:flex-initial ${
+                isLittleExplorer
+                  ? "px-7 py-4 text-base"
+                  : "px-6 py-3 text-sm"
+              }`}
             >
-              Start Quiz Screen
-              <ArrowRight className="h-4 w-4" />
+              {isLittleExplorer && <Star className="h-5 w-5 fill-gold-400 text-gold-400" />}
+              {isLittleExplorer
+                ? "Play Quiz Game!"
+                : isAdventurer
+                  ? "Launch Quiz Challenge"
+                  : "Start Quiz Screen"}
+              <ArrowRight className={isLittleExplorer ? "h-5 w-5" : "h-4 w-4"} />
             </button>
           ) : (
             <button
@@ -733,7 +1049,13 @@ export function StoryDeckCard({
                 void triggerHaptic("light");
                 onNextStory();
               }}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-terracotta-500 px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-terracotta-600 active:scale-[0.98] disabled:opacity-60 sm:flex-initial"
+              className={`inline-flex flex-1 items-center justify-center gap-2 rounded-2xl font-bold text-white shadow-sm transition active:scale-[0.98] disabled:opacity-60 sm:flex-initial ${
+                isLittleExplorer
+                  ? "bg-terracotta-500 px-7 py-4 text-base hover:bg-terracotta-600"
+                  : isAdventurer
+                    ? "bg-emerald-600 px-6 py-3 text-sm hover:bg-emerald-700"
+                    : "bg-terracotta-500 px-6 py-3 text-sm hover:bg-terracotta-600"
+              }`}
             >
               {loadingNext ? (
                 <>
@@ -742,8 +1064,10 @@ export function StoryDeckCard({
                 </>
               ) : (
                 <>
-                  Next Story ({storiesInBatch + 1}/{quizGateTarget})
-                  <ArrowRight className="h-4 w-4" />
+                  {isLittleExplorer
+                    ? `Next Story! (${storiesInBatch + 1}/${quizGateTarget})`
+                    : `Next Story (${storiesInBatch + 1}/${quizGateTarget})`}
+                  <ArrowRight className={isLittleExplorer ? "h-5 w-5" : "h-4 w-4"} />
                 </>
               )}
             </button>

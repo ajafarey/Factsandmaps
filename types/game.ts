@@ -26,6 +26,23 @@ export interface StoryImage {
   sourceUrl: string;
 }
 
+export interface TimelineMoment {
+  year: string;
+  label: string;
+}
+
+export interface HistorianPerspective {
+  viewpoint: string;
+  argument: string;
+}
+
+export interface DeepDiveContext {
+  timeline: TimelineMoment[];
+  historical_context: string;
+  competing_interpretations: HistorianPerspective[];
+  further_references: string[];
+}
+
 export interface StoryCard {
   id: string;
   tier: TierId;
@@ -38,6 +55,7 @@ export interface StoryCard {
   quiz_questions: QuizQuestion[];
   image_search_query?: string;
   image?: StoryImage | null;
+  deep_dive?: DeepDiveContext | null;
 }
 
 export interface GenerateStoryResponse {

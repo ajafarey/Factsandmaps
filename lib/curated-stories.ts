@@ -516,6 +516,32 @@ export const CURATED_STORIES: StoryCard[] = [
       "No surviving European clockwork matched its mechanical complexity for another 1,400 years, forcing historians to rewrite assumptions about Hellenistic engineering.",
     ],
     source_credit: "Tony Freeth et al., Nature & Scientific Reports • Antikythera Mechanism Research Project",
+    deep_dive: {
+      timeline: [
+        { year: "c. 150–100 BCE", label: "Precision bronze gear train constructed in the Hellenistic Mediterranean." },
+        { year: "c. 70–60 BCE", label: "Roman merchant vessel carrying luxury Greek art sinks off Antikythera." },
+        { year: "1901", label: "Greek sponge divers salvage calcified fragments from 45 meters depth." },
+        { year: "2005–2021", label: "High-resolution 3D X-ray CT scans decode hidden Greek manuals and epicyclic planetary models." },
+      ],
+      historical_context:
+        "During the late Hellenistic period, Greek astronomy synthesized centuries of Babylonian eclipse records with geometric epicycle models. The shipwreck cargo suggests Roman elites actively collected Greek scientific marvels alongside marble sculpture.",
+      competing_interpretations: [
+        {
+          viewpoint: "Archimedean / Corinthian Tradition",
+          argument:
+            "Calendar month names on the Metonic dial match Corinthian colonies like Syracuse, linking the device's intellectual lineage to Archimedes's famous mechanical planetariums described by Cicero.",
+        },
+        {
+          viewpoint: "Rhodian Workshop (Hipparchus School)",
+          argument:
+            "Because the lunar anomaly gear directly encodes Hipparchus's trigonometry and the wreck carried Rhodian amphorae, other scholars place its workshop on Rhodes around 100 BCE.",
+        },
+      ],
+      further_references: [
+        "Jo Marchant — 'Decoding the Heavens: A 2,000-Year-Old Computer' (2009)",
+        "Tony Freeth et al. — 'A Model of the Cosmos in the Ancient Greek Antikythera Mechanism', Scientific Reports (2021)",
+      ],
+    },
     follow_up_prompts: [
       "Who likely designed or built the mechanism?",
       "How did X-ray CT scans decode its hidden inscriptions?",
@@ -555,6 +581,32 @@ export const CURATED_STORIES: StoryCard[] = [
       "Writing systems like Mycenaean Linear B vanished completely for centuries, clearing the geopolitical slate for the Iron Age.",
     ],
     source_credit: "Eric H. Cline • '1177 B.C.: The Year Civilization Collapsed' (Princeton University Press)",
+    deep_dive: {
+      timeline: [
+        { year: "c. 1350 BCE", label: "Amarna Letters reveal a tightly interwoven diplomatic network across Egypt, Hatti, and Babylon." },
+        { year: "c. 1220–1190 BCE", label: "Pollen and stalagmite records show a severe multi-decade Eastern Mediterranean megadrought." },
+        { year: "c. 1185 BCE", label: "Ugarit burns while SOS clay tablets bake in its palace kiln; Hattusa is abandoned." },
+        { year: "1177 BCE", label: "Ramesses III repels the Sea Peoples at the Nile Delta, leaving Egypt drained as the Iron Age dawns." },
+      ],
+      historical_context:
+        "Late Bronze Age palace economies functioned like an early globalized network dependent on long-distance maritime trade for copper and tin. That interdependence created unprecedented prosperity—and systemic fragility when multiple shocks hit simultaneously.",
+      competing_interpretations: [
+        {
+          viewpoint: "Systems Collapse (Multi-Factor Cascade)",
+          argument:
+            "Historians like Eric Cline argue no single cause destroyed these empires; instead, drought, earthquakes, broken tin supply chains, rebellions, and migrations amplified one another into a cascading breakdown.",
+        },
+        {
+          viewpoint: "Military Disruption & Asymmetric Warfare",
+          argument:
+            "Earlier and revisionist military historians emphasize shifts in infantry tactics—cheaper javelin and sword skirmishers overwhelming expensive chariot aristocracies—alongside coastal raids as the decisive trigger.",
+        },
+      ],
+      further_references: [
+        "Eric H. Cline — '1177 B.C.: The Year Civilization Collapsed' (Revised Edition, 2021)",
+        "Robert Drews — 'The End of the Bronze Age: Changes in Warfare and the Catastrophe ca. 1200 B.C.'",
+      ],
+    },
     follow_up_prompts: [
       "Why did Egypt survive when Hittite & Mycenaean states fell?",
       "What made tin supply chains so fragile?",
@@ -594,6 +646,32 @@ export const CURATED_STORIES: StoryCard[] = [
       "During Operation Bettenhausen in Luxembourg, they held a 20-mile gap in Patton's line for a full week using nothing but rubber decoys, fake radio chatter, and theatrical bravado.",
     ],
     source_credit: "Rick Beyer & Elizabeth Sayles • 'The Ghost Army of World War II' (U.S. National WWII Museum)",
+    deep_dive: {
+      timeline: [
+        { year: "Jan 1944", label: "U.S. Army activates the 23rd Headquarters Special Troops, recruiting art-school students and sound engineers." },
+        { year: "Jun 1944", label: "Unit lands in Normandy days after D-Day and stages its first inflatable artillery decoys." },
+        { year: "Sep 1944", label: "Operation Bettenhausen holds a 20-mile gap in Patton's Luxembourg line for a week using theatrical deception." },
+        { year: "Mar 1945", label: "Operation Viersen draws German reserves away from the real Rhine crossing; unit stays classified until 1996." },
+      ],
+      historical_context:
+        "Inspired by British deception successes in North Africa (Operation Bertram at El Alamein), Allied commanders recognized that modern aerial reconnaissance and signals intelligence could be turned into force multipliers when fed carefully staged illusions.",
+      competing_interpretations: [
+        {
+          viewpoint: "High-Impact Tactical Force Multiplier",
+          argument:
+            "Declassified U.S. Army after-action reports and unit historians estimate the Ghost Army's 20+ deceptions saved 15,000–30,000 Allied lives by pinning down German divisions away from real assaults.",
+        },
+        {
+          viewpoint: "Skeptical Intelligence Assessment",
+          argument:
+            "Some military analysts note that late-war German reconnaissance was already severely degraded by Allied air superiority, making it hard to isolate how much German inaction stemmed from deception versus fuel and manpower shortages.",
+        },
+      ],
+      further_references: [
+        "Rick Beyer & Elizabeth Sayles — 'The Ghost Army of World War II' (Princeton Architectural Press)",
+        "U.S. Army Center of Military History — 'Official History of the 23rd Headquarters Special Troops' (Declassified 1996)",
+      ],
+    },
     follow_up_prompts: [
       "How did radio operators fake specific human Morse code 'fists'?",
       "When was the Ghost Army finally declassified?",
@@ -633,6 +711,32 @@ export const CURATED_STORIES: StoryCard[] = [
       "Bazalgette quietly doubled the pipe diameter beyond 1858 population forecasts—a foresight that wiped out London cholera epidemics and still serves millions today.",
     ],
     source_credit: "Stephen Halliday • 'The Great Stink of London' & UK Parliamentary Archives",
+    deep_dive: {
+      timeline: [
+        { year: "1854", label: "Dr. John Snow maps the Broad Street cholera outbreak, linking disease to contaminated water." },
+        { year: "Jul 1858", label: "Extreme summer heat turns the sewage-choked Thames into 'The Great Stink' outside Parliament." },
+        { year: "Aug 1858", label: "Parliament passes the Metropolis Management Amendment Act in 18 days, funding Joseph Bazalgette's plan." },
+        { year: "1865–1875", label: "1,100 miles of street sewers and 82 miles of brick intercepting tunnels transform London public health." },
+      ],
+      historical_context:
+        "Industrial London's population surged past 2.5 million without modern sanitation infrastructure. Ironically, the rapid adoption of Victorian flush toilets worsened river pollution by dumping household cesspools straight into storm drains feeding the Thames.",
+      competing_interpretations: [
+        {
+          viewpoint: "Right Engineering for the Wrong Theory",
+          argument:
+            "Most medical historians note Parliament acted out of fear of 'miasma' (bad air), not John Snow's germ/waterborne theory—proving that a flawed scientific belief accidentally catalyzed one of history's greatest public-health breakthroughs.",
+        },
+        {
+          viewpoint: "Urban Governance & Political Will Catalyst",
+          argument:
+            "Political historians emphasize that Bazalgette's plans already existed for years; the real turning point of 1858 was that the stench finally forced wealthy MPs to experience a crisis previously confined to poorer riverside parishes.",
+        },
+      ],
+      further_references: [
+        "Stephen Halliday — 'The Great Stink of London: Sir Joseph Bazalgette and the Cleansing of the Victorian Metropolis'",
+        "Steven Johnson — 'The Ghost Map: The Story of London's Most Terrifying Epidemic'",
+      ],
+    },
     follow_up_prompts: [
       "How did John Snow's cholera map change medical thinking?",
       "What did Bazalgette's Thames Embankments also make room for?",
