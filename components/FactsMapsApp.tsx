@@ -4,7 +4,9 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft,
+  CheckCircle2,
   Loader2,
+  MapPin,
   Search,
   Sparkles,
 } from "lucide-react";
@@ -52,11 +54,18 @@ const QUIZ_GATE_TARGET = 3;
 
 type ActiveScreen = NavScreen;
 
+const NAV_COLLAPSED_STORAGE_KEY = "facts_and_maps_nav_collapsed_v1";
+
 interface ReturnAnchor {
   label: string;
   targetScreen: ActiveScreen;
   story?: StoryCard;
   batch?: StoryCard[];
+  arrivedContext?: {
+    locationName: string;
+    yearLabel: string;
+    title: string;
+  };
 }
 
 function shuffleArray<T>(list: T[]): T[] {
@@ -99,11 +108,43 @@ export function FactsMapsApp() {
   const [hydrated, setHydrated] = useState(false);
 
   const [activeScreen, setActiveScreen] = useState<ActiveScreen>("discover");
+  const [navCollapsed, setNavCollapsed] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [loadingContextLabel, setLoadingContextLabel] = useState<string | null>(
+    null
+  );
   const [quizReturnScreen, setQuizReturnScreen] = useState<
     "discover" | "memory" | "series"
   >("discover");
   const [currentStory, setCurrentStory] = useState<StoryCard | null>(null);
+
+  const scrollToPageTop = useCallback(() => {
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const saved = window.localStorage.getItem(NAV_COLLAPSED_STORAGE_KEY);
+      if (saved === "1") setNavCollapsed(true);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const handleToggleNavCollapse = useCallback(() => {
+    setNavCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(NAV_COLLAPSED_STORAGE_KEY, next ? "1" : "0");
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
 
   const [storyBatch, setStoryBatch] = useState<StoryCard[]>([]);
   const [seriesStoryBatch, setSeriesStoryBatch] = useState<StoryCard[]>([]);
@@ -201,8 +242,22 @@ export function FactsMapsApp() {
   );
 
   const loadStory = useCallback(
-    async (tier: TierId, options?: { topic?: string; resetBatch?: boolean }) => {
+    async (
+      tier: TierId,
+      options?: {
+        topic?: string;
+        resetBatch?: boolean;
+        clearCurrentWhileLoading?: boolean;
+        loadingLabel?: string;
+        scrollTopOnStart?: boolean;
+        scrollTopOnComplete?: boolean;
+      }
+    ) => {
       const hasTopic = Boolean(options?.topic?.trim());
+
+      if (options?.scrollTopOnStart) {
+        scrollToPageTop();
+      }
 
       // Instant 0ms swap if we already prefetched a story for this tier!
       if (
@@ -213,6 +268,7 @@ export function FactsMapsApp() {
         const ready = prefetchedRef.current;
         prefetchedRef.current = null;
         setErrorMessage(null);
+        setLoadingContextLabel(null);
         setLoadingStory(false);
         setCurrentStory(ready.story);
 
@@ -226,6 +282,10 @@ export function FactsMapsApp() {
           recordStoryOpened({ ...prev, activeTier: tier }, ready.story)
         );
 
+        if (options?.scrollTopOnComplete) {
+          scrollToPageTop();
+        }
+
         prefetchNextStory(tier, ready.story.title);
         return;
       }
@@ -234,6 +294,10 @@ export function FactsMapsApp() {
       const controller = new AbortController();
       activeAbortRef.current = controller;
 
+      if (options?.clearCurrentWhileLoading) {
+        setCurrentStory(null);
+      }
+      setLoadingContextLabel(options?.loadingLabel ?? null);
       setLoadingStory(true);
       setErrorMessage(null);
       try {
@@ -264,6 +328,10 @@ export function FactsMapsApp() {
           recordStoryOpened({ ...prev, activeTier: tier }, story)
         );
 
+        if (options?.scrollTopOnComplete) {
+          scrollToPageTop();
+        }
+
         if (!hasTopic) {
           prefetchNextStory(tier, story.title);
         }
@@ -276,10 +344,11 @@ export function FactsMapsApp() {
       } finally {
         if (!controller.signal.aborted) {
           setLoadingStory(false);
+          setLoadingContextLabel(null);
         }
       }
     },
-    [prefetchNextStory, updateProgress]
+    [prefetchNextStory, scrollToPageTop, updateProgress]
   );
 
   useEffect(() => {
@@ -460,10 +529,16 @@ export function FactsMapsApp() {
 
   const handleOpenMeanwhileEvent = useCallback(
     (event: MeanwhileEvent) => {
+      const arrivedContext = {
+        locationName: event.location_name,
+        yearLabel: event.year_label,
+        title: event.title,
+      };
       if (activeScreen === "series") {
         setReturnAnchor({
           label: "Return to How the World Came to Be",
           targetScreen: "series",
+          arrivedContext,
         });
       } else if (currentStory) {
         setReturnAnchor({
@@ -471,10 +546,12 @@ export function FactsMapsApp() {
           targetScreen: "discover",
           story: currentStory,
           batch: storyBatch,
+          arrivedContext,
         });
       }
       setMeanwhileStory(null);
       setActiveScreen("discover");
+      scrollToPageTop();
       updateProgress((prev) =>
         recordInterestSignal(prev, {
           type: "topic_selected",
@@ -484,9 +561,20 @@ export function FactsMapsApp() {
       void loadStory(progressRef.current.activeTier, {
         topic: `${event.title} (${event.year_label}, ${event.location_name})`,
         resetBatch: false,
+        clearCurrentWhileLoading: true,
+        loadingLabel: `Traveling to ${event.location_name} (${event.year_label}) — ${event.title}`,
+        scrollTopOnStart: true,
+        scrollTopOnComplete: true,
       });
     },
-    [activeScreen, currentStory, storyBatch, loadStory, updateProgress]
+    [
+      activeScreen,
+      currentStory,
+      storyBatch,
+      loadStory,
+      scrollToPageTop,
+      updateProgress,
+    ]
   );
 
   const handleOpenTimelineStory = useCallback(
@@ -496,6 +584,7 @@ export function FactsMapsApp() {
         targetScreen: "timeline",
       });
       setActiveScreen("discover");
+      scrollToPageTop();
       if (payload.savedStory) {
         setCurrentStory(payload.savedStory);
         setStoryBatch([payload.savedStory]);
@@ -511,16 +600,26 @@ export function FactsMapsApp() {
       void loadStory(progressRef.current.activeTier, {
         topic: payload.topic,
         resetBatch: true,
+        clearCurrentWhileLoading: true,
+        loadingLabel: `Opening from History Timeline: ${payload.topic}`,
+        scrollTopOnStart: true,
+        scrollTopOnComplete: true,
       });
     },
-    [loadStory, updateProgress]
+    [loadStory, scrollToPageTop, updateProgress]
   );
 
   const handleReturnToAnchor = () => {
     if (!returnAnchor) return;
+    scrollToPageTop();
     if (returnAnchor.targetScreen === "timeline") {
       setReturnAnchor(null);
       setActiveScreen("timeline");
+      return;
+    }
+    if (returnAnchor.targetScreen === "series") {
+      setReturnAnchor(null);
+      setActiveScreen("series");
       return;
     }
     if (returnAnchor.story) {
@@ -723,16 +822,25 @@ export function FactsMapsApp() {
   const activeTierCfg = TIERS[progress.activeTier];
 
   return (
-    <div className="min-h-screen bg-parchment-100 text-ink-900 lg:pl-64">
-      {/* Responsive Left Navigation Sidebar (Regular Game + Series) */}
+    <div
+      className={`min-h-screen bg-parchment-100 text-ink-900 lg:transition-[padding] lg:duration-200 ${
+        navCollapsed ? "lg:pl-[76px]" : "lg:pl-64"
+      }`}
+    >
+      {/* Responsive Left Navigation Sidebar (Collapsible on Desktop + Drawer on Mobile) */}
       <LeftNavSidebar
         activeScreen={activeScreen}
         activeQuizMode={activeQuizMode}
         progress={progress}
+        collapsed={navCollapsed}
+        onToggleCollapse={handleToggleNavCollapse}
         mobileOpen={mobileNavOpen}
         onOpenMobile={() => setMobileNavOpen(true)}
         onCloseMobile={() => setMobileNavOpen(false)}
-        onSelectScreen={(screen) => setActiveScreen(screen)}
+        onSelectScreen={(screen) => {
+          setActiveScreen(screen);
+          scrollToPageTop();
+        }}
       />
 
       {/* Floating XP Toast — Distinguishes Discovery XP vs. Recall XP */}
@@ -745,7 +853,11 @@ export function FactsMapsApp() {
             exit={{ opacity: 0, y: -10, scale: 0.96 }}
             role="status"
             aria-live="polite"
-            className="pointer-events-none fixed left-1/2 top-16 z-40 -translate-x-1/2 lg:left-[calc(50%+8rem)] lg:top-6"
+            className={`pointer-events-none fixed left-1/2 top-16 z-40 -translate-x-1/2 lg:top-6 ${
+              navCollapsed
+                ? "lg:left-[calc(50%+2.375rem)]"
+                : "lg:left-[calc(50%+8rem)]"
+            }`}
           >
             <div
               className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-bold shadow-lg backdrop-blur ${
@@ -823,15 +935,29 @@ export function FactsMapsApp() {
           /* DISCOVER SCREEN — Read/Listen to 3 stories before entering Discovery Quiz */
           <div className="space-y-5">
             {returnAnchor && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-atlas-500/35 bg-atlas-50 px-4 py-2.5 text-xs">
-                <button
-                  type="button"
-                  onClick={handleReturnToAnchor}
-                  className="inline-flex items-center gap-1.5 font-bold text-atlas-800 hover:underline"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                  {returnAnchor.label}
-                </button>
+              <motion.div
+                key={`${returnAnchor.label}-${returnAnchor.arrivedContext?.title ?? ""}`}
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-atlas-500/40 bg-atlas-50 px-4 py-3 text-xs shadow-2xs"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleReturnToAnchor}
+                    className="inline-flex items-center gap-1.5 font-bold text-atlas-800 hover:underline"
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                    {returnAnchor.label}
+                  </button>
+                  {returnAnchor.arrivedContext && !loadingStory && (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-900">
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                      Loaded: {returnAnchor.arrivedContext.locationName} (
+                      {returnAnchor.arrivedContext.yearLabel})
+                    </span>
+                  )}
+                </div>
                 <button
                   type="button"
                   onClick={() => setReturnAnchor(null)}
@@ -839,7 +965,7 @@ export function FactsMapsApp() {
                 >
                   Dismiss
                 </button>
-              </div>
+              </motion.div>
             )}
             <section
               aria-label="Difficulty tier selection"
@@ -927,15 +1053,26 @@ export function FactsMapsApp() {
                 </button>
               </div>
             ) : !hydrated || (loadingStory && !currentStory) ? (
-              <div className="flex min-h-[380px] flex-col items-center justify-center gap-3 rounded-3xl border border-parchment-300 bg-parchment-50 p-8 shadow-card">
-                <Loader2 className="h-8 w-8 animate-spin text-terracotta-500" />
-                <div className="font-serif text-lg font-bold text-ink-900">
-                  Unrolling your next historical story...
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="flex min-h-[380px] flex-col items-center justify-center gap-3 rounded-3xl border border-parchment-300 bg-parchment-50 p-8 text-center shadow-card"
+              >
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-terracotta-500/10 text-terracotta-600">
+                  {loadingContextLabel ? (
+                    <MapPin className="h-6 w-6 animate-bounce" />
+                  ) : (
+                    <Loader2 className="h-7 w-7 animate-spin" />
+                  )}
                 </div>
-                <p className="text-xs text-ink-500">
+                <div className="max-w-md font-serif text-lg font-bold text-ink-900">
+                  {loadingContextLabel ?? "Unrolling your next historical story..."}
+                </div>
+                <p className="inline-flex items-center gap-1.5 text-xs text-ink-500">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-terracotta-500" />
                   Calibrating depth for {activeTierCfg.name} ({activeTierCfg.ageRange})
                 </p>
-              </div>
+              </motion.div>
             ) : currentStory ? (
               <AnimatePresence mode="wait">
                 <StoryDeckCard
@@ -965,6 +1102,7 @@ export function FactsMapsApp() {
                     markStoryFinished(currentStory);
                     void loadStory(progress.activeTier, {
                       topic: topicInput.trim() || undefined,
+                      scrollTopOnComplete: true,
                     });
                   }}
                   onLaunchQuiz={handleLaunchBatchQuiz}

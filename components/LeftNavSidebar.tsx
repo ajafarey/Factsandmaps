@@ -10,6 +10,8 @@ import {
   Flame,
   Globe2,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   Sparkles,
   X,
 } from "lucide-react";
@@ -30,6 +32,8 @@ interface LeftNavSidebarProps {
   activeScreen: NavScreen;
   activeQuizMode: "batch" | "memory" | "series";
   progress: PlayerProgress;
+  collapsed: boolean;
+  onToggleCollapse: () => void;
   mobileOpen: boolean;
   onOpenMobile: () => void;
   onCloseMobile: () => void;
@@ -40,6 +44,8 @@ export function LeftNavSidebar({
   activeScreen,
   activeQuizMode,
   progress,
+  collapsed,
+  onToggleCollapse,
   mobileOpen,
   onOpenMobile,
   onCloseMobile,
@@ -47,7 +53,8 @@ export function LeftNavSidebar({
 }: LeftNavSidebarProps) {
   const level = getExplorerLevel(progress.xp);
   const activeTierCfg = TIERS[progress.activeTier];
-  const completedChapters = progress.originsSeries?.completedChapterIds.length ?? 0;
+  const completedChapters =
+    progress.originsSeries?.completedChapterIds.length ?? 0;
   const totalChapters = ORIGINS_CHAPTERS.length;
   const seriesPct = Math.round((completedChapters / totalChapters) * 100);
 
@@ -71,6 +78,9 @@ export function LeftNavSidebar({
   const isMemoryActive =
     activeScreen === "memory" ||
     (activeScreen === "quiz" && activeQuizMode === "memory");
+  const isSeriesActive =
+    activeScreen === "series" ||
+    (activeScreen === "quiz" && activeQuizMode === "series");
 
   const regularItems: Array<{
     id: Exclude<NavScreen, "quiz" | "series">;
@@ -114,37 +124,50 @@ export function LeftNavSidebar({
     },
   ];
 
-  const navContent = (
+  const renderFullNavContent = (isDesktopRail: boolean) => (
     <div className="flex h-full flex-col justify-between bg-parchment-50 text-ink-900">
       <div className="space-y-5 overflow-y-auto p-4">
-        {/* Brand Wordmark */}
+        {/* Brand Wordmark + Clean Collapse / Close Button */}
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => handleNavigate("discover")}
-            className="flex items-center gap-2.5 text-left"
+            className="flex min-w-0 items-center gap-2.5 text-left"
           >
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-ink-900 text-gold-400 shadow-sm">
               <Compass className="h-5 w-5" />
             </div>
-            <div>
-              <div className="font-serif text-lg font-extrabold leading-none tracking-tight text-ink-900">
+            <div className="min-w-0">
+              <div className="truncate font-serif text-lg font-extrabold leading-none tracking-tight text-ink-900">
                 Facts&amp;Maps
               </div>
-              <div className="mt-0.5 text-[11px] font-medium text-ink-500">
+              <div className="mt-0.5 truncate text-[11px] font-medium text-ink-500">
                 Global History &amp; Atlas
               </div>
             </div>
           </button>
 
-          <button
-            type="button"
-            onClick={onCloseMobile}
-            aria-label="Close navigation menu"
-            className="rounded-xl p-1.5 text-ink-500 transition hover:bg-parchment-200 hover:text-ink-900 lg:hidden"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          {isDesktopRail ? (
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              title="Collapse navigation sidebar"
+              aria-label="Collapse navigation sidebar"
+              aria-expanded={true}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-parchment-300 bg-parchment-100 text-ink-600 transition hover:border-ink-400 hover:bg-parchment-200 hover:text-ink-900"
+            >
+              <PanelLeftClose className="h-4 w-4" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onCloseMobile}
+              aria-label="Close navigation menu"
+              className="rounded-xl p-1.5 text-ink-500 transition hover:bg-parchment-200 hover:text-ink-900 lg:hidden"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          )}
         </div>
 
         {/* Explorer HUD Card */}
@@ -242,15 +265,9 @@ export function LeftNavSidebar({
           <button
             type="button"
             onClick={() => handleNavigate("series")}
-            aria-current={
-              activeScreen === "series" ||
-              (activeScreen === "quiz" && activeQuizMode === "series")
-                ? "page"
-                : undefined
-            }
+            aria-current={isSeriesActive ? "page" : undefined}
             className={`w-full rounded-2xl border p-3 text-left transition ${
-              activeScreen === "series" ||
-              (activeScreen === "quiz" && activeQuizMode === "series")
+              isSeriesActive
                 ? "border-terracotta-500 bg-ink-900 text-parchment-50 shadow-md"
                 : "border-amber-300/80 bg-gradient-to-br from-amber-50 via-parchment-50 to-orange-50/70 text-ink-900 hover:border-terracotta-500/70 hover:shadow-sm"
             }`}
@@ -258,7 +275,7 @@ export function LeftNavSidebar({
             <div className="flex items-start gap-2.5">
               <span
                 className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
-                  activeScreen === "series"
+                  isSeriesActive
                     ? "bg-terracotta-500 text-white"
                     : "bg-terracotta-500/15 text-terracotta-600"
                 }`}
@@ -271,9 +288,7 @@ export function LeftNavSidebar({
                 </div>
                 <div
                   className={`mt-0.5 text-[11px] leading-snug ${
-                    activeScreen === "series"
-                      ? "text-parchment-300"
-                      : "text-ink-600"
+                    isSeriesActive ? "text-parchment-300" : "text-ink-600"
                   }`}
                 >
                   5 Epochs • 100 chronological stories • Quizzes every 5 stories
@@ -284,9 +299,7 @@ export function LeftNavSidebar({
             <div className="mt-3 space-y-1">
               <div
                 className={`flex items-center justify-between text-[10px] font-bold ${
-                  activeScreen === "series"
-                    ? "text-parchment-200"
-                    : "text-ink-600"
+                  isSeriesActive ? "text-parchment-200" : "text-ink-600"
                 }`}
               >
                 <span>
@@ -298,9 +311,7 @@ export function LeftNavSidebar({
               </div>
               <div
                 className={`h-1.5 w-full overflow-hidden rounded-full ${
-                  activeScreen === "series"
-                    ? "bg-white/15"
-                    : "bg-parchment-300/80"
+                  isSeriesActive ? "bg-white/15" : "bg-parchment-300/80"
                 }`}
               >
                 <div
@@ -327,14 +338,112 @@ export function LeftNavSidebar({
     </div>
   );
 
+  const collapsedRailContent = (
+    <div className="flex h-full flex-col items-center justify-between bg-parchment-50 py-4 text-ink-900">
+      <div className="flex flex-col items-center gap-3">
+        {/* Brand Emblem */}
+        <button
+          type="button"
+          onClick={() => handleNavigate("discover")}
+          title="Facts&Maps — Discover"
+          aria-label="Facts&Maps Home"
+          className="flex h-10 w-10 items-center justify-center rounded-2xl bg-ink-900 text-gold-400 shadow-sm transition hover:scale-105"
+        >
+          <Compass className="h-5 w-5" />
+        </button>
+
+        {/* Clean Expand Sidebar Button */}
+        <button
+          type="button"
+          onClick={onToggleCollapse}
+          title="Expand navigation sidebar"
+          aria-label="Expand navigation sidebar"
+          aria-expanded={false}
+          className="flex h-9 w-9 items-center justify-center rounded-xl border border-parchment-300 bg-parchment-100 text-ink-700 transition hover:border-terracotta-500 hover:bg-parchment-200 hover:text-ink-900"
+        >
+          <PanelLeftOpen className="h-4 w-4" />
+        </button>
+
+        <div className="my-1 h-px w-8 bg-parchment-300" />
+
+        {/* Compact Regular Game Icons */}
+        <nav aria-label="Regular Game navigation" className="flex flex-col items-center gap-2">
+          {regularItems.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => handleNavigate(item.id)}
+              title={`${item.label} — ${item.subtitle}`}
+              aria-label={item.label}
+              aria-current={item.active ? "page" : undefined}
+              className={`relative flex h-10 w-10 items-center justify-center rounded-xl transition ${
+                item.active
+                  ? "bg-ink-900 text-gold-400 shadow-sm"
+                  : "bg-parchment-100 text-ink-700 hover:bg-parchment-200 hover:text-ink-900"
+              }`}
+            >
+              {item.icon}
+              {item.badge !== undefined && (
+                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold-500 px-1 text-[9px] font-extrabold text-ink-900">
+                  {item.badge}
+                </span>
+              )}
+            </button>
+          ))}
+        </nav>
+
+        <div className="my-1 h-px w-8 bg-parchment-300" />
+
+        {/* Compact Series Icon: How the World Came to Be */}
+        <button
+          type="button"
+          onClick={() => handleNavigate("series")}
+          title={`Series: How the World Came to Be (${completedChapters}/${totalChapters} stories)`}
+          aria-label="How the World Came to Be Series"
+          aria-current={isSeriesActive ? "page" : undefined}
+          className={`relative flex h-11 w-11 items-center justify-center rounded-2xl border transition ${
+            isSeriesActive
+              ? "border-terracotta-500 bg-ink-900 text-terracotta-400 shadow-md"
+              : "border-amber-300 bg-amber-50 text-terracotta-600 hover:border-terracotta-500 hover:bg-orange-50"
+          }`}
+        >
+          <BookMarked className="h-5 w-5" />
+          <span className="absolute -bottom-1 rounded-full bg-terracotta-500 px-1 text-[8px] font-extrabold text-white">
+            {seriesPct}%
+          </span>
+        </button>
+      </div>
+
+      {/* Compact Bottom XP & Streak */}
+      <div className="flex flex-col items-center gap-1.5 border-t border-parchment-300/80 pt-3">
+        <div
+          title={`${progress.xp} XP • Lv.${level.level} ${level.title}`}
+          className="flex flex-col items-center rounded-xl bg-parchment-100 px-2 py-1 text-[10px] font-extrabold text-ink-900"
+        >
+          <Sparkles className="h-3 w-3 text-gold-600" />
+          <span>{progress.xp}</span>
+        </div>
+        <div
+          title={`${progress.streak}-day streak`}
+          className="inline-flex items-center gap-0.5 rounded-full bg-orange-50 px-1.5 py-0.5 text-[10px] font-bold text-terracotta-600"
+        >
+          <Flame className="h-2.5 w-2.5 fill-terracotta-500 text-terracotta-500" />
+          <span>{progress.streak}</span>
+        </div>
+      </div>
+    </div>
+  );
+
   return (
     <>
-      {/* Desktop Sticky Left Navigation Sidebar */}
+      {/* Desktop Sticky Left Navigation Sidebar (Smoothly Collapsible) */}
       <aside
         aria-label="Facts&Maps Navigation"
-        className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:block lg:w-64 lg:border-r lg:border-parchment-300/90"
+        className={`hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:block lg:border-r lg:border-parchment-300/90 lg:transition-[width] lg:duration-200 ${
+          collapsed ? "lg:w-[76px]" : "lg:w-64"
+        }`}
       >
-        {navContent}
+        {collapsed ? collapsedRailContent : renderFullNavContent(true)}
       </aside>
 
       {/* Mobile / Tablet Sticky Top Bar */}
@@ -362,7 +471,7 @@ export function LeftNavSidebar({
                   Facts&amp;Maps
                 </div>
                 <div className="mt-0.5 text-[10px] font-semibold text-ink-500">
-                  {activeScreen === "series"
+                  {isSeriesActive
                     ? "Series • How the World Came to Be"
                     : "Regular Game"}
                 </div>
@@ -389,7 +498,11 @@ export function LeftNavSidebar({
       {/* Mobile / Tablet Slide-Over Left Drawer */}
       <AnimatePresence>
         {mobileOpen && (
-          <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true">
+          <div
+            className="fixed inset-0 z-50 lg:hidden"
+            role="dialog"
+            aria-modal="true"
+          >
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -404,7 +517,7 @@ export function LeftNavSidebar({
               transition={{ type: "spring", stiffness: 360, damping: 34 }}
               className="fixed inset-y-0 left-0 w-72 max-w-[85vw] border-r border-parchment-300 shadow-2xl"
             >
-              {navContent}
+              {renderFullNavContent(false)}
             </motion.div>
           </div>
         )}
