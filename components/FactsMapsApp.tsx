@@ -4,21 +4,17 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft,
-  Brain,
-  Clock,
-  Compass,
-  Flame,
-  Globe2,
   Loader2,
   Search,
   Sparkles,
 } from "lucide-react";
-import { AnimatedCounter } from "@/components/AnimatedCounter";
+import { LeftNavSidebar, type NavScreen } from "@/components/LeftNavSidebar";
 import { MeanwhileDrawer } from "@/components/MeanwhileDrawer";
 import {
   MemoryQuizHub,
   type MemoryQuizLaunchOptions,
 } from "@/components/MemoryQuizHub";
+import { OriginsSeriesView } from "@/components/OriginsSeriesView";
 import { PassportView } from "@/components/PassportView";
 import { QuizGate, type QuizSessionMode } from "@/components/QuizGate";
 import { StoryDeckCard } from "@/components/StoryDeckCard";
@@ -32,6 +28,8 @@ import {
   normalizeKey,
   recordFollowUpAsked,
   recordInterestSignal,
+  recordOriginsChapterCompleted,
+  recordOriginsRippleExplored,
   recordPinDropStamp,
   recordQuizAnswer,
   recordQuizCompleted,
@@ -41,7 +39,7 @@ import {
   selectPrioritizedMemoryQuizItems,
   storageAdapter,
 } from "@/lib/storage";
-import { TIERS, getExplorerLevel } from "@/lib/tiers";
+import { TIERS } from "@/lib/tiers";
 import type {
   MeanwhileEvent,
   PlayerProgress,
@@ -52,7 +50,7 @@ import type {
 
 const QUIZ_GATE_TARGET = 3;
 
-type ActiveScreen = "discover" | "timeline" | "quiz" | "memory" | "passport";
+type ActiveScreen = NavScreen;
 
 interface ReturnAnchor {
   label: string;
@@ -101,6 +99,10 @@ export function FactsMapsApp() {
   const [hydrated, setHydrated] = useState(false);
 
   const [activeScreen, setActiveScreen] = useState<ActiveScreen>("discover");
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [quizReturnScreen, setQuizReturnScreen] = useState<
+    "discover" | "memory" | "series"
+  >("discover");
   const [currentStory, setCurrentStory] = useState<StoryCard | null>(null);
 
   const [storyBatch, setStoryBatch] = useState<StoryCard[]>([]);
@@ -303,13 +305,96 @@ export function FactsMapsApp() {
   }, [loadStory]);
 
   const handleTierChange = (tier: TierId) => {
-    setActiveScreen("discover");
     if (tier === "kindergarten") {
       setShowTopicBar(false);
     }
     updateProgress((prev) => ({ ...prev, activeTier: tier }));
-    void loadStory(tier, { resetBatch: true });
+    if (activeScreen !== "series") {
+      setActiveScreen("discover");
+      void loadStory(tier, { resetBatch: true });
+    } else {
+      // Keep user in "How the World Came to Be" while refreshing Discover prefetch in background
+      prefetchNextStory(tier);
+    }
   };
+
+  const handleSeriesStoryOpened = useCallback(
+    (story: StoryCard) => {
+      updateProgress((prev) => recordStoryOpened(prev, story));
+    },
+    [updateProgress]
+  );
+
+  const handleSeriesChapterFinished = useCallback(
+    (chapterId: string, story: StoryCard) => {
+      const { progress: afterXp, xpAwarded } = recordStoryCompleted(
+        progressRef.current,
+        story
+      );
+      const loc = getStoryLocation(story);
+      const withInterest = recordInterestSignal(afterXp, {
+        type: "story_completed",
+        story,
+        region: loc?.region,
+      });
+      const next = recordOriginsChapterCompleted(withInterest, chapterId);
+      progressRef.current = next;
+      setProgress(next);
+      void storageAdapter.saveProgress(next);
+      if (xpAwarded > 0) {
+        showXpNotification(xpAwarded, "Discovery XP", "Chapter completed");
+      }
+    },
+    [showXpNotification]
+  );
+
+  const handleSeriesRippleFinished = useCallback(
+    (rippleId: string, chapterId: string, story: StoryCard) => {
+      const { progress: afterXp, xpAwarded } = recordStoryCompleted(
+        progressRef.current,
+        story
+      );
+      const loc = getStoryLocation(story);
+      const withInterest = recordInterestSignal(afterXp, {
+        type: "story_completed",
+        story,
+        region: loc?.region,
+      });
+      const next = recordOriginsRippleExplored(
+        withInterest,
+        rippleId,
+        chapterId
+      );
+      progressRef.current = next;
+      setProgress(next);
+      void storageAdapter.saveProgress(next);
+      if (xpAwarded > 0) {
+        showXpNotification(xpAwarded, "Discovery XP", "Future ripple explored");
+      }
+    },
+    [showXpNotification]
+  );
+
+  const handleLaunchSeriesQuiz = useCallback((story: StoryCard) => {
+    const questions: QuizItemWithStory[] = [];
+    for (const q of story.quiz_questions ?? []) {
+      questions.push({
+        storyId: story.id,
+        storyTitle: story.title,
+        eraLabel: story.era_label,
+        tier: story.tier,
+        isThrowback: false,
+        question: q,
+      });
+    }
+    if (questions.length === 0) return;
+
+    setActiveQuizMode("batch");
+    setQuizReturnScreen("series");
+    setActiveQuizItems(questions);
+    setActiveQuizKey((k) => k + 1);
+    setActiveScreen("quiz");
+  }, []);
 
   const markStoryFinished = useCallback(
     (story: StoryCard | null) => {
@@ -367,7 +452,12 @@ export function FactsMapsApp() {
 
   const handleOpenMeanwhileEvent = useCallback(
     (event: MeanwhileEvent) => {
-      if (currentStory) {
+      if (activeScreen === "series") {
+        setReturnAnchor({
+          label: "Return to How the World Came to Be",
+          targetScreen: "series",
+        });
+      } else if (currentStory) {
         setReturnAnchor({
           label: `Return to Starting Story: ${currentStory.title}`,
           targetScreen: "discover",
@@ -388,7 +478,7 @@ export function FactsMapsApp() {
         resetBatch: false,
       });
     },
-    [currentStory, storyBatch, loadStory, updateProgress]
+    [activeScreen, currentStory, storyBatch, loadStory, updateProgress]
   );
 
   const handleOpenTimelineStory = useCallback(
@@ -479,6 +569,7 @@ export function FactsMapsApp() {
     if (shuffled.length === 0) return;
 
     setActiveQuizMode("batch");
+    setQuizReturnScreen("discover");
     setActiveQuizItems(shuffled);
     setActiveQuizKey((k) => k + 1);
     setActiveScreen("quiz");
@@ -500,6 +591,7 @@ export function FactsMapsApp() {
     if (items.length === 0) return;
 
     setActiveQuizMode("memory");
+    setQuizReturnScreen("memory");
     setActiveQuizItems(items);
     setActiveQuizKey((k) => k + 1);
     setActiveScreen("quiz");
@@ -589,6 +681,10 @@ export function FactsMapsApp() {
   };
 
   const handleFinishQuiz = () => {
+    if (quizReturnScreen === "series") {
+      setActiveScreen("series");
+      return;
+    }
     setActiveScreen("discover");
     void loadStory(progressRef.current.activeTier, { resetBatch: true });
   };
@@ -615,119 +711,20 @@ export function FactsMapsApp() {
     void loadStory(fresh.activeTier, { resetBatch: true });
   };
 
-  const level = getExplorerLevel(progress.xp);
   const activeTierCfg = TIERS[progress.activeTier];
 
   return (
-    <div className="min-h-screen bg-parchment-100 text-ink-900">
-      {/* Sticky Editorial Top Navigation & HUD */}
-      <header className="sticky top-0 z-30 border-b border-parchment-300/80 bg-parchment-50/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-2.5 px-4 py-3 sm:px-6">
-          {/* Brand Wordmark */}
-          <button
-            type="button"
-            onClick={() => setActiveScreen("discover")}
-            className="flex items-center gap-2.5 text-left"
-          >
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-ink-900 text-gold-400 shadow-sm">
-              <Compass className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="font-serif text-lg font-extrabold leading-none tracking-tight text-ink-900">
-                Facts&amp;Maps
-              </div>
-              <div className="mt-0.5 text-[11px] font-medium text-ink-500">
-                Global History &amp; Atlas Discovery
-              </div>
-            </div>
-          </button>
-
-          {/* HUD Pills: Streak + XP + Screen Nav */}
-          <div className="flex items-center gap-2">
-            <div
-              title="Daily Discovery Streak"
-              className="hidden items-center gap-1 rounded-full border border-orange-200 bg-orange-50 px-2.5 py-1 text-xs font-bold text-terracotta-600 md:inline-flex"
-            >
-              <Flame className="h-3.5 w-3.5 fill-terracotta-500 text-terracotta-500" />
-              <span>{progress.streak}d</span>
-            </div>
-
-            <div
-              title={`Level ${level.level}: ${level.title} • Discovery: ${progress.discoveryXp} XP | Recall: ${progress.recallXp} XP`}
-              className="hidden items-center gap-1.5 rounded-full border border-parchment-300 bg-parchment-100 px-3 py-1 text-xs font-bold text-ink-900 sm:inline-flex"
-            >
-              <Sparkles className="h-3.5 w-3.5 text-gold-600" />
-              <AnimatedCounter value={progress.xp} suffix=" XP" />
-            </div>
-
-            <nav
-              aria-label="Primary screens"
-              className="flex items-center rounded-full border border-parchment-300 bg-parchment-100 p-0.5"
-            >
-              <button
-                type="button"
-                onClick={() => setActiveScreen("discover")}
-                className={`rounded-full px-2.5 py-1 text-xs font-bold transition sm:px-3 ${
-                  activeScreen === "discover"
-                    ? "bg-ink-900 text-parchment-50 shadow-sm"
-                    : "text-ink-700 hover:text-ink-900"
-                }`}
-              >
-                Discover
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveScreen("timeline")}
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold transition sm:px-3 ${
-                  activeScreen === "timeline"
-                    ? "bg-ink-900 text-parchment-50 shadow-sm"
-                    : "text-ink-700 hover:text-ink-900"
-                }`}
-              >
-                <Clock className="h-3.5 w-3.5" />
-                <span className="hidden xs:inline sm:inline">Timeline</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveScreen("memory")}
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold transition sm:px-3 ${
-                  activeScreen === "memory" ||
-                  (activeScreen === "quiz" && activeQuizMode === "memory")
-                    ? "bg-ink-900 text-parchment-50 shadow-sm"
-                    : "text-ink-700 hover:text-ink-900"
-                }`}
-              >
-                <Brain className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Memory Quiz</span>
-                <span className="sm:hidden">Quiz</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveScreen("passport")}
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold transition sm:px-3 ${
-                  activeScreen === "passport"
-                    ? "bg-ink-900 text-parchment-50 shadow-sm"
-                    : "text-ink-700 hover:text-ink-900"
-                }`}
-              >
-                <Globe2 className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Passport</span>
-                {progress.passportStamps.length > 0 && (
-                  <span
-                    className={`ml-0.5 rounded-full px-1.5 text-[10px] ${
-                      activeScreen === "passport"
-                        ? "bg-gold-500 text-ink-900"
-                        : "bg-atlas-100 text-atlas-800"
-                    }`}
-                  >
-                    {progress.passportStamps.length}
-                  </span>
-                )}
-              </button>
-            </nav>
-          </div>
-        </div>
-      </header>
+    <div className="min-h-screen bg-parchment-100 text-ink-900 lg:pl-64">
+      {/* Responsive Left Navigation Sidebar (Regular Game + Series) */}
+      <LeftNavSidebar
+        activeScreen={activeScreen}
+        activeQuizMode={activeQuizMode}
+        progress={progress}
+        mobileOpen={mobileNavOpen}
+        onOpenMobile={() => setMobileNavOpen(true)}
+        onCloseMobile={() => setMobileNavOpen(false)}
+        onSelectScreen={(screen) => setActiveScreen(screen)}
+      />
 
       {/* Floating XP Toast — Distinguishes Discovery XP vs. Recall XP */}
       <AnimatePresence>
@@ -739,7 +736,7 @@ export function FactsMapsApp() {
             exit={{ opacity: 0, y: -10, scale: 0.96 }}
             role="status"
             aria-live="polite"
-            className="pointer-events-none fixed left-1/2 top-20 z-40 -translate-x-1/2"
+            className="pointer-events-none fixed left-1/2 top-16 z-40 -translate-x-1/2 lg:left-[calc(50%+8rem)] lg:top-6"
           >
             <div
               className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-bold shadow-lg backdrop-blur ${
@@ -774,11 +771,20 @@ export function FactsMapsApp() {
             onPlayMemoryQuizAgain={() => handleStartMemoryQuiz(lastMemoryOptions)}
             onOpenMemoryHub={() => setActiveScreen("memory")}
             onOpenPassport={handleOpenPassportFromQuiz}
-            onAbandonQuiz={() =>
-              setActiveScreen(
-                activeQuizMode === "memory" ? "memory" : "discover"
-              )
-            }
+            onAbandonQuiz={() => setActiveScreen(quizReturnScreen)}
+          />
+        ) : activeScreen === "series" ? (
+          /* GUIDED CHRONOLOGICAL SERIES: "HOW THE WORLD CAME TO BE" */
+          <OriginsSeriesView
+            progress={progress}
+            onChangeTier={handleTierChange}
+            onSeriesStoryOpened={handleSeriesStoryOpened}
+            onSeriesChapterFinished={handleSeriesChapterFinished}
+            onSeriesRippleFinished={handleSeriesRippleFinished}
+            onFollowUpAsked={handleFollowUpAsked}
+            onExploreCountry={handleExploreCountry}
+            onOpenMeanwhile={(s) => setMeanwhileStory(s)}
+            onLaunchSeriesQuiz={handleLaunchSeriesQuiz}
           />
         ) : activeScreen === "timeline" ? (
           /* DEDICATED INTERACTIVE HISTORY TIMELINE SCREEN */

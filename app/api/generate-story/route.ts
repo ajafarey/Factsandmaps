@@ -1,9 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { pickCuratedStory } from "@/lib/curated-stories";
 import { generateStoryWithGemini, isGeminiConfigured } from "@/lib/gemini";
+import {
+  buildFallbackRippleStory,
+  buildFallbackSeriesStory,
+  getOriginsChapterById,
+} from "@/lib/origins-series";
 import { resolveStoryImage } from "@/lib/story-media";
 import { TIER_ORDER } from "@/lib/tiers";
 import type { StoryCard, TierId } from "@/types/game";
+
+const seriesStoryCache = new Map<string, StoryCard>();
 
 async function attachAuthenticImage(story: StoryCard): Promise<StoryCard> {
   if (story.image) return story;
@@ -33,6 +40,8 @@ export async function POST(request: NextRequest) {
       topic?: string;
       recommendationHint?: string;
       preferredSubject?: string;
+      seriesChapterId?: string;
+      seriesRippleId?: string;
     };
 
     const tier: TierId = TIER_ORDER.includes(body.tier as TierId)
@@ -42,6 +51,84 @@ export async function POST(request: NextRequest) {
     const excludeTitles = Array.isArray(body.excludeTitles)
       ? body.excludeTitles.filter((t): t is string => typeof t === "string")
       : [];
+
+    const seriesChapter =
+      typeof body.seriesChapterId === "string"
+        ? getOriginsChapterById(body.seriesChapterId)
+        : undefined;
+    const seriesRipple =
+      seriesChapter && typeof body.seriesRippleId === "string"
+        ? seriesChapter.futureRipples.find((r) => r.id === body.seriesRippleId)
+        : undefined;
+
+    if (seriesChapter) {
+      const cacheKey = `${tier}::${seriesChapter.id}::${seriesRipple?.id ?? "core"}`;
+      const cached = seriesStoryCache.get(cacheKey);
+      if (cached) {
+        return NextResponse.json(cached, {
+          status: 200,
+          headers: {
+            ...CORS_HEADERS,
+            "X-FactsMaps-Mode": "gemini",
+          },
+        });
+      }
+
+      const seriesTopic = seriesRipple
+        ? `${seriesRipple.title} (${seriesRipple.yearLabel}, ${seriesRipple.locationName}): ${seriesRipple.topicPrompt}`
+        : `Chapter ${seriesChapter.chapterNumber} of "How the World Came to Be" — ${seriesChapter.title} (${seriesChapter.yearLabel}, ${seriesChapter.locationName}, featuring ${seriesChapter.keyFigure}): ${seriesChapter.topicPrompt}`;
+
+      const seriesGuidance = seriesRipple
+        ? `This is a Future Ripple follow-up in the "How the World Came to Be" series, showing how "${seriesChapter.title}" (${seriesChapter.yearLabel}) directly sparked "${seriesRipple.title}" (${seriesRipple.yearLabel}). Explicitly connect the earlier breakthrough to this later development.`
+        : `This is Chapter ${seriesChapter.chapterNumber} of 15 in the chronological "How the World Came to Be" series. Highlight the key inventor/people (${seriesChapter.keyFigure}), the exact breakthrough, where it happened (${seriesChapter.locationName}), and how it laid the groundwork for future developments like ${seriesChapter.futureRipples.map((r) => r.title).join(", ")}.`;
+
+      if (isGeminiConfigured()) {
+        try {
+          const generated = await generateStoryWithGemini(
+            tier,
+            [],
+            seriesTopic,
+            seriesGuidance
+          );
+          if (generated) {
+            const enriched = await attachAuthenticImage({
+              ...generated,
+              year: generated.year ?? seriesChapter.year,
+            });
+            if (seriesStoryCache.size > 120) {
+              const oldest = seriesStoryCache.keys().next().value;
+              if (oldest) seriesStoryCache.delete(oldest);
+            }
+            seriesStoryCache.set(cacheKey, enriched);
+            return NextResponse.json(enriched, {
+              status: 200,
+              headers: {
+                ...CORS_HEADERS,
+                "X-FactsMaps-Mode": "gemini",
+              },
+            });
+          }
+        } catch (err) {
+          console.error(
+            "[Facts&Maps] Series story generation error, serving structured chapter fallback:",
+            err
+          );
+        }
+      }
+
+      const fallbackSeries = await attachAuthenticImage(
+        seriesRipple
+          ? buildFallbackRippleStory(seriesChapter, seriesRipple, tier)
+          : buildFallbackSeriesStory(seriesChapter, tier)
+      );
+      return NextResponse.json(fallbackSeries, {
+        status: 200,
+        headers: {
+          ...CORS_HEADERS,
+          "X-FactsMaps-Mode": "curated",
+        },
+      });
+    }
 
     const topic = typeof body.topic === "string" ? body.topic : undefined;
     const recommendationHint =

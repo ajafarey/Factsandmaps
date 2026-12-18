@@ -48,6 +48,7 @@ interface StoryDeckCardProps {
   onSkipStory?: (story: StoryCard) => void;
   onNextStory: () => void;
   onLaunchQuiz: () => void;
+  hideBatchFooter?: boolean;
 }
 
 export function StoryDeckCard({
@@ -64,6 +65,7 @@ export function StoryDeckCard({
   onSkipStory,
   onNextStory,
   onLaunchQuiz,
+  hideBatchFooter = false,
 }: StoryDeckCardProps) {
   const [followUps, setFollowUps] = useState<
     Array<FollowUpEntry & { xpAwarded?: number }>
@@ -1080,7 +1082,8 @@ export function StoryDeckCard({
       </div>
 
       {/* Quiz Gate Progress & Action Bar */}
-      <div className="mt-6 flex flex-col gap-3 border-t border-parchment-200 pt-5 sm:flex-row sm:items-center sm:justify-between">
+      {!hideBatchFooter && (
+        <div className="mt-6 flex flex-col gap-3 border-t border-parchment-200 pt-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex-1">
           <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-ink-700">
             <span>
@@ -1193,7 +1196,8 @@ export function StoryDeckCard({
             </button>
           )}
         </div>
-      </div>
+        </div>
+      )}
     </motion.article>
   );
 }

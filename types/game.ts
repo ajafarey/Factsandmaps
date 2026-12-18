@@ -140,6 +140,12 @@ export interface QuestionMemoryRecord {
   lastOutcome: "correct" | "incorrect" | null;
 }
 
+export interface OriginsSeriesProgress {
+  completedChapterIds: string[];
+  exploredRippleIds: string[];
+  lastChapterId: string | null;
+}
+
 export interface PlayerProgress {
   xp: number;
   discoveryXp: number;
@@ -158,6 +164,7 @@ export interface PlayerProgress {
   storyLastReviewedAt: Record<string, string>;
   questionMemory: Record<string, QuestionMemoryRecord>;
   interestProfile: InterestProfile;
+  originsSeries: OriginsSeriesProgress;
   xpLedger: XpLedger;
   passportStamps: PassportStamp[];
   savedStories: StoryCard[];

@@ -13,6 +13,8 @@ export async function fetchNewStory(params: {
   topic?: string;
   recommendationHint?: string;
   preferredSubject?: string;
+  seriesChapterId?: string;
+  seriesRippleId?: string;
   signal?: AbortSignal;
 }): Promise<{
   story: StoryCard;

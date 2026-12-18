@@ -5,6 +5,7 @@ import {
 } from "@/lib/interests";
 import { ACHIEVEMENTS, inferWorldRegion } from "@/lib/tiers";
 import type {
+  OriginsSeriesProgress,
   PassportStamp,
   PlayerProgress,
   QuestionMemoryRecord,
@@ -41,6 +42,14 @@ export function createEmptyXpLedger(): XpLedger {
   };
 }
 
+export function createEmptyOriginsSeriesProgress(): OriginsSeriesProgress {
+  return {
+    completedChapterIds: [],
+    exploredRippleIds: [],
+    lastChapterId: null,
+  };
+}
+
 export function createInitialProgress(): PlayerProgress {
   return {
     xp: 0,
@@ -60,6 +69,7 @@ export function createInitialProgress(): PlayerProgress {
     storyLastReviewedAt: {},
     questionMemory: {},
     interestProfile: createEmptyInterestProfile(),
+    originsSeries: createEmptyOriginsSeriesProgress(),
     xpLedger: createEmptyXpLedger(),
     passportStamps: [],
     savedStories: [],
@@ -118,6 +128,10 @@ class LocalStorageAdapter implements StorageAdapter {
         interestProfile: {
           ...createEmptyInterestProfile(),
           ...(parsed.interestProfile ?? {}),
+        },
+        originsSeries: {
+          ...createEmptyOriginsSeriesProgress(),
+          ...(parsed.originsSeries ?? {}),
         },
         xpLedger: {
           ...createEmptyXpLedger(),
@@ -783,5 +797,44 @@ export function resetInterestPreferences(
   return {
     ...progress,
     interestProfile: createEmptyInterestProfile(),
+  };
+}
+
+export function recordOriginsChapterCompleted(
+  progress: PlayerProgress,
+  chapterId: string
+): PlayerProgress {
+  const existing = progress.originsSeries ?? createEmptyOriginsSeriesProgress();
+  const completedChapterIds = existing.completedChapterIds.includes(chapterId)
+    ? existing.completedChapterIds
+    : [...existing.completedChapterIds, chapterId];
+
+  return {
+    ...progress,
+    originsSeries: {
+      ...existing,
+      completedChapterIds,
+      lastChapterId: chapterId,
+    },
+  };
+}
+
+export function recordOriginsRippleExplored(
+  progress: PlayerProgress,
+  rippleId: string,
+  chapterId?: string
+): PlayerProgress {
+  const existing = progress.originsSeries ?? createEmptyOriginsSeriesProgress();
+  const exploredRippleIds = existing.exploredRippleIds.includes(rippleId)
+    ? existing.exploredRippleIds
+    : [...existing.exploredRippleIds, rippleId];
+
+  return {
+    ...progress,
+    originsSeries: {
+      ...existing,
+      exploredRippleIds,
+      lastChapterId: chapterId ?? existing.lastChapterId,
+    },
   };
 }
