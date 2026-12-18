@@ -177,6 +177,8 @@ export const ACHIEVEMENTS: AchievementDef[] = [
 
 export function inferWorldRegion(latitude: number, longitude: number): string {
   if (latitude < -10 && longitude > 110) return "Oceania";
+  // Pacific Islands (Polynesia, Hawaii, etc.) in Western Hemisphere
+  if (longitude < -115 && latitude < 26 && latitude > -55) return "Oceania";
   if (longitude < -30) {
     return latitude >= 12 ? "North America" : "South America";
   }

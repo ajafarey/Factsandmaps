@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { geoGraticule10, geoInterpolate, geoNaturalEarth1, geoPath } from "d3-geo";
 import { feature } from "topojson-client";
 import type { Topology, GeometryCollection } from "topojson-specification";
 import worldAtlasRaw from "world-atlas/countries-110m.json";
 import { motion } from "framer-motion";
-import { Minus, Plus, RotateCcw } from "lucide-react";
+import { Crosshair, Globe2, Minus, Plus, RotateCcw } from "lucide-react";
+import { REGION_VIEWPORTS } from "@/lib/geo";
 import { TIERS } from "@/lib/tiers";
 import type { PassportStamp } from "@/types/game";
 
@@ -27,8 +28,17 @@ export interface MapCoordinate {
   longitude: number;
 }
 
+export interface StoryMapFocus {
+  latitude: number;
+  longitude: number;
+  label: string;
+  region: string;
+  /** When false, renders only a broad region halo centered on the region (zero Pin Drop spoilers) */
+  revealExactPin: boolean;
+}
+
 interface WorldMapCanvasProps {
-  mode: "guess" | "passport";
+  mode: "guess" | "passport" | "story";
   showContinentLabels?: boolean;
   interactive?: boolean;
   guessPin?: MapCoordinate | null;
@@ -38,6 +48,7 @@ interface WorldMapCanvasProps {
   passportStamps?: PassportStamp[];
   selectedStampId?: string | null;
   onSelectStamp?: (stamp: PassportStamp) => void;
+  storyFocus?: StoryMapFocus | null;
 }
 
 export function WorldMapCanvas({
@@ -51,10 +62,19 @@ export function WorldMapCanvas({
   passportStamps = [],
   selectedStampId = null,
   onSelectStamp,
+  storyFocus = null,
 }: WorldMapCanvasProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [exploredCountry, setExploredCountry] = useState<string | null>(null);
+
+  const activePointersRef = useRef<Map<number, { x: number; y: number }>>(
+    new Map()
+  );
+  const pinchStartRef = useRef<{ dist: number; startZoom: number } | null>(
+    null
+  );
   const dragStateRef = useRef<{
     active: boolean;
     pointerId: number | null;
@@ -75,7 +95,7 @@ export function WorldMapCanvas({
 
   const { countries, projection, pathGenerator, graticulePath } = useMemo(() => {
     const topology = worldAtlasRaw as unknown as Topology<{
-      countries: GeometryCollection;
+      countries: GeometryCollection<{ name?: string }>;
     }>;
     const geoCountries = feature(topology, topology.objects.countries);
 
@@ -94,47 +114,97 @@ export function WorldMapCanvas({
     };
   }, []);
 
-  const clampPan = (x: number, y: number, z: number) => {
+  const clampPan = useCallback((x: number, y: number, z: number) => {
     const maxX = ((z - 1) * MAP_WIDTH) / 2;
     const maxY = ((z - 1) * MAP_HEIGHT) / 2;
     return {
       x: Math.max(-maxX, Math.min(maxX, x)),
       y: Math.max(-maxY, Math.min(maxY, y)),
     };
-  };
+  }, []);
 
-  const handleZoom = (delta: number) => {
-    setZoom((prev) => {
-      const next = Math.max(1, Math.min(5, Number((prev + delta).toFixed(2))));
-      setPan((p) => clampPan(p.x, p.y, next));
-      return next;
-    });
-  };
+  const handleZoom = useCallback(
+    (delta: number) => {
+      setZoom((prev) => {
+        const next = Math.max(1, Math.min(5, Number((prev + delta).toFixed(2))));
+        setPan((p) => clampPan(p.x, p.y, next));
+        return next;
+      });
+    },
+    [clampPan]
+  );
 
-  const resetView = () => {
+  const resetView = useCallback(() => {
     setZoom(1);
     setPan({ x: 0, y: 0 });
-  };
+  }, []);
 
-  const clientToMapCoords = (clientX: number, clientY: number): MapCoordinate | null => {
+  const storyRegionViewport = useMemo(() => {
+    if (!storyFocus) return null;
+    // Use South Pacific framing for western-hemisphere Oceania (e.g., French Polynesia)
+    if (storyFocus.region === "Oceania" && storyFocus.longitude < -100) {
+      return {
+        region: "Oceania",
+        centerLng: -150,
+        centerLat: -14,
+        focusZoom: 2.0,
+        haloRadius: 96,
+      };
+    }
+    return REGION_VIEWPORTS[storyFocus.region] ?? REGION_VIEWPORTS.Global;
+  }, [storyFocus]);
+
+  const focusStoryArea = useCallback(() => {
+    if (!storyFocus || !storyRegionViewport) return;
+    const targetLngLat: [number, number] = storyFocus.revealExactPin
+      ? [storyFocus.longitude, storyFocus.latitude]
+      : [storyRegionViewport.centerLng, storyRegionViewport.centerLat];
+    const pt = projection(targetLngLat);
+    if (!pt) return;
+
+    const targetZoom = storyFocus.revealExactPin
+      ? 3.1
+      : storyRegionViewport.focusZoom;
+    const cx = MAP_WIDTH / 2;
+    const cy = MAP_HEIGHT / 2;
+    const desiredPanX = (cx - pt[0]) * targetZoom;
+    const desiredPanY = (cy - pt[1]) * targetZoom;
+
+    setZoom(targetZoom);
+    setPan(clampPan(desiredPanX, desiredPanY, targetZoom));
+  }, [storyFocus, storyRegionViewport, projection, clampPan]);
+
+  // Reset camera & explored country smoothly when switching to a different story
+  useEffect(() => {
+    if (mode !== "story") return;
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+    setExploredCountry(null);
+  }, [mode, storyFocus?.region, storyFocus?.revealExactPin, storyFocus?.label]);
+
+  const clientToMapCoords = (
+    clientX: number,
+    clientY: number
+  ): MapCoordinate | null => {
     const svg = svgRef.current;
     if (!svg) return null;
     const rect = svg.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) return null;
 
-    // Convert client pixels to viewBox coordinates (0..MAP_WIDTH, 0..MAP_HEIGHT)
     const viewX = ((clientX - rect.left) / rect.width) * MAP_WIDTH;
     const viewY = ((clientY - rect.top) / rect.height) * MAP_HEIGHT;
 
-    // Reverse the centered pan + zoom transform:
-    // screen = (base - center) * zoom + center + pan
     const cx = MAP_WIDTH / 2;
     const cy = MAP_HEIGHT / 2;
     const baseX = (viewX - cx - pan.x) / zoom + cx;
     const baseY = (viewY - cy - pan.y) / zoom + cy;
 
     const inverted = projection.invert?.([baseX, baseY]);
-    if (!inverted || !Number.isFinite(inverted[0]) || !Number.isFinite(inverted[1])) {
+    if (
+      !inverted ||
+      !Number.isFinite(inverted[0]) ||
+      !Number.isFinite(inverted[1])
+    ) {
       return null;
     }
 
@@ -150,8 +220,18 @@ export function WorldMapCanvas({
   };
 
   const onPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 && e.pointerType === "mouse") return;
     e.currentTarget.setPointerCapture(e.pointerId);
+    activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (activePointersRef.current.size === 2) {
+      const pts = Array.from(activePointersRef.current.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      pinchStartRef.current = { dist: Math.max(10, dist), startZoom: zoom };
+      dragStateRef.current.active = false;
+      return;
+    }
+
     dragStateRef.current = {
       active: true,
       pointerId: e.pointerId,
@@ -164,6 +244,24 @@ export function WorldMapCanvas({
   };
 
   const onPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (activePointersRef.current.has(e.pointerId)) {
+      activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+
+    // Two-finger pinch zoom for touchscreens (phones & tablets)
+    if (activePointersRef.current.size === 2 && pinchStartRef.current) {
+      const pts = Array.from(activePointersRef.current.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const scaleRatio = dist / pinchStartRef.current.dist;
+      const nextZoom = Math.max(
+        1,
+        Math.min(5, Number((pinchStartRef.current.startZoom * scaleRatio).toFixed(2)))
+      );
+      setZoom(nextZoom);
+      setPan((p) => clampPan(p.x, p.y, nextZoom));
+      return;
+    }
+
     const d = dragStateRef.current;
     if (!d.active || d.pointerId !== e.pointerId) return;
 
@@ -182,6 +280,11 @@ export function WorldMapCanvas({
   };
 
   const onPointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
+    activePointersRef.current.delete(e.pointerId);
+    if (activePointersRef.current.size < 2) {
+      pinchStartRef.current = null;
+    }
+
     const d = dragStateRef.current;
     if (!d.active || d.pointerId !== e.pointerId) return;
     dragStateRef.current.active = false;
@@ -192,11 +295,36 @@ export function WorldMapCanvas({
       // ignore if already released
     }
 
-    if (!d.moved && mode === "guess" && interactive && !revealed && onSelectCoordinate) {
+    if (
+      !d.moved &&
+      mode === "guess" &&
+      interactive &&
+      !revealed &&
+      onSelectCoordinate
+    ) {
       const coords = clientToMapCoords(e.clientX, e.clientY);
       if (coords) {
         onSelectCoordinate(coords);
       }
+    }
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent<SVGSVGElement>) => {
+    if (e.key === "+" || e.key === "=") {
+      e.preventDefault();
+      handleZoom(0.65);
+    } else if (e.key === "-" || e.key === "_") {
+      e.preventDefault();
+      handleZoom(-0.65);
+    } else if (e.key === "0") {
+      e.preventDefault();
+      resetView();
+    } else if (zoom > 1 && e.key.startsWith("Arrow")) {
+      e.preventDefault();
+      const step = 48;
+      const dx = e.key === "ArrowLeft" ? step : e.key === "ArrowRight" ? -step : 0;
+      const dy = e.key === "ArrowUp" ? step : e.key === "ArrowDown" ? -step : 0;
+      setPan((p) => clampPan(p.x + dx, p.y + dy, zoom));
     }
   };
 
@@ -210,6 +338,21 @@ export function WorldMapCanvas({
     if (!targetPin) return null;
     return projection([targetPin.longitude, targetPin.latitude]);
   }, [targetPin, projection]);
+
+  const storyRegionPoint = useMemo(() => {
+    if (mode !== "story" || !storyFocus || !storyRegionViewport) return null;
+    return projection([
+      storyRegionViewport.centerLng,
+      storyRegionViewport.centerLat,
+    ]);
+  }, [mode, storyFocus, storyRegionViewport, projection]);
+
+  const storyExactPoint = useMemo(() => {
+    if (mode !== "story" || !storyFocus || !storyFocus.revealExactPin) {
+      return null;
+    }
+    return projection([storyFocus.longitude, storyFocus.latitude]);
+  }, [mode, storyFocus, projection]);
 
   // Great-circle geodesic path segments between guessPin and targetPin
   const geodesicPaths = useMemo(() => {
@@ -229,12 +372,14 @@ export function WorldMapCanvas({
 
       if (currentPts.length > 0) {
         const prev = currentPts[currentPts.length - 1];
-        // Break path cleanly if crossing the antimeridian
         if (Math.abs(projected[0] - prev[0]) > 350) {
           if (currentPts.length > 1) {
             segments.push(
               currentPts
-                .map(([x, y], idx) => `${idx === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`)
+                .map(
+                  ([x, y], idx) =>
+                    `${idx === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`
+                )
                 .join(" ")
             );
           }
@@ -248,7 +393,10 @@ export function WorldMapCanvas({
     if (currentPts.length > 1) {
       segments.push(
         currentPts
-          .map(([x, y], idx) => `${idx === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`)
+          .map(
+            ([x, y], idx) =>
+              `${idx === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`
+          )
           .join(" ")
       );
     }
@@ -260,12 +408,22 @@ export function WorldMapCanvas({
   const transformAttr = `translate(${cx + pan.x}, ${cy + pan.y}) scale(${zoom}) translate(${-cx}, ${-cy})`;
   const invScale = 1 / zoom;
 
+  const ariaLabel =
+    mode === "passport"
+      ? "Facts&Maps Passport Interactive World Map"
+      : mode === "story"
+        ? storyFocus?.revealExactPin
+          ? `Interactive story map centered on ${storyFocus.label}. Use plus and minus keys to zoom and arrow keys to pan.`
+          : `Interactive story map highlighting the ${storyFocus?.region ?? "world"} region. Use plus and minus keys to zoom and arrow keys to pan.`
+        : "Pin Drop Interactive World Map — tap to drop your pin";
+
   return (
     <div className="relative w-full overflow-hidden rounded-2xl border border-parchment-300 bg-[#D7EAEF] shadow-inner select-none">
       <svg
         ref={svgRef}
+        tabIndex={0}
         viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}
-        className={`block h-auto w-full touch-none ${
+        className={`block h-auto w-full touch-none focus:outline-none focus-visible:ring-2 focus-visible:ring-atlas-600 ${
           mode === "guess" && interactive && !revealed
             ? "cursor-crosshair"
             : zoom > 1
@@ -275,12 +433,15 @@ export function WorldMapCanvas({
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+        onDoubleClick={() => {
+          if (mode === "story" || mode === "passport") {
+            handleZoom(zoom >= 3.5 ? -(zoom - 1) : 1.1);
+          }
+        }}
+        onKeyDown={onKeyDown}
         role="img"
-        aria-label={
-          mode === "passport"
-            ? "Facts&Maps Passport Interactive World Map"
-            : "Pin Drop Interactive World Map — tap to drop your pin"
-        }
+        aria-label={ariaLabel}
       >
         <defs>
           <radialGradient id="oceanGlow" cx="50%" cy="45%" r="65%">
@@ -289,7 +450,14 @@ export function WorldMapCanvas({
           </radialGradient>
         </defs>
 
-        <rect width={MAP_WIDTH} height={MAP_HEIGHT} fill="url(#oceanGlow)" />
+        <rect
+          width={MAP_WIDTH}
+          height={MAP_HEIGHT}
+          fill="url(#oceanGlow)"
+          onClick={() => {
+            if (mode === "story") setExploredCountry(null);
+          }}
+        />
 
         <g transform={transformAttr}>
           {/* Subtle graticule lines */}
@@ -305,19 +473,46 @@ export function WorldMapCanvas({
           {countries.map((country, idx) => {
             const d = pathGenerator(country);
             if (!d) return null;
+            const countryName =
+              typeof country.properties?.name === "string"
+                ? country.properties.name
+                : null;
+            const isExplored =
+              mode === "story" &&
+              countryName !== null &&
+              exploredCountry === countryName;
+
             return (
               <path
                 key={String(country.id ?? idx)}
                 d={d}
-                fill="#F4ECDC"
-                stroke="#C9BA9C"
-                strokeWidth={0.75 * invScale}
+                fill={isExplored ? "#E6D4B3" : "#F4ECDC"}
+                stroke={isExplored ? "#9E845A" : "#C9BA9C"}
+                strokeWidth={(isExplored ? 1.15 : 0.75) * invScale}
                 className="transition-colors duration-150 hover:fill-[#EFE3CA]"
+                onMouseEnter={() => {
+                  if (mode === "story" && countryName) {
+                    setExploredCountry(countryName);
+                  }
+                }}
+                onMouseLeave={() => {
+                  if (mode === "story" && countryName === exploredCountry) {
+                    setExploredCountry(null);
+                  }
+                }}
+                onClick={(e) => {
+                  if (mode === "story" && countryName) {
+                    e.stopPropagation();
+                    setExploredCountry((prev) =>
+                      prev === countryName ? null : countryName
+                    );
+                  }
+                }}
               />
             );
           })}
 
-          {/* Friendly continent labels for Tier 1 (Little Explorer) */}
+          {/* Friendly continent labels (Tier 1 Little Explorer & Passport) */}
           {showContinentLabels &&
             CONTINENT_LABELS.map((c) => {
               const pt = projection([c.lng, c.lat]);
@@ -340,6 +535,110 @@ export function WorldMapCanvas({
               );
             })}
 
+          {/* STORY MODE — Broad Regional Zone (before Pin Drop attempt: ZERO exact coordinates leaked!) */}
+          {mode === "story" &&
+            storyFocus &&
+            !storyFocus.revealExactPin &&
+            storyRegionPoint &&
+            storyRegionViewport && (
+              <g
+                transform={`translate(${storyRegionPoint[0]}, ${storyRegionPoint[1]})`}
+                className="pointer-events-none"
+              >
+                <motion.circle
+                  cx={0}
+                  cy={0}
+                  r={storyRegionViewport.haloRadius}
+                  fill="#1B5B5A"
+                  fillOpacity={0.14}
+                  stroke="#1B5B5A"
+                  strokeWidth={2 * invScale}
+                  strokeDasharray={`${6 * invScale} ${5 * invScale}`}
+                  initial={{ scale: 0.85, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{ duration: 0.45, ease: "easeOut" }}
+                />
+                <g transform={`scale(${invScale})`}>
+                  <rect
+                    x={-Math.max(58, (storyFocus.region.length + 7) * 3.7 + 12)}
+                    y={-12}
+                    width={Math.max(
+                      116,
+                      (storyFocus.region.length + 7) * 7.4 + 24
+                    )}
+                    height={24}
+                    rx={12}
+                    fill="#1B5B5A"
+                    fillOpacity={0.92}
+                  />
+                  <text
+                    x={0}
+                    y={3.5}
+                    textAnchor="middle"
+                    fill="#FAF5EB"
+                    fontSize={10.5}
+                    fontWeight={700}
+                    className="font-sans"
+                  >
+                    {storyFocus.region} Region
+                  </text>
+                </g>
+              </g>
+            )}
+
+          {/* STORY MODE — Exact Historical Pin (after Pin Drop attempt or when no Pin Drop applies) */}
+          {mode === "story" &&
+            storyFocus &&
+            storyFocus.revealExactPin &&
+            storyExactPoint && (
+              <g
+                transform={`translate(${storyExactPoint[0]}, ${storyExactPoint[1]}) scale(${invScale})`}
+                className="pointer-events-none"
+              >
+                <motion.circle
+                  cx={0}
+                  cy={0}
+                  r={18}
+                  fill="#D95D39"
+                  fillOpacity={0.22}
+                  initial={{ scale: 0.4, opacity: 0.8 }}
+                  animate={{ scale: [0.8, 1.3, 1], opacity: [0.5, 0.2, 0.25] }}
+                  transition={{ duration: 0.85 }}
+                />
+                <circle
+                  cx={0}
+                  cy={0}
+                  r={7.5}
+                  fill="#D95D39"
+                  stroke="#FFFFFF"
+                  strokeWidth={2.4}
+                />
+                <circle cx={0} cy={0} r={2.6} fill="#FAF5EB" />
+                <g transform="translate(0, -18)">
+                  <rect
+                    x={-Math.max(58, storyFocus.label.length * 3.8 + 14)}
+                    y={-18}
+                    width={Math.max(116, storyFocus.label.length * 7.6 + 28)}
+                    height={22}
+                    rx={11}
+                    fill="#1B1917"
+                    fillOpacity={0.92}
+                  />
+                  <text
+                    x={0}
+                    y={-3.5}
+                    textAnchor="middle"
+                    fill="#FAF5EB"
+                    fontSize={10.5}
+                    fontWeight={600}
+                    className="font-sans"
+                  >
+                    {storyFocus.label}
+                  </text>
+                </g>
+              </g>
+            )}
+
           {/* Animated great-circle geodesic arc on reveal */}
           {revealed &&
             geodesicPaths.map((d, i) => (
@@ -359,13 +658,22 @@ export function WorldMapCanvas({
 
           {/* Player Guess Pin */}
           {mode === "guess" && guessPoint && (
-            <g transform={`translate(${guessPoint[0]}, ${guessPoint[1]}) scale(${invScale})`}>
+            <g
+              transform={`translate(${guessPoint[0]}, ${guessPoint[1]}) scale(${invScale})`}
+            >
               <motion.g
                 initial={{ y: -20, scale: 0.5, opacity: 0 }}
                 animate={{ y: 0, scale: 1, opacity: 1 }}
                 transition={{ type: "spring", stiffness: 420, damping: 20 }}
               >
-                <ellipse cx={0} cy={2} rx={6} ry={2.6} fill="#1B1917" fillOpacity={0.25} />
+                <ellipse
+                  cx={0}
+                  cy={2}
+                  rx={6}
+                  ry={2.6}
+                  fill="#1B1917"
+                  fillOpacity={0.25}
+                />
                 <path
                   d="M0,0 C-7,-10 -10,-15 -10,-20 A10,10 0 1,1 10,-20 C10,-15 7,-10 0,0 Z"
                   fill="#D95D39"
@@ -379,7 +687,9 @@ export function WorldMapCanvas({
 
           {/* True Historical Location Pin (after lock-in) */}
           {mode === "guess" && revealed && targetPoint && targetPin && (
-            <g transform={`translate(${targetPoint[0]}, ${targetPoint[1]}) scale(${invScale})`}>
+            <g
+              transform={`translate(${targetPoint[0]}, ${targetPoint[1]}) scale(${invScale})`}
+            >
               <motion.circle
                 cx={0}
                 cy={0}
@@ -393,7 +703,12 @@ export function WorldMapCanvas({
               <motion.g
                 initial={{ scale: 0, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
-                transition={{ delay: 0.25, type: "spring", stiffness: 360, damping: 18 }}
+                transition={{
+                  delay: 0.25,
+                  type: "spring",
+                  stiffness: 360,
+                  damping: 18,
+                }}
               >
                 <circle
                   cx={0}
@@ -404,7 +719,6 @@ export function WorldMapCanvas({
                   strokeWidth={2.4}
                 />
                 <circle cx={0} cy={0} r={2.8} fill="#F4D35E" />
-                {/* Location tag pill */}
                 <g transform="translate(0, -18)">
                   <rect
                     x={-Math.max(58, targetPin.label.length * 3.8 + 14)}
@@ -472,8 +786,63 @@ export function WorldMapCanvas({
         </g>
       </svg>
 
-      {/* Map zoom controls */}
+      {/* Top-left floating status / country explorer pill */}
+      {mode === "guess" && !revealed && (
+        <div className="pointer-events-none absolute left-3 top-3 rounded-full border border-parchment-300/80 bg-parchment-50/90 px-3 py-1 text-xs font-medium text-ink-700 shadow-sm backdrop-blur">
+          {guessPin
+            ? "Pin placed! Tap anywhere to adjust, or Lock In Pin"
+            : "Tap anywhere on the map to drop your pin"}
+        </div>
+      )}
+
+      {mode === "story" && (
+        <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
+          {exploredCountry ? (
+            <span className="rounded-full border border-ink-900/15 bg-ink-900/90 px-3 py-1 text-xs font-semibold text-parchment-50 shadow-sm backdrop-blur">
+              Exploring: {exploredCountry}
+            </span>
+          ) : (
+            <span className="rounded-full border border-parchment-300/80 bg-parchment-50/90 px-3 py-1 text-xs font-medium text-ink-700 shadow-sm backdrop-blur">
+              Tap or hover countries to explore • Pinch or zoom to inspect
+            </span>
+          )}
+        </div>
+      )}
+
+      {/* Bottom-right map controls (Focus + World View + Zoom) */}
       <div className="absolute bottom-3 right-3 flex items-center gap-1 rounded-xl border border-parchment-300/90 bg-parchment-50/95 p-1 shadow-sm backdrop-blur">
+        {mode === "story" && storyFocus && (
+          <>
+            <button
+              type="button"
+              onClick={focusStoryArea}
+              aria-label={
+                storyFocus.revealExactPin
+                  ? `Zoom to ${storyFocus.label}`
+                  : `Zoom to ${storyFocus.region} region`
+              }
+              className="inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-bold text-atlas-800 transition hover:bg-atlas-100"
+            >
+              <Crosshair className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">
+                {storyFocus.revealExactPin ? "Focus Pin" : "Focus Region"}
+              </span>
+            </button>
+            {zoom > 1 && (
+              <button
+                type="button"
+                onClick={resetView}
+                aria-label="Reset to World View"
+                className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-ink-700 transition hover:bg-parchment-200"
+              >
+                <Globe2 className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">World</span>
+              </button>
+            )}
+            <div className="mx-0.5 h-5 w-px bg-parchment-300" />
+          </>
+        )}
+
         <button
           type="button"
           onClick={() => handleZoom(0.65)}
@@ -491,7 +860,7 @@ export function WorldMapCanvas({
         >
           <Minus className="h-4 w-4" />
         </button>
-        {zoom > 1 && (
+        {zoom > 1 && mode !== "story" && (
           <button
             type="button"
             onClick={resetView}
@@ -502,15 +871,6 @@ export function WorldMapCanvas({
           </button>
         )}
       </div>
-
-      {/* Subtle instructional pill */}
-      {mode === "guess" && !revealed && (
-        <div className="pointer-events-none absolute left-3 top-3 rounded-full border border-parchment-300/80 bg-parchment-50/90 px-3 py-1 text-xs font-medium text-ink-700 shadow-sm backdrop-blur">
-          {guessPin
-            ? "Pin placed! Tap anywhere to adjust, or Lock In Pin"
-            : "Tap anywhere on the map to drop your pin"}
-        </div>
-      )}
     </div>
   );
 }

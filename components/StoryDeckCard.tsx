@@ -6,7 +6,9 @@ import {
   ArrowRight,
   BookOpen,
   CheckCircle2,
+  Compass,
   Loader2,
+  Lock,
   MapPin,
   MessageCircleQuestion,
   Send,
@@ -14,7 +16,9 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
+import { WorldMapCanvas } from "@/components/WorldMapCanvas";
 import { fetchFollowUpAnswer, fetchStoryAudioBlob } from "@/lib/api";
+import { getStoryLocation } from "@/lib/geo";
 import { triggerHaptic } from "@/lib/haptics";
 import { TIERS } from "@/lib/tiers";
 import type { FollowUpEntry, StoryCard } from "@/types/game";
@@ -25,6 +29,7 @@ interface StoryDeckCardProps {
   storiesInBatch: number;
   quizGateTarget: number;
   loadingNext: boolean;
+  isPinDropCompleted?: boolean;
   onNextStory: () => void;
   onLaunchQuiz: () => void;
 }
@@ -35,6 +40,7 @@ export function StoryDeckCard({
   storiesInBatch,
   quizGateTarget,
   loadingNext,
+  isPinDropCompleted = false,
   onNextStory,
   onLaunchQuiz,
 }: StoryDeckCardProps) {
@@ -53,7 +59,11 @@ export function StoryDeckCard({
 
   const tierCfg = TIERS[story.tier];
   const quizReady = storiesInBatch >= quizGateTarget;
-  const hasGeoLocation = story.quiz_questions.some((q) => q.location_pin?.eligible);
+  const storyLocation = getStoryLocation(story);
+  const hasGeoLocation = Boolean(storyLocation?.hasPinDropChallenge);
+  const revealExactPin = Boolean(
+    storyLocation && (!storyLocation.hasPinDropChallenge || isPinDropCompleted)
+  );
 
   const stopAudio = useCallback(() => {
     audioAbortRef.current?.abort();
@@ -405,6 +415,56 @@ export function StoryDeckCard({
           </motion.li>
         ))}
       </ul>
+
+      {/* Interactive Story Atlas ("Where It Happened") — Spoiler-safe before Pin Drop! */}
+      {storyLocation && (
+        <section
+          aria-label="Where this story happened"
+          className="mt-6 rounded-2xl border border-parchment-300/90 bg-parchment-100/70 p-3.5 sm:p-4"
+        >
+          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-atlas-800">
+                <Compass className="h-4 w-4 text-atlas-600" />
+                Where It Happened
+              </span>
+              {revealExactPin ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-terracotta-500/15 px-2.5 py-0.5 text-xs font-bold text-terracotta-600">
+                  <MapPin className="h-3 w-3" />
+                  {storyLocation.location_name}
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 rounded-full bg-atlas-100 px-2.5 py-0.5 text-xs font-bold text-atlas-800">
+                  {storyLocation.region} Region
+                </span>
+              )}
+            </div>
+
+            {!revealExactPin ? (
+              <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/80 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900">
+                <Lock className="h-3 w-3" />
+                Exact pin unlocks after Pin Drop
+              </span>
+            ) : (
+              <span className="text-[11px] font-semibold text-ink-500">
+                {storyLocation.region} • Tap Focus Pin or zoom to explore
+              </span>
+            )}
+          </div>
+
+          <WorldMapCanvas
+            mode="story"
+            showContinentLabels={tierCfg.showContinentLabels}
+            storyFocus={{
+              latitude: storyLocation.latitude,
+              longitude: storyLocation.longitude,
+              label: storyLocation.location_name,
+              region: storyLocation.region,
+              revealExactPin,
+            }}
+          />
+        </section>
+      )}
 
       {/* Credible Source Credit */}
       <div className="mt-5 flex items-center gap-2 border-t border-parchment-200 pt-3.5 text-xs text-ink-500">

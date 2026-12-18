@@ -704,6 +704,12 @@ export function FactsMapsApp() {
                   storiesInBatch={storyBatch.length}
                   quizGateTarget={QUIZ_GATE_TARGET}
                   loadingNext={loadingStory}
+                  isPinDropCompleted={progress.passportStamps.some(
+                    (s) =>
+                      s.title.toLowerCase() ===
+                        currentStory.title.toLowerCase() &&
+                      s.bestDistanceKm !== null
+                  )}
                   onNextStory={() =>
                     void loadStory(progress.activeTier, {
                       topic: topicInput.trim() || undefined,
