@@ -5,14 +5,17 @@ import {
   ArrowRight,
   BookOpen,
   Brain,
+  Clock,
   Compass,
   History,
   Layers,
+  RotateCcw,
   Sparkles,
 } from "lucide-react";
+import { getMemoryBankInsights } from "@/lib/storage";
 import { TIERS, TIER_ORDER } from "@/lib/tiers";
 import { triggerHaptic } from "@/lib/haptics";
-import type { StoryCard, TierId } from "@/types/game";
+import type { PlayerProgress, TierId } from "@/types/game";
 
 export interface MemoryQuizLaunchOptions {
   tierFilter: TierId | "all";
@@ -21,43 +24,22 @@ export interface MemoryQuizLaunchOptions {
 }
 
 interface MemoryQuizHubProps {
-  savedStories: StoryCard[];
+  progress: PlayerProgress;
   onStartMemoryQuiz: (options: MemoryQuizLaunchOptions) => void;
   onGoDiscover: () => void;
 }
 
 export function MemoryQuizHub({
-  savedStories,
+  progress,
   onStartMemoryQuiz,
   onGoDiscover,
 }: MemoryQuizHubProps) {
   const [tierFilter, setTierFilter] = useState<TierId | "all">("all");
+  const { savedStories } = progress;
 
-  const eligibleStories = useMemo(() => {
-    const withQuestions = savedStories.filter(
-      (s) => Array.isArray(s.quiz_questions) && s.quiz_questions.length > 0
-    );
-    if (tierFilter === "all") return withQuestions;
-    return withQuestions.filter((s) => s.tier === tierFilter);
-  }, [savedStories, tierFilter]);
-
-  const totalQuestionsAvailable = useMemo(
-    () =>
-      eligibleStories.reduce(
-        (acc, s) => acc + s.quiz_questions.length,
-        0
-      ),
-    [eligibleStories]
-  );
-
-  const pinDropQuestionsAvailable = useMemo(
-    () =>
-      eligibleStories.reduce(
-        (acc, s) =>
-          acc + s.quiz_questions.filter((q) => q.location_pin?.eligible).length,
-        0
-      ),
-    [eligibleStories]
+  const insights = useMemo(
+    () => getMemoryBankInsights(progress, tierFilter),
+    [progress, tierFilter]
   );
 
   const countsByTier = useMemo(() => {
@@ -86,15 +68,16 @@ export function MemoryQuizHub({
           <div>
             <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold uppercase tracking-wider text-amber-900">
               <Brain className="h-3.5 w-3.5" />
-              Memory Quiz • Past Stories Recall
+              Memory Quiz • Your Full History
             </div>
             <h1 className="mt-2 font-serif text-2xl font-bold text-ink-900 sm:text-3xl">
-              How much history stuck?
+              Test what stuck over time
             </h1>
             <p className="mt-1 max-w-xl text-sm leading-relaxed text-ink-500">
-              Jump straight to a dedicated, spoiler-free quiz screen that pulls shuffled
-              questions from stories you&apos;ve already read or listened to—without showing the
-              story cards first.
+              Unlike the <strong>Discovery Quiz</strong> (which tests the 3 stories you just
+              completed), the <strong>Memory Quiz</strong> draws across every story in your
+              Facts&amp;Maps history—automatically prioritizing questions you previously missed
+              and stories you haven&apos;t revisited in a while.
             </p>
           </div>
 
@@ -104,7 +87,7 @@ export function MemoryQuizHub({
                 Past Stories
               </div>
               <div className="font-serif text-2xl font-bold text-ink-900">
-                {eligibleStories.length}
+                {insights.totalPastStories}
               </div>
             </div>
             <div className="rounded-2xl border border-parchment-300 bg-parchment-100 px-4 py-2.5 text-center">
@@ -112,11 +95,61 @@ export function MemoryQuizHub({
                 Questions Ready
               </div>
               <div className="font-serif text-2xl font-bold text-atlas-800">
-                {totalQuestionsAvailable}
+                {insights.totalQuestions}
               </div>
             </div>
           </div>
         </div>
+
+        {/* Clear Comparison Between the Two Quiz Experiences */}
+        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          <div className="rounded-2xl border border-parchment-300 bg-parchment-100/70 p-3.5">
+            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-terracotta-600">
+              <Sparkles className="h-3.5 w-3.5" />
+              Discovery Quiz
+            </div>
+            <p className="mt-1 text-xs leading-relaxed text-ink-700">
+              Unlocks automatically in <strong>Discover</strong> after every 3 stories you
+              complete—testing fresh recall on those 3 stories.
+            </p>
+          </div>
+          <div className="rounded-2xl border border-amber-300/80 bg-amber-50/70 p-3.5">
+            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-900">
+              <Brain className="h-3.5 w-3.5" />
+              Memory Quiz (Here)
+            </div>
+            <p className="mt-1 text-xs leading-relaxed text-ink-700">
+              Tests long-term memory across all past stories—bringing back questions you missed
+              and older stories (+30 Recall XP after 7+ days!).
+            </p>
+          </div>
+        </div>
+
+        {/* Live Adaptive Prioritization Queue Summary */}
+        {hasAnyPastStories &&
+          (insights.missedQuestionsCount > 0 ||
+            insights.revisitDueStoriesCount > 0) && (
+            <div className="mt-4 flex flex-wrap gap-2">
+              {insights.missedQuestionsCount > 0 && (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-terracotta-500/30 bg-orange-50 px-3 py-1 text-xs font-bold text-terracotta-600">
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  {insights.missedQuestionsCount} previously missed{" "}
+                  {insights.missedQuestionsCount === 1
+                    ? "question"
+                    : "questions"}{" "}
+                  prioritized
+                </span>
+              )}
+              {insights.revisitDueStoriesCount > 0 && (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-atlas-500/30 bg-atlas-50 px-3 py-1 text-xs font-bold text-atlas-800">
+                  <Clock className="h-3.5 w-3.5" />
+                  {insights.revisitDueStoriesCount} older{" "}
+                  {insights.revisitDueStoriesCount === 1 ? "story" : "stories"}{" "}
+                  ready for a revisit
+                </span>
+              )}
+            </div>
+          )}
 
         {!hasAnyPastStories ? (
           <div className="mt-6 rounded-2xl border border-dashed border-parchment-300 bg-parchment-100/70 p-6 text-center">
@@ -125,8 +158,8 @@ export function MemoryQuizHub({
               Your Memory Bank is waiting!
             </div>
             <p className="mx-auto mt-1 max-w-md text-sm text-ink-500">
-              Read or listen to a few stories in Discover first—every story you unlock
-              automatically gets added here so you can test your long-term memory anytime.
+              Read or listen to stories in Discover first—every story you unlock gets added
+              here so you can challenge your long-term memory anytime.
             </p>
             <button
               type="button"
@@ -180,41 +213,39 @@ export function MemoryQuizHub({
 
             {/* Mode Launch Cards */}
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
-              {/* All-Time Memory Mix */}
               <div className="flex flex-col justify-between rounded-2xl border border-parchment-300 bg-parchment-100/80 p-5">
                 <div>
                   <div className="mb-2 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-terracotta-500/15 text-terracotta-600">
                     <History className="h-5 w-5" />
                   </div>
                   <h2 className="font-serif text-lg font-bold text-ink-900">
-                    All-Time Memory Mix
+                    Smart Memory Mix
                   </h2>
-                  <p className="mt-1 text-sm text-ink-600 text-ink-500">
-                    Up to 5 randomized recall questions across your past stories—stories and
-                    titles stay hidden until you answer.
+                  <p className="mt-1 text-sm text-ink-500">
+                    Up to 5 recall questions across your history—prioritizing ones you missed
+                    before and stories you haven&apos;t revisited recently.
                   </p>
                 </div>
 
                 <button
                   type="button"
-                  disabled={totalQuestionsAvailable === 0}
+                  disabled={insights.totalQuestions === 0}
                   onClick={() => {
                     void triggerHaptic("medium");
                     onStartMemoryQuiz({
                       tierFilter,
-                      questionCount: Math.min(5, totalQuestionsAvailable),
+                      questionCount: Math.min(5, insights.totalQuestions),
                       prioritizePinDrop: false,
                     });
                   }}
                   className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-terracotta-500 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-terracotta-600 active:scale-[0.98] disabled:opacity-50"
                 >
                   <Sparkles className="h-4 w-4" />
-                  Start Memory Mix ({Math.min(5, totalQuestionsAvailable)} Qs)
+                  Start Memory Quiz ({Math.min(5, insights.totalQuestions)} Qs)
                   <ArrowRight className="h-4 w-4" />
                 </button>
               </div>
 
-              {/* Map & Memory Pin Drop Challenge */}
               <div className="flex flex-col justify-between rounded-2xl border border-atlas-500/30 bg-atlas-50/75 p-5">
                 <div>
                   <div className="mb-2 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-atlas-600/15 text-atlas-800">
@@ -224,26 +255,26 @@ export function MemoryQuizHub({
                     Atlas &amp; Memory Pin Drop
                   </h2>
                   <p className="mt-1 text-sm text-ink-700">
-                    Prioritizes past stories that unlock the world-map Pin Drop round—test both
-                    your historical recall and geography!
+                    Focuses on past stories with world-map Pin Drop challenges—prioritizing
+                    missed questions and older locations to test both recall and geography.
                   </p>
                 </div>
 
                 <button
                   type="button"
-                  disabled={pinDropQuestionsAvailable === 0}
+                  disabled={insights.pinDropQuestions === 0}
                   onClick={() => {
                     void triggerHaptic("medium");
                     onStartMemoryQuiz({
                       tierFilter,
-                      questionCount: Math.min(5, pinDropQuestionsAvailable),
+                      questionCount: Math.min(5, insights.pinDropQuestions),
                       prioritizePinDrop: true,
                     });
                   }}
                   className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-atlas-600 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-atlas-800 active:scale-[0.98] disabled:opacity-50"
                 >
                   <Compass className="h-4 w-4" />
-                  Start Atlas Recall ({Math.min(5, pinDropQuestionsAvailable)} Qs)
+                  Start Atlas Recall ({Math.min(5, insights.pinDropQuestions)} Qs)
                   <ArrowRight className="h-4 w-4" />
                 </button>
               </div>

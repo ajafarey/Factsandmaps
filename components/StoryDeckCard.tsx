@@ -33,7 +33,6 @@ import type { FollowUpEntry, StoryCard } from "@/types/game";
 
 interface StoryDeckCardProps {
   story: StoryCard;
-  mode: "gemini" | "curated";
   storiesInBatch: number;
   quizGateTarget: number;
   loadingNext: boolean;
@@ -47,7 +46,6 @@ interface StoryDeckCardProps {
 
 export function StoryDeckCard({
   story,
-  mode,
   storiesInBatch,
   quizGateTarget,
   loadingNext,
@@ -74,6 +72,16 @@ export function StoryDeckCard({
   const audioSourceRef = useRef<AudioBufferSourceNode | null>(null);
   const audioBufferCacheRef = useRef<Map<string, ArrayBuffer>>(new Map());
   const audioAbortRef = useRef<AbortController | null>(null);
+  const tellMeMoreRef = useRef<HTMLDivElement | null>(null);
+  const questionInputRef = useRef<HTMLInputElement | null>(null);
+
+  const scrollToAskQuestion = () => {
+    void triggerHaptic("light");
+    tellMeMoreRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    setTimeout(() => {
+      questionInputRef.current?.focus();
+    }, 320);
+  };
 
   const tierCfg = TIERS[story.tier];
   const isLittleExplorer = story.tier === "kindergarten";
@@ -465,16 +473,15 @@ export function StoryDeckCard({
 
         <div className="flex items-center gap-2">
           {!isLittleExplorer && (
-            <span
-              title={
-                mode === "gemini"
-                  ? "Generated live by Gemini 3.8 Flash"
-                  : "Curated offline-ready atlas story"
-              }
-              className="rounded-full border border-parchment-300 bg-parchment-100 px-2.5 py-0.5 text-[11px] font-semibold text-ink-500"
+            <button
+              type="button"
+              onClick={scrollToAskQuestion}
+              title="Jump to Tell Me More to ask a question about this story"
+              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-atlas-500/35 bg-atlas-50 px-3 text-xs font-semibold text-atlas-800 transition hover:bg-atlas-100"
             >
-              {mode === "gemini" ? "✦ Gemini Live" : "✦ Curated Atlas"}
-            </span>
+              <MessageCircleQuestion className="h-3.5 w-3.5" />
+              <span>Ask a Question</span>
+            </button>
           )}
           {!isLittleExplorer && (
             <button
@@ -532,9 +539,9 @@ export function StoryDeckCard({
         {story.title}
       </h1>
 
-      {/* LITTLE EXPLORER: Big, Joyful Primary Narration Button + Illustration First */}
+      {/* LITTLE EXPLORER: Big, Joyful Primary Narration + Ask a Question Buttons */}
       {isLittleExplorer && (
-        <div className="mt-4">
+        <div className="mt-4 flex flex-wrap gap-2.5">
           <button
             type="button"
             onClick={() => void toggleReadAloud()}
@@ -543,7 +550,7 @@ export function StoryDeckCard({
                 ? "Stop reading story aloud"
                 : "Listen to this story"
             }
-            className={`inline-flex w-full items-center justify-center gap-2.5 rounded-2xl border-2 px-5 py-3.5 text-base font-extrabold shadow-sm transition active:scale-[0.98] sm:w-auto ${
+            className={`inline-flex flex-1 items-center justify-center gap-2.5 rounded-2xl border-2 px-5 py-3.5 text-base font-extrabold shadow-sm transition active:scale-[0.98] sm:flex-initial ${
               audioState === "playing"
                 ? "border-terracotta-600 bg-terracotta-500 text-white"
                 : audioState === "loading"
@@ -564,9 +571,18 @@ export function StoryDeckCard({
             ) : (
               <>
                 <Volume2 className="h-5 w-5 text-terracotta-600" />
-                <span>Listen to Story</span>
+                <span>Listen</span>
               </>
             )}
+          </button>
+
+          <button
+            type="button"
+            onClick={scrollToAskQuestion}
+            className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl border-2 border-atlas-500/40 bg-atlas-50 px-5 py-3.5 text-base font-bold text-atlas-800 shadow-sm transition hover:bg-atlas-100 active:scale-[0.98] sm:flex-initial"
+          >
+            <MessageCircleQuestion className="h-5 w-5 text-atlas-600" />
+            <span>Ask a Question</span>
           </button>
         </div>
       )}
@@ -884,10 +900,13 @@ export function StoryDeckCard({
       )}
 
       {/* Optional "Tell Me More" Thread */}
-      <div className="mt-5 rounded-2xl border border-parchment-300/80 bg-parchment-100/60 p-4">
+      <div
+        ref={tellMeMoreRef}
+        className="mt-5 rounded-2xl border border-parchment-300/80 bg-parchment-100/60 p-4"
+      >
         <div className="mb-2.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-atlas-800">
           <MessageCircleQuestion className="h-4 w-4 text-atlas-600" />
-          {isLittleExplorer ? "Ask & Wonder More!" : "Tell Me More"}
+          Tell Me More
         </div>
 
         {/* Suggested Follow-Up Chips — Bigger tap targets for Little Explorer */}
@@ -964,6 +983,7 @@ export function StoryDeckCard({
             className="mt-3 flex items-center gap-2"
           >
             <input
+              ref={questionInputRef}
               type="text"
               value={customQuestion}
               onChange={(e) => setCustomQuestion(e.target.value)}
@@ -998,13 +1018,13 @@ export function StoryDeckCard({
             <span>
               {quizReady
                 ? isLittleExplorer
-                  ? "Yay! Time for the Fun Quiz Game!"
+                  ? "Ready for your Discovery Quiz on these 3 stories!"
                   : isAdventurer
-                    ? "Mission Ready! Launch Quiz & Pin Drop Challenge!"
-                    : `All ${quizGateTarget} stories complete — ready for the Quiz Screen!`
+                    ? "Discovery Quiz Unlocked — test what you learned in these 3 stories!"
+                    : `Discovery Quiz Ready — tests you on the ${quizGateTarget} stories you just completed`
                 : isLittleExplorer
-                  ? `Story ${storiesInBatch} of ${quizGateTarget} done!`
-                  : `Story ${storiesInBatch} of ${quizGateTarget} — read or listen to ${quizGateTarget - storiesInBatch} more to unlock the Quiz`}
+                  ? `Story ${storiesInBatch} of ${quizGateTarget} — read ${quizGateTarget - storiesInBatch} more for the Discovery Quiz!`
+                  : `Discovery Quiz: Story ${storiesInBatch} of ${quizGateTarget} (${quizGateTarget - storiesInBatch} more to unlock)`}
             </span>
             <span className="text-ink-500">
               {!isStoryCompleted ? "+10 XP on finish • " : ""}
@@ -1051,10 +1071,10 @@ export function StoryDeckCard({
             >
               {isLittleExplorer && <Star className="h-5 w-5 fill-gold-400 text-gold-400" />}
               {isLittleExplorer
-                ? "Play Quiz Game!"
+                ? "Play Discovery Quiz!"
                 : isAdventurer
-                  ? "Launch Quiz Challenge"
-                  : "Start Quiz Screen"}
+                  ? "Start Discovery Quiz"
+                  : "Start Discovery Quiz"}
               <ArrowRight className={isLittleExplorer ? "h-5 w-5" : "h-4 w-4"} />
             </button>
           ) : (

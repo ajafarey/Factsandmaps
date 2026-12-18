@@ -10,7 +10,6 @@ import {
   Loader2,
   Search,
   Sparkles,
-  X,
 } from "lucide-react";
 import { AnimatedCounter } from "@/components/AnimatedCounter";
 import {
@@ -32,6 +31,7 @@ import {
   recordQuizCompleted,
   recordStoryCompleted,
   recordStoryOpened,
+  selectPrioritizedMemoryQuizItems,
   storageAdapter,
 } from "@/lib/storage";
 import { TIERS, getExplorerLevel } from "@/lib/tiers";
@@ -87,9 +87,6 @@ export function FactsMapsApp() {
 
   const [activeScreen, setActiveScreen] = useState<ActiveScreen>("discover");
   const [currentStory, setCurrentStory] = useState<StoryCard | null>(null);
-  const [storyMode, setStoryMode] = useState<"gemini" | "curated">("curated");
-  const [modeNotice, setModeNotice] = useState<string | null>(null);
-  const [dismissedNotice, setDismissedNotice] = useState(false);
 
   const [storyBatch, setStoryBatch] = useState<StoryCard[]>([]);
   const [activeQuizMode, setActiveQuizMode] = useState<QuizSessionMode>("batch");
@@ -101,7 +98,6 @@ export function FactsMapsApp() {
       questionCount: 5,
       prioritizePinDrop: false,
     });
-  const [includeThrowbacksInBatch, setIncludeThrowbacksInBatch] = useState(true);
 
   const [loadingStory, setLoadingStory] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -194,8 +190,6 @@ export function FactsMapsApp() {
         setErrorMessage(null);
         setLoadingStory(false);
         setCurrentStory(ready.story);
-        setStoryMode(ready.mode);
-        setModeNotice(ready.notice ?? null);
 
         setStoryBatch((prev) => {
           const base = options?.resetBatch ? [] : prev;
@@ -219,7 +213,7 @@ export function FactsMapsApp() {
       setErrorMessage(null);
       try {
         const seen = progressRef.current.seenTitles;
-        const { story, mode, notice } = await fetchNewStory({
+        const { story } = await fetchNewStory({
           tier,
           excludeTitles: seen,
           topic: options?.topic,
@@ -229,8 +223,6 @@ export function FactsMapsApp() {
         if (controller.signal.aborted) return;
 
         setCurrentStory(story);
-        setStoryMode(mode);
-        setModeNotice(notice ?? null);
 
         setStoryBatch((prev) => {
           const base = options?.resetBatch ? [] : prev;
@@ -328,113 +320,45 @@ export function FactsMapsApp() {
   );
 
   /**
-   * Transitions from the 3-story Discover screen to the dedicated, spoiler-free Quiz Screen.
-   * Marks the 3rd story completed (+10 Discovery XP once), then pulls 1 question per story
-   * from the 3-story batch + optionally mixes in 1-2 past "Memory Throwback" questions!
+   * Discovery Quiz: transitions from the 3-story Discover screen to the dedicated,
+   * spoiler-free Quiz Screen testing strictly the 3 stories the player just completed.
    */
   const handleLaunchBatchQuiz = () => {
     if (storyBatch.length === 0) return;
     markStoryFinished(currentStory);
 
-    const batchTitles = new Set(storyBatch.map((s) => s.title.toLowerCase()));
     const batchQuestions: QuizItemWithStory[] = [];
-
     for (const story of storyBatch) {
       const item = pickPrimaryQuestion(story, true, false);
       if (item) batchQuestions.push(item);
     }
 
-    // Mix in up to 2 throwback questions from past stories when enabled
-    const throwbackQuestions: QuizItemWithStory[] = [];
-    if (includeThrowbacksInBatch) {
-      const olderStories = shuffleArray(
-        progress.savedStories.filter(
-          (s) =>
-            !batchTitles.has(s.title.toLowerCase()) &&
-            s.quiz_questions?.length > 0
-        )
-      );
-      for (const oldStory of olderStories.slice(0, 2)) {
-        const item = pickPrimaryQuestion(oldStory, false, true);
-        if (item) throwbackQuestions.push(item);
-      }
-    }
-
-    const combined = shuffleArray([...batchQuestions, ...throwbackQuestions]).slice(
-      0,
-      5
-    );
-    if (combined.length === 0) return;
+    const shuffled = shuffleArray(batchQuestions);
+    if (shuffled.length === 0) return;
 
     setActiveQuizMode("batch");
-    setActiveQuizItems(combined);
+    setActiveQuizItems(shuffled);
     setActiveQuizKey((k) => k + 1);
     setActiveScreen("quiz");
   };
 
   /**
-   * Launches a dedicated Memory Quiz strictly from past stories so players
-   * can test long-term recall anytime without seeing the story cards.
+   * Memory Quiz: tests recall across the player's full history of past stories,
+   * prioritizing questions previously answered incorrectly and older stories.
    */
   const handleStartMemoryQuiz = (options: MemoryQuizLaunchOptions) => {
     setLastMemoryOptions(options);
 
-    const pool = progress.savedStories.filter(
-      (s) =>
-        s.quiz_questions?.length > 0 &&
-        (options.tierFilter === "all" || s.tier === options.tierFilter)
-    );
-
-    const shuffledStories = shuffleArray(pool);
-    const items: QuizItemWithStory[] = [];
-
-    // First pass: 1 question per distinct past story for maximum variety
-    for (const story of shuffledStories) {
-      if (options.prioritizePinDrop) {
-        const pinQ = story.quiz_questions.find((q) => q.location_pin?.eligible);
-        if (pinQ) {
-          items.push({
-            storyId: story.id,
-            storyTitle: story.title,
-            eraLabel: story.era_label,
-            tier: story.tier,
-            isThrowback: true,
-            question: pinQ,
-          });
-        }
-      } else {
-        const picked = pickPrimaryQuestion(story, false, true);
-        if (picked) items.push(picked);
-      }
-      if (items.length >= options.questionCount) break;
-    }
-
-    // Second pass: if player has fewer than 5 stories so far, pull secondary questions
-    if (items.length < options.questionCount) {
-      const usedQs = new Set(items.map((i) => i.question.question));
-      for (const story of shuffledStories) {
-        for (const q of story.quiz_questions) {
-          if (usedQs.has(q.question)) continue;
-          if (options.prioritizePinDrop && !q.location_pin?.eligible) continue;
-          items.push({
-            storyId: story.id,
-            storyTitle: story.title,
-            eraLabel: story.era_label,
-            tier: story.tier,
-            isThrowback: true,
-            question: q,
-          });
-          usedQs.add(q.question);
-          if (items.length >= options.questionCount) break;
-        }
-        if (items.length >= options.questionCount) break;
-      }
-    }
+    const items = selectPrioritizedMemoryQuizItems(progressRef.current, {
+      tierFilter: options.tierFilter,
+      questionCount: options.questionCount,
+      prioritizePinDrop: options.prioritizePinDrop,
+    });
 
     if (items.length === 0) return;
 
     setActiveQuizMode("memory");
-    setActiveQuizItems(shuffleArray(items));
+    setActiveQuizItems(items);
     setActiveQuizKey((k) => k + 1);
     setActiveScreen("quiz");
   };
@@ -541,10 +465,6 @@ export function FactsMapsApp() {
 
   const level = getExplorerLevel(progress.xp);
   const activeTierCfg = TIERS[progress.activeTier];
-  const olderStoriesCount = Math.max(
-    0,
-    progress.savedStories.length - storyBatch.length
-  );
 
   return (
     <div className="min-h-screen bg-parchment-100 text-ink-900">
@@ -675,23 +595,6 @@ export function FactsMapsApp() {
 
       {/* Main Editorial Stage — Completely Separate Screens */}
       <main className="mx-auto max-w-4xl px-4 pb-16 pt-5 sm:px-6 sm:pt-7">
-        {modeNotice && !dismissedNotice && activeScreen === "discover" && (
-          <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-parchment-300 bg-parchment-50/90 px-4 py-2.5 text-xs text-ink-700">
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 shrink-0 text-atlas-600" />
-              <span>{modeNotice}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setDismissedNotice(true)}
-              aria-label="Dismiss notice"
-              className="rounded-lg p-1 text-ink-500 hover:bg-parchment-200 hover:text-ink-900"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        )}
-
         {activeScreen === "quiz" ? (
           /* DEDICATED QUIZ SCREEN — Story cards are completely unmounted/hidden! */
           <QuizGate
@@ -704,6 +607,7 @@ export function FactsMapsApp() {
             onQuizRoundCompleted={handleQuizRoundCompleted}
             onFinishQuiz={handleFinishQuiz}
             onPlayMemoryQuizAgain={() => handleStartMemoryQuiz(lastMemoryOptions)}
+            onOpenMemoryHub={() => setActiveScreen("memory")}
             onOpenPassport={handleOpenPassportFromQuiz}
             onAbandonQuiz={() =>
               setActiveScreen(
@@ -714,7 +618,7 @@ export function FactsMapsApp() {
         ) : activeScreen === "memory" ? (
           /* DEDICATED MEMORY QUIZ HUB — Quiz across past stories */
           <MemoryQuizHub
-            savedStories={progress.savedStories}
+            progress={progress}
             onStartMemoryQuiz={handleStartMemoryQuiz}
             onGoDiscover={() => setActiveScreen("discover")}
           />
@@ -793,28 +697,6 @@ export function FactsMapsApp() {
               </AnimatePresence>
             </section>
 
-            {/* Optional toggle to mix past throwback questions into the 3-story Quiz Gate */}
-            {olderStoriesCount > 0 && storyBatch.length >= QUIZ_GATE_TARGET && (
-              <label className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-amber-300/70 bg-amber-50/80 px-4 py-3 text-xs sm:text-sm">
-                <div className="flex items-center gap-2">
-                  <Brain className="h-4 w-4 shrink-0 text-amber-800" />
-                  <span className="font-medium text-ink-900">
-                    Mix in <strong>past story memory questions</strong> from your{" "}
-                    {olderStoriesCount} earlier{" "}
-                    {olderStoriesCount === 1 ? "story" : "stories"} during the quiz
-                  </span>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={includeThrowbacksInBatch}
-                  onChange={(e) =>
-                    setIncludeThrowbacksInBatch(e.target.checked)
-                  }
-                  className="h-4 w-4 accent-atlas-600"
-                />
-              </label>
-            )}
-
             {errorMessage ? (
               <div className="rounded-3xl border border-terracotta-500/30 bg-parchment-50 p-8 text-center shadow-card">
                 <p className="text-sm font-semibold text-terracotta-600">
@@ -843,7 +725,6 @@ export function FactsMapsApp() {
                 <StoryDeckCard
                   key={currentStory.id}
                   story={currentStory}
-                  mode={storyMode}
                   storiesInBatch={storyBatch.length}
                   quizGateTarget={QUIZ_GATE_TARGET}
                   loadingNext={loadingStory}

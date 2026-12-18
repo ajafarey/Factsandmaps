@@ -277,10 +277,11 @@ export function PassportView({
               <button
                 type="button"
                 onClick={onOpenMemoryQuiz}
+                title="Memory Quiz tests you across all your past stories (unlike Discovery Quiz for your latest 3)"
                 className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900 transition hover:bg-amber-200"
               >
                 <Brain className="h-3.5 w-3.5" />
-                Quiz Past Stories
+                Memory Quiz
               </button>
             )}
           </div>

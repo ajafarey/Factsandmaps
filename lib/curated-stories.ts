@@ -888,6 +888,6 @@ export function getCuratedFollowUpAnswer(
   const exact = CURATED_FOLLOW_UP_ANSWERS[baseId]?.[question];
   if (exact) return exact;
 
-  // Friendly, informative fallback for custom typed follow-ups when running without GEMINI_API_KEY
-  return `Great curiosity about "${story.title}"! In offline preview mode, Facts&Maps serves pre-written deep-dives for the suggested chips—add a GEMINI_API_KEY in .env.local to unlock live, custom AI follow-up answers powered by Gemini 3.8 Flash for any question you type.`;
+  // Friendly, Facts&Maps-branded fallback for custom typed follow-ups when offline
+  return `Great curiosity about "${story.title}"! Tap one of the suggested Tell Me More questions above to explore this story further in Facts&Maps, or try your custom question again once you have a live connection.`;
 }

@@ -94,6 +94,13 @@ export interface XpLedger {
   perfectQuizBatchKeys: string[];
 }
 
+export interface QuestionMemoryRecord {
+  wrongCount: number;
+  correctCount: number;
+  lastAnsweredAt: string | null;
+  lastOutcome: "correct" | "incorrect" | null;
+}
+
 export interface PlayerProgress {
   xp: number;
   discoveryXp: number;
@@ -109,6 +116,8 @@ export interface PlayerProgress {
   bestPinDropKm: number | null;
   seenTitles: string[];
   storyDiscoveredAt: Record<string, string>;
+  storyLastReviewedAt: Record<string, string>;
+  questionMemory: Record<string, QuestionMemoryRecord>;
   xpLedger: XpLedger;
   passportStamps: PassportStamp[];
   savedStories: StoryCard[];
@@ -142,5 +151,7 @@ export interface QuizItemWithStory {
   eraLabel: string;
   tier: TierId;
   isThrowback?: boolean;
+  memoryReason?: "missed_before" | "revisit_due" | "past_story";
+  daysSinceLastSeen?: number;
   question: QuizQuestion;
 }

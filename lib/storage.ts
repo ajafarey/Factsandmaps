@@ -2,13 +2,16 @@ import { ACHIEVEMENTS, inferWorldRegion } from "@/lib/tiers";
 import type {
   PassportStamp,
   PlayerProgress,
+  QuestionMemoryRecord,
+  QuizItemWithStory,
   StoryCard,
   TierId,
   XpLedger,
 } from "@/types/game";
 
 const STORAGE_KEY = "facts_and_maps_progress_v1";
-const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+const SEVEN_DAYS_MS = 7 * ONE_DAY_MS;
 const MAX_REWARDED_FOLLOWUPS_PER_STORY = 3;
 
 export const XP_RULES = {
@@ -49,6 +52,8 @@ export function createInitialProgress(): PlayerProgress {
     bestPinDropKm: null,
     seenTitles: [],
     storyDiscoveredAt: {},
+    storyLastReviewedAt: {},
+    questionMemory: {},
     xpLedger: createEmptyXpLedger(),
     passportStamps: [],
     savedStories: [],
@@ -99,6 +104,11 @@ class LocalStorageAdapter implements StorageAdapter {
           typeof parsed.discoveryXp === "number" ? parsed.discoveryXp : 0,
         recallXp: typeof parsed.recallXp === "number" ? parsed.recallXp : 0,
         storyDiscoveredAt: backfilledDates,
+        storyLastReviewedAt: {
+          ...backfilledDates,
+          ...(parsed.storyLastReviewedAt ?? {}),
+        },
+        questionMemory: parsed.questionMemory ?? {},
         xpLedger: {
           ...createEmptyXpLedger(),
           ...(parsed.xpLedger ?? {}),
@@ -210,6 +220,9 @@ export function recordStoryOpened(
   const storyDiscoveredAt = withStreak.storyDiscoveredAt[storyKey]
     ? withStreak.storyDiscoveredAt
     : { ...withStreak.storyDiscoveredAt, [storyKey]: nowIso };
+  const storyLastReviewedAt = withStreak.storyLastReviewedAt[storyKey]
+    ? withStreak.storyLastReviewedAt
+    : { ...withStreak.storyLastReviewedAt, [storyKey]: nowIso };
 
   const geoQ = story.quiz_questions.find((q) => q.location_pin?.eligible);
   let passportStamps = withStreak.passportStamps;
@@ -244,6 +257,7 @@ export function recordStoryOpened(
     ...withStreak,
     seenTitles,
     storyDiscoveredAt,
+    storyLastReviewedAt,
     savedStories,
     passportStamps,
   });
@@ -346,11 +360,38 @@ export function recordQuizAnswer(
   const storyKey = normalizeKey(payload.storyTitle);
   const questionKey = `${storyKey}::${normalizeKey(payload.questionText)}`;
   const nowMs = payload.nowMs ?? Date.now();
+  const nowIso = new Date(nowMs).toISOString();
+
+  const prevMem: QuestionMemoryRecord = withStreak.questionMemory[
+    questionKey
+  ] ?? {
+    wrongCount: 0,
+    correctCount: 0,
+    lastAnsweredAt: null,
+    lastOutcome: null,
+  };
+
+  const nextQuestionMemory: Record<string, QuestionMemoryRecord> = {
+    ...withStreak.questionMemory,
+    [questionKey]: {
+      wrongCount: prevMem.wrongCount + (payload.isCorrect ? 0 : 1),
+      correctCount: prevMem.correctCount + (payload.isCorrect ? 1 : 0),
+      lastAnsweredAt: nowIso,
+      lastOutcome: payload.isCorrect ? "correct" : "incorrect",
+    },
+  };
+
+  const nextStoryLastReviewedAt: Record<string, string> = {
+    ...withStreak.storyLastReviewedAt,
+    [storyKey]: nowIso,
+  };
 
   if (!payload.isCorrect) {
     const next = evaluateAchievements({
       ...withStreak,
       totalQuestionsAnswered: withStreak.totalQuestionsAnswered + 1,
+      questionMemory: nextQuestionMemory,
+      storyLastReviewedAt: nextStoryLastReviewedAt,
     });
     return {
       progress: next,
@@ -396,6 +437,8 @@ export function recordQuizAnswer(
     recallXp: withStreak.recallXp + totalXpAwarded,
     totalQuestionsAnswered: withStreak.totalQuestionsAnswered + 1,
     totalCorrectAnswers: withStreak.totalCorrectAnswers + 1,
+    questionMemory: nextQuestionMemory,
+    storyLastReviewedAt: nextStoryLastReviewedAt,
     xpLedger: {
       ...withStreak.xpLedger,
       quizCorrectKeys: nextQuizCorrectKeys,
@@ -529,4 +572,187 @@ export function recordQuizCompleted(
   });
 
   return { progress: next, flawlessBonusXp };
+}
+
+export interface MemoryBankInsights {
+  totalPastStories: number;
+  totalQuestions: number;
+  pinDropQuestions: number;
+  missedQuestionsCount: number;
+  revisitDueStoriesCount: number;
+}
+
+function getStoryAgeDays(
+  progress: PlayerProgress,
+  storyTitle: string,
+  nowMs: number
+): number {
+  const storyKey = normalizeKey(storyTitle);
+  const lastIso =
+    progress.storyLastReviewedAt[storyKey] ??
+    progress.storyDiscoveredAt[storyKey] ??
+    progress.passportStamps.find((s) => normalizeKey(s.title) === storyKey)
+      ?.discoveredAt;
+  const parsed = lastIso ? Date.parse(lastIso) : NaN;
+  if (!Number.isFinite(parsed)) return 0;
+  return Math.max(0, (nowMs - parsed) / ONE_DAY_MS);
+}
+
+/**
+ * Summarizes the player's Memory Quiz bank (missed questions & older stories due for revisit).
+ */
+export function getMemoryBankInsights(
+  progress: PlayerProgress,
+  tierFilter: TierId | "all" = "all",
+  nowMs: number = Date.now()
+): MemoryBankInsights {
+  const stories = progress.savedStories.filter(
+    (s) =>
+      Array.isArray(s.quiz_questions) &&
+      s.quiz_questions.length > 0 &&
+      (tierFilter === "all" || s.tier === tierFilter)
+  );
+
+  let totalQuestions = 0;
+  let pinDropQuestions = 0;
+  let missedQuestionsCount = 0;
+  let revisitDueStoriesCount = 0;
+
+  for (const story of stories) {
+    const storyKey = normalizeKey(story.title);
+    const ageDays = getStoryAgeDays(progress, story.title, nowMs);
+    if (ageDays >= 2) revisitDueStoriesCount += 1;
+
+    for (const q of story.quiz_questions) {
+      totalQuestions += 1;
+      if (q.location_pin?.eligible) pinDropQuestions += 1;
+      const qKey = `${storyKey}::${normalizeKey(q.question)}`;
+      const mem = progress.questionMemory[qKey];
+      if (mem && (mem.lastOutcome === "incorrect" || (mem.wrongCount > 0 && mem.correctCount === 0))) {
+        missedQuestionsCount += 1;
+      }
+    }
+  }
+
+  return {
+    totalPastStories: stories.length,
+    totalQuestions,
+    pinDropQuestions,
+    missedQuestionsCount,
+    revisitDueStoriesCount,
+  };
+}
+
+/**
+ * Selects Memory Quiz questions across past stories, gradually prioritizing:
+ * 1. Questions the player previously answered incorrectly (highest priority)
+ * 2. Stories the player hasn't revisited in some time (especially 2+ and 7+ days old)
+ * 3. Unquizzed past stories before recently mastered ones
+ */
+export function selectPrioritizedMemoryQuizItems(
+  progress: PlayerProgress,
+  options: {
+    tierFilter: TierId | "all";
+    questionCount: number;
+    prioritizePinDrop: boolean;
+    deterministic?: boolean;
+  },
+  nowMs: number = Date.now()
+): QuizItemWithStory[] {
+  const pool = progress.savedStories.filter(
+    (s) =>
+      Array.isArray(s.quiz_questions) &&
+      s.quiz_questions.length > 0 &&
+      (options.tierFilter === "all" || s.tier === options.tierFilter)
+  );
+
+  interface ScoredCandidate {
+    item: QuizItemWithStory;
+    storyKey: string;
+    score: number;
+  }
+
+  const candidates: ScoredCandidate[] = [];
+
+  for (const story of pool) {
+    const storyKey = normalizeKey(story.title);
+    const daysSinceLastSeen = getStoryAgeDays(progress, story.title, nowMs);
+
+    for (const q of story.quiz_questions) {
+      if (options.prioritizePinDrop && !q.location_pin?.eligible) continue;
+
+      const qKey = `${storyKey}::${normalizeKey(q.question)}`;
+      const mem = progress.questionMemory[qKey];
+
+      let score = 0;
+      let memoryReason: "missed_before" | "revisit_due" | "past_story" =
+        "past_story";
+
+      // 1. Strongly prioritize questions previously answered incorrectly
+      if (mem?.lastOutcome === "incorrect") {
+        score += 120 + mem.wrongCount * 25;
+        memoryReason = "missed_before";
+      } else if (mem && mem.wrongCount > 0) {
+        score += 35 + mem.wrongCount * 10;
+        memoryReason = "missed_before";
+      } else if (!mem) {
+        // Past story question not quizzed yet
+        score += 30;
+      }
+
+      // 2. Gradually prioritize stories not revisited recently
+      score += Math.min(70, daysSinceLastSeen * 8);
+      if (daysSinceLastSeen >= 7) {
+        score += 25; // Bonus bump when 7+ day recall XP is eligible
+      }
+      if (memoryReason === "past_story" && daysSinceLastSeen >= 2) {
+        memoryReason = "revisit_due";
+      }
+
+      // 3. Mild tie-breaking jitter so repeated quizzes stay varied
+      if (!options.deterministic) {
+        score += Math.random() * 8;
+      }
+
+      candidates.push({
+        storyKey,
+        score,
+        item: {
+          storyId: story.id,
+          storyTitle: story.title,
+          eraLabel: story.era_label,
+          tier: story.tier,
+          isThrowback: true,
+          memoryReason,
+          daysSinceLastSeen: Math.floor(daysSinceLastSeen),
+          question: q,
+        },
+      });
+    }
+  }
+
+  candidates.sort((a, b) => b.score - a.score);
+
+  // First pass: prefer distinct stories for breadth
+  const selected: QuizItemWithStory[] = [];
+  const usedStories = new Set<string>();
+  const usedQuestions = new Set<string>();
+
+  for (const c of candidates) {
+    if (usedStories.has(c.storyKey)) continue;
+    selected.push(c.item);
+    usedStories.add(c.storyKey);
+    usedQuestions.add(c.item.question.question);
+    if (selected.length >= options.questionCount) return selected;
+  }
+
+  // Second pass: top up with secondary questions if player has fewer stories than questionCount
+  for (const c of candidates) {
+    if (usedQuestions.has(c.item.question.question)) continue;
+    selected.push(c.item);
+    usedQuestions.add(c.item.question.question);
+    if (selected.length >= options.questionCount) break;
+  }
+
+  return selected;
 }

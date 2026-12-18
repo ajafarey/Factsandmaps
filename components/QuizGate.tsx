@@ -48,6 +48,7 @@ interface QuizGateProps {
   }) => number;
   onFinishQuiz: () => void;
   onPlayMemoryQuizAgain?: () => void;
+  onOpenMemoryHub?: () => void;
   onOpenPassport: () => void;
   onAbandonQuiz?: () => void;
 }
@@ -61,6 +62,7 @@ export function QuizGate({
   onQuizRoundCompleted,
   onFinishQuiz,
   onPlayMemoryQuizAgain,
+  onOpenMemoryHub,
   onOpenPassport,
   onAbandonQuiz,
 }: QuizGateProps) {
@@ -171,15 +173,15 @@ export function QuizGate({
           )}
         </div>
         <div className="text-xs font-bold uppercase tracking-widest text-terracotta-600">
-          {mode === "memory" ? "Memory Quiz Complete" : "Quiz Round Complete"}
+          {mode === "memory" ? "Memory Quiz Complete" : "Discovery Quiz Complete"}
         </div>
         <h2 className="mt-1 font-serif text-3xl font-bold text-ink-900">
           {mode === "memory" ? "Sharp Memory, Explorer!" : "Bravo, Time Traveler!"}
         </h2>
         <p className="mx-auto mt-2 max-w-md text-sm text-ink-500">
           {mode === "memory"
-            ? "Testing yourself on past stories locks history into long-term memory."
-            : "Every story you recall and every pin you drop expands your living World Passport."}
+            ? "Memory Quizzes test stories across your full Facts&Maps history—helping facts stick for the long run."
+            : "Discovery Quizzes test the 3 stories you just completed. Want to challenge your recall across older stories too? Try a Memory Quiz anytime!"}
         </p>
 
         <div className="mx-auto mt-6 grid max-w-lg grid-cols-3 gap-3">
@@ -255,6 +257,15 @@ export function QuizGate({
               <RotateCcw className="h-4 w-4" />
               Another Memory Quiz
             </button>
+          ) : mode === "batch" && onOpenMemoryHub ? (
+            <button
+              type="button"
+              onClick={onOpenMemoryHub}
+              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-atlas-600 px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-atlas-800"
+            >
+              <Brain className="h-4 w-4" />
+              Try Memory Quiz (Past Stories)
+            </button>
           ) : null}
 
           <button
@@ -304,11 +315,13 @@ export function QuizGate({
           <div>
             <div className="text-xs font-bold uppercase tracking-wider text-gold-400">
               {mode === "memory"
-                ? "Memory Quiz • Past Stories Recall"
-                : "Quiz Challenge • Stories Hidden"}
+                ? "Memory Quiz • Past Stories Across Your History"
+                : "Discovery Quiz • Your Latest 3 Stories"}
             </div>
             <div className="text-xs text-parchment-200">
-              Answer from memory—no peeking back at the story cards!
+              {mode === "memory"
+                ? "Prioritizing questions you missed before and older stories—no peeking!"
+                : "Testing the 3 stories you just completed—story cards stay hidden while you answer."}
             </div>
           </div>
         </div>
@@ -364,9 +377,20 @@ export function QuizGate({
               {currentItem.eraLabel}
             </span>
             {isThrowbackQuestion && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-900">
+              <span
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${
+                  currentItem.memoryReason === "missed_before"
+                    ? "bg-orange-100 text-terracotta-600"
+                    : "bg-amber-100 text-amber-900"
+                }`}
+              >
                 <History className="h-3 w-3" />
-                Past Story Memory
+                {currentItem.memoryReason === "missed_before"
+                  ? "Missed Before — Retry!"
+                  : currentItem.memoryReason === "revisit_due" &&
+                      currentItem.daysSinceLastSeen
+                    ? `Revisit • ${currentItem.daysSinceLastSeen}d ago`
+                    : "Past Story Memory"}
               </span>
             )}
           </div>

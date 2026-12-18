@@ -69,8 +69,6 @@ export async function POST(request: NextRequest) {
           headers: {
             ...CORS_HEADERS,
             "X-FactsMaps-Mode": "curated",
-            "X-FactsMaps-Notice":
-              "Gemini request failed; served a curated story instead.",
           },
         });
       }
@@ -84,8 +82,6 @@ export async function POST(request: NextRequest) {
       headers: {
         ...CORS_HEADERS,
         "X-FactsMaps-Mode": "curated",
-        "X-FactsMaps-Notice":
-          "Curated Atlas active. Add GEMINI_API_KEY in .env.local for infinite Gemini 3.8 Flash stories.",
       },
     });
   } catch (error) {
