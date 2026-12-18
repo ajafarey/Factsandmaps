@@ -3,7 +3,9 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  ArrowLeft,
   Brain,
+  Clock,
   Compass,
   Flame,
   Globe2,
@@ -12,6 +14,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { AnimatedCounter } from "@/components/AnimatedCounter";
+import { MeanwhileDrawer } from "@/components/MeanwhileDrawer";
 import {
   MemoryQuizHub,
   type MemoryQuizLaunchOptions,
@@ -20,22 +23,27 @@ import { PassportView } from "@/components/PassportView";
 import { QuizGate, type QuizSessionMode } from "@/components/QuizGate";
 import { StoryDeckCard } from "@/components/StoryDeckCard";
 import { TierSelector } from "@/components/TierSelector";
+import { TimelineExplorer } from "@/components/TimelineExplorer";
 import { fetchNewStory } from "@/lib/api";
-import type { PinDropResult } from "@/lib/geo";
+import { getStoryLocation, type PinDropResult } from "@/lib/geo";
+import { chooseRecommendationDirective } from "@/lib/interests";
 import {
   createInitialProgress,
   normalizeKey,
   recordFollowUpAsked,
+  recordInterestSignal,
   recordPinDropStamp,
   recordQuizAnswer,
   recordQuizCompleted,
   recordStoryCompleted,
   recordStoryOpened,
+  resetInterestPreferences,
   selectPrioritizedMemoryQuizItems,
   storageAdapter,
 } from "@/lib/storage";
 import { TIERS, getExplorerLevel } from "@/lib/tiers";
 import type {
+  MeanwhileEvent,
   PlayerProgress,
   QuizItemWithStory,
   StoryCard,
@@ -44,7 +52,14 @@ import type {
 
 const QUIZ_GATE_TARGET = 3;
 
-type ActiveScreen = "discover" | "quiz" | "memory" | "passport";
+type ActiveScreen = "discover" | "timeline" | "quiz" | "memory" | "passport";
+
+interface ReturnAnchor {
+  label: string;
+  targetScreen: ActiveScreen;
+  story?: StoryCard;
+  batch?: StoryCard[];
+}
 
 function shuffleArray<T>(list: T[]): T[] {
   const arr = [...list];
@@ -103,6 +118,8 @@ export function FactsMapsApp() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [topicInput, setTopicInput] = useState("");
   const [showTopicBar, setShowTopicBar] = useState(false);
+  const [meanwhileStory, setMeanwhileStory] = useState<StoryCard | null>(null);
+  const [returnAnchor, setReturnAnchor] = useState<ReturnAnchor | null>(null);
   const [xpToast, setXpToast] = useState<{
     id: number;
     amount: number;
@@ -157,10 +174,15 @@ export function FactsMapsApp() {
       const seen = extraExcludedTitle
         ? [...progressRef.current.seenTitles, extraExcludedTitle]
         : progressRef.current.seenTitles;
+      const directive = chooseRecommendationDirective(
+        progressRef.current.interestProfile
+      );
 
       void fetchNewStory({
         tier,
         excludeTitles: seen,
+        recommendationHint: directive?.hint,
+        preferredSubject: directive?.targetSubject,
         signal: controller.signal,
       })
         .then((res) => {
@@ -213,10 +235,15 @@ export function FactsMapsApp() {
       setErrorMessage(null);
       try {
         const seen = progressRef.current.seenTitles;
+        const directive = !hasTopic
+          ? chooseRecommendationDirective(progressRef.current.interestProfile)
+          : null;
         const { story } = await fetchNewStory({
           tier,
           excludeTitles: seen,
           topic: options?.topic,
+          recommendationHint: directive?.hint,
+          preferredSubject: directive?.targetSubject,
           signal: controller.signal,
         });
 
@@ -287,31 +314,146 @@ export function FactsMapsApp() {
   const markStoryFinished = useCallback(
     (story: StoryCard | null) => {
       if (!story) return;
-      const { progress: next, xpAwarded } = recordStoryCompleted(
+      const { progress: afterXp, xpAwarded } = recordStoryCompleted(
         progressRef.current,
         story
       );
+      const loc = getStoryLocation(story);
+      const next = recordInterestSignal(afterXp, {
+        type: "story_completed",
+        story,
+        region: loc?.region,
+      });
+      progressRef.current = next;
+      setProgress(next);
+      void storageAdapter.saveProgress(next);
       if (xpAwarded > 0) {
-        progressRef.current = next;
-        setProgress(next);
-        void storageAdapter.saveProgress(next);
         showXpNotification(xpAwarded, "Discovery XP", "Story completed");
       }
     },
     [showXpNotification]
   );
 
+  const handleSkipStory = useCallback(
+    (story: StoryCard) => {
+      const loc = getStoryLocation(story);
+      updateProgress((prev) =>
+        recordInterestSignal(prev, {
+          type: "story_skipped",
+          story,
+          region: loc?.region,
+        })
+      );
+      // Replace current card without counting it toward completion XP
+      setStoryBatch((prev) => prev.filter((s) => s.id !== story.id));
+      void loadStory(progressRef.current.activeTier, {
+        topic: topicInput.trim() || undefined,
+      });
+    },
+    [loadStory, topicInput, updateProgress]
+  );
+
+  const handleExploreCountry = useCallback(
+    (countryName: string) => {
+      updateProgress((prev) =>
+        recordInterestSignal(prev, {
+          type: "country_explored",
+          country: countryName,
+        })
+      );
+    },
+    [updateProgress]
+  );
+
+  const handleOpenMeanwhileEvent = useCallback(
+    (event: MeanwhileEvent) => {
+      if (currentStory) {
+        setReturnAnchor({
+          label: `Return to Starting Story: ${currentStory.title}`,
+          targetScreen: "discover",
+          story: currentStory,
+          batch: storyBatch,
+        });
+      }
+      setMeanwhileStory(null);
+      setActiveScreen("discover");
+      updateProgress((prev) =>
+        recordInterestSignal(prev, {
+          type: "topic_selected",
+          topic: event.topic_query,
+        })
+      );
+      void loadStory(progressRef.current.activeTier, {
+        topic: `${event.title} (${event.year_label}, ${event.location_name})`,
+        resetBatch: false,
+      });
+    },
+    [currentStory, storyBatch, loadStory, updateProgress]
+  );
+
+  const handleOpenTimelineStory = useCallback(
+    (payload: { topic: string; savedStory?: StoryCard }) => {
+      setReturnAnchor({
+        label: "Return to History Timeline",
+        targetScreen: "timeline",
+      });
+      setActiveScreen("discover");
+      if (payload.savedStory) {
+        setCurrentStory(payload.savedStory);
+        setStoryBatch([payload.savedStory]);
+        setLoadingStory(false);
+        return;
+      }
+      updateProgress((prev) =>
+        recordInterestSignal(prev, {
+          type: "topic_selected",
+          topic: payload.topic,
+        })
+      );
+      void loadStory(progressRef.current.activeTier, {
+        topic: payload.topic,
+        resetBatch: true,
+      });
+    },
+    [loadStory, updateProgress]
+  );
+
+  const handleReturnToAnchor = () => {
+    if (!returnAnchor) return;
+    if (returnAnchor.targetScreen === "timeline") {
+      setReturnAnchor(null);
+      setActiveScreen("timeline");
+      return;
+    }
+    if (returnAnchor.story) {
+      setCurrentStory(returnAnchor.story);
+      if (returnAnchor.batch) setStoryBatch(returnAnchor.batch);
+    }
+    setReturnAnchor(null);
+    setActiveScreen("discover");
+  };
+
+  const handleResetInterests = () => {
+    updateProgress((prev) => resetInterestPreferences(prev));
+  };
+
   const handleFollowUpAsked = useCallback(
     (story: StoryCard, question: string): number => {
-      const { progress: next, xpAwarded } = recordFollowUpAsked(
+      const { progress: afterXp, xpAwarded } = recordFollowUpAsked(
         progressRef.current,
         story.title,
         question
       );
+      const loc = getStoryLocation(story);
+      const next = recordInterestSignal(afterXp, {
+        type: "follow_up_asked",
+        story,
+        region: loc?.region,
+      });
+      progressRef.current = next;
+      setProgress(next);
+      void storageAdapter.saveProgress(next);
       if (xpAwarded > 0) {
-        progressRef.current = next;
-        setProgress(next);
-        void storageAdapter.saveProgress(next);
         showXpNotification(xpAwarded, "Discovery XP", "Follow-up curiosity");
       }
       return xpAwarded;
@@ -372,9 +514,19 @@ export function FactsMapsApp() {
       questionText: item.question.question,
       isCorrect,
     });
-    progressRef.current = result.progress;
-    setProgress(result.progress);
-    void storageAdapter.saveProgress(result.progress);
+    const matchedStory = progressRef.current.savedStories.find(
+      (s) => normalizeKey(s.title) === normalizeKey(item.storyTitle)
+    );
+    const withSignal = matchedStory
+      ? recordInterestSignal(result.progress, {
+          type: "quiz_participated",
+          story: matchedStory,
+          region: getStoryLocation(matchedStory)?.region,
+        })
+      : result.progress;
+    progressRef.current = withSignal;
+    setProgress(withSignal);
+    void storageAdapter.saveProgress(withSignal);
     if (result.totalXpAwarded > 0) {
       showXpNotification(
         result.totalXpAwarded,
@@ -515,7 +667,7 @@ export function FactsMapsApp() {
               <button
                 type="button"
                 onClick={() => setActiveScreen("discover")}
-                className={`rounded-full px-3 py-1 text-xs font-bold transition ${
+                className={`rounded-full px-2.5 py-1 text-xs font-bold transition sm:px-3 ${
                   activeScreen === "discover"
                     ? "bg-ink-900 text-parchment-50 shadow-sm"
                     : "text-ink-700 hover:text-ink-900"
@@ -525,8 +677,20 @@ export function FactsMapsApp() {
               </button>
               <button
                 type="button"
+                onClick={() => setActiveScreen("timeline")}
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold transition sm:px-3 ${
+                  activeScreen === "timeline"
+                    ? "bg-ink-900 text-parchment-50 shadow-sm"
+                    : "text-ink-700 hover:text-ink-900"
+                }`}
+              >
+                <Clock className="h-3.5 w-3.5" />
+                <span className="hidden xs:inline sm:inline">Timeline</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => setActiveScreen("memory")}
-                className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold transition ${
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold transition sm:px-3 ${
                   activeScreen === "memory" ||
                   (activeScreen === "quiz" && activeQuizMode === "memory")
                     ? "bg-ink-900 text-parchment-50 shadow-sm"
@@ -534,19 +698,20 @@ export function FactsMapsApp() {
                 }`}
               >
                 <Brain className="h-3.5 w-3.5" />
-                Memory Quiz
+                <span className="hidden sm:inline">Memory Quiz</span>
+                <span className="sm:hidden">Quiz</span>
               </button>
               <button
                 type="button"
                 onClick={() => setActiveScreen("passport")}
-                className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold transition ${
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold transition sm:px-3 ${
                   activeScreen === "passport"
                     ? "bg-ink-900 text-parchment-50 shadow-sm"
                     : "text-ink-700 hover:text-ink-900"
                 }`}
               >
                 <Globe2 className="h-3.5 w-3.5" />
-                Passport
+                <span className="hidden sm:inline">Passport</span>
                 {progress.passportStamps.length > 0 && (
                   <span
                     className={`ml-0.5 rounded-full px-1.5 text-[10px] ${
@@ -615,6 +780,13 @@ export function FactsMapsApp() {
               )
             }
           />
+        ) : activeScreen === "timeline" ? (
+          /* DEDICATED INTERACTIVE HISTORY TIMELINE SCREEN */
+          <TimelineExplorer
+            progress={progress}
+            onOpenTimelineStory={handleOpenTimelineStory}
+            onCountryExplored={handleExploreCountry}
+          />
         ) : activeScreen === "memory" ? (
           /* DEDICATED MEMORY QUIZ HUB — Quiz across past stories */
           <MemoryQuizHub
@@ -628,11 +800,31 @@ export function FactsMapsApp() {
             progress={progress}
             onSelectSavedStory={handleReopenSavedStory}
             onOpenMemoryQuiz={() => setActiveScreen("memory")}
+            onResetInterests={handleResetInterests}
             onResetProgress={handleResetProgress}
           />
         ) : (
-          /* DISCOVER SCREEN — Read/Listen to 3 stories before entering Quiz Screen */
+          /* DISCOVER SCREEN — Read/Listen to 3 stories before entering Discovery Quiz */
           <div className="space-y-5">
+            {returnAnchor && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-atlas-500/35 bg-atlas-50 px-4 py-2.5 text-xs">
+                <button
+                  type="button"
+                  onClick={handleReturnToAnchor}
+                  className="inline-flex items-center gap-1.5 font-bold text-atlas-800 hover:underline"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                  {returnAnchor.label}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReturnAnchor(null)}
+                  className="text-ink-500 hover:text-ink-900"
+                >
+                  Dismiss
+                </button>
+              </div>
+            )}
             <section
               aria-label="Difficulty tier selection"
               className="space-y-2.5"
@@ -672,6 +864,14 @@ export function FactsMapsApp() {
                     exit={{ opacity: 0, height: 0 }}
                     onSubmit={(e) => {
                       e.preventDefault();
+                      if (topicInput.trim()) {
+                        updateProgress((prev) =>
+                          recordInterestSignal(prev, {
+                            type: "topic_selected",
+                            topic: topicInput.trim(),
+                          })
+                        );
+                      }
                       void loadStory(progress.activeTier, {
                         topic: topicInput,
                       });
@@ -739,6 +939,12 @@ export function FactsMapsApp() {
                   )}
                   onFollowUpAsked={handleFollowUpAsked}
                   onStoryAudioFinished={markStoryFinished}
+                  onExploreCountry={handleExploreCountry}
+                  onOpenMeanwhile={(s) => {
+                    markStoryFinished(s);
+                    setMeanwhileStory(s);
+                  }}
+                  onSkipStory={handleSkipStory}
                   onNextStory={() => {
                     markStoryFinished(currentStory);
                     void loadStory(progress.activeTier, {
@@ -752,6 +958,17 @@ export function FactsMapsApp() {
           </div>
         )}
       </main>
+
+      {/* Request 9: Meanwhile, Around the World Slide-Up Drawer */}
+      <AnimatePresence>
+        {meanwhileStory && (
+          <MeanwhileDrawer
+            story={meanwhileStory}
+            onOpenEventStory={handleOpenMeanwhileEvent}
+            onClose={() => setMeanwhileStory(null)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }

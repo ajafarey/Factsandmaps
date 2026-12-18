@@ -43,13 +43,52 @@ export interface DeepDiveContext {
   further_references: string[];
 }
 
+export type SubjectTag =
+  | "Inventions & Engineering"
+  | "Science & Medicine"
+  | "Exploration & Voyages"
+  | "Empires & Politics"
+  | "Art & Architecture"
+  | "Daily Life & Culture"
+  | "Nature & Animals"
+  | "Trade & Commerce"
+  | "Conflict & Strategy"
+  | "Turning Points & Mysteries";
+
+export interface MeanwhileEvent {
+  id: string;
+  title: string;
+  year_label: string;
+  location_name: string;
+  region: string;
+  latitude: number;
+  longitude: number;
+  summary: string;
+  relationship_type: "connected" | "coincidental";
+  relationship_note: string;
+  topic_query: string;
+}
+
+export interface InterestProfile {
+  subjects: Record<string, number>;
+  regions: Record<string, number>;
+  eras: Record<string, number>;
+  topics: Record<string, number>;
+  countries: Record<string, number>;
+  totalSignals: number;
+  lastUpdatedAt: string | null;
+}
+
 export interface StoryCard {
   id: string;
   tier: TierId;
   title: string;
   era_label: string;
+  year?: number;
+  subject_tags?: string[];
   hook: string;
   story_bullets: string[];
+  why_it_matters_today?: string;
   source_credit: string;
   follow_up_prompts: string[];
   quiz_questions: QuizQuestion[];
@@ -118,6 +157,7 @@ export interface PlayerProgress {
   storyDiscoveredAt: Record<string, string>;
   storyLastReviewedAt: Record<string, string>;
   questionMemory: Record<string, QuestionMemoryRecord>;
+  interestProfile: InterestProfile;
   xpLedger: XpLedger;
   passportStamps: PassportStamp[];
   savedStories: StoryCard[];

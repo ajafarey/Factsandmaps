@@ -10,6 +10,10 @@ export const CURATED_STORIES: StoryCard[] = [
     title: "The Giant Pyramid Taller Than 25 Giraffes!",
     image_search_query: "Great Pyramid of Giza",
     era_label: "2560 BCE • Ancient Egypt",
+    year: -2560,
+    subject_tags: ["Art & Architecture", "Inventions & Engineering"],
+    why_it_matters_today:
+      "Engineers today still study how the Great Pyramid stayed standing for over 4,500 years—and wet-sand friction tricks even help modern scientists understand how heavy materials slide!",
     hook: "Long ago, builders stacked over two million giant stone blocks without a single crane or truck!",
     story_bullets: [
       "The Great Pyramid of Giza is as tall as about 25 giraffes standing on each other's heads.",
@@ -67,6 +71,10 @@ export const CURATED_STORIES: StoryCard[] = [
     title: "The Curious Dog Who Found Ice Age Paintings",
     image_search_query: "Lascaux cave paintings",
     era_label: "1940 • Ice Age Art",
+    year: 1940,
+    subject_tags: ["Art & Architecture", "Nature & Animals"],
+    why_it_matters_today:
+      "Lascaux showed the world that storytelling with pictures is one of the oldest human habits—just like drawing in a sketchbook or making movies today!",
     hook: "A playful little dog named Robot chased a rabbit into a hole and uncovered a 17,000-year-old art museum!",
     story_bullets: [
       "Four kids went exploring in the woods of France when their dog sniffed out a tiny tunnel under a fallen tree.",
@@ -106,6 +114,10 @@ export const CURATED_STORIES: StoryCard[] = [
     title: "Meet Sue: The School-Bus-Sized T. Rex!",
     image_search_query: "Sue dinosaur Field Museum",
     era_label: "1990 • Dinosaur Discovery",
+    year: 1990,
+    subject_tags: ["Science & Medicine", "Nature & Animals"],
+    why_it_matters_today:
+      "Because Sue's skeleton is so complete, scientists still scan its bones with hospital CT machines to learn how ancient animals grew, healed, and moved.",
     hook: "One foggy morning, a fossil hunter spotted three giant bones poking out of a cliff—and found the biggest T. rex ever!",
     story_bullets: [
       "The T. rex skeleton was named 'Sue' after Sue Hendrickson, the explorer who spotted it while waiting for a flat tire to be fixed.",
@@ -145,6 +157,10 @@ export const CURATED_STORIES: StoryCard[] = [
     title: "4,500-Year-Old Clay Carts & Toy Monkeys",
     image_search_query: "Mohenjo-daro",
     era_label: "2500 BCE • Indus Valley",
+    year: -2500,
+    subject_tags: ["Daily Life & Culture", "Inventions & Engineering"],
+    why_it_matters_today:
+      "Rolling wheels, whistles, and string toys are still in toy boxes today—and Mohenjo-daro's covered street drains inspired the idea of clean city plumbing!",
     hook: "Kids living 4,500 years ago played with miniature wheeled toy carts and climbing clay monkeys!",
     story_bullets: [
       "In the ancient city of Mohenjo-daro, archaeologists dug up tiny baked-clay ox carts with spinning wheels.",
@@ -188,6 +204,10 @@ export const CURATED_STORIES: StoryCard[] = [
     title: "The Ancient Roman Concrete That Heals Itself",
     image_search_query: "Pantheon Rome dome",
     era_label: "1st Century CE • Roman Empire",
+    year: 80,
+    subject_tags: ["Inventions & Engineering", "Art & Architecture"],
+    why_it_matters_today:
+      "Modern cement production creates around 8% of global CO₂ emissions, so engineers are adapting Rome's self-healing quicklime recipe to build greener bridges and seawalls that last centuries.",
     hook: "Modern concrete crumbles in seawater after a few decades, yet Roman harbors are still standing after 2,000 years!",
     story_bullets: [
       "Roman engineers mixed volcanic ash from near Mount Vesuvius with quicklime and seawater to build massive harbors and the Pantheon dome.",
@@ -227,6 +247,10 @@ export const CURATED_STORIES: StoryCard[] = [
     title: "Polynesian Wayfinders: Crossing an Ocean Without a Compass",
     image_search_query: "Hokulea voyaging canoe",
     era_label: "1000 CE • Pacific Voyaging",
+    year: 1000,
+    subject_tags: ["Exploration & Voyages", "Science & Medicine"],
+    why_it_matters_today:
+      "Traditional wayfinding is actively taught across Hawaii and Polynesia today, inspiring modern ocean conservation voyages and celestial navigation schools.",
     hook: "Centuries before GPS, Polynesian navigators sailed thousands of miles across the open Pacific using stars, ocean swells, and seabirds.",
     story_bullets: [
       "Aboard sleek double-hulled voyaging canoes, master navigators memorized 'star compasses' tracking where over 150 stars rose and set.",
@@ -266,6 +290,10 @@ export const CURATED_STORIES: StoryCard[] = [
     title: "Machu Picchu's Earthquake-Proof Puzzle Stones",
     image_search_query: "Machu Picchu",
     era_label: "1450 CE • Inca Empire",
+    year: 1450,
+    subject_tags: ["Inventions & Engineering", "Art & Architecture"],
+    why_it_matters_today:
+      "Modern seismic engineers study mortar-free flexible joints just like Inca walls when designing earthquake-resilient buildings in fault-zone cities.",
     hook: "Inca masons carved giant granite boulders so tightly together that you can't slip a credit card between them—with zero mortar!",
     story_bullets: [
       "Built high on an Andes mountain ridge, Machu Picchu sits directly on top of two active geological fault lines.",
@@ -305,6 +333,10 @@ export const CURATED_STORIES: StoryCard[] = [
     title: "Zheng He's Giant Treasure Fleet & the Royal Giraffe",
     image_search_query: "Zheng He treasure ship",
     era_label: "1414 CE • Ming Dynasty",
+    year: 1414,
+    subject_tags: ["Exploration & Voyages", "Trade & Commerce"],
+    why_it_matters_today:
+      "Watertight hull bulkheads—pioneered in Chinese shipbuilding centuries before Europe adopted them—became a standard safety design on nearly every modern ocean ship.",
     hook: "Decades before Columbus crossed the Atlantic, Admiral Zheng He sailed a wooden mega-fleet across the Indian Ocean—and brought back a giraffe!",
     story_bullets: [
       "Launched from Nanjing, Zheng He's expeditions included hundreds of ships and nearly 28,000 sailors, mapmakers, doctors, and translators.",
@@ -348,6 +380,10 @@ export const CURATED_STORIES: StoryCard[] = [
     title: "The Chaotic 1904 Olympic Marathon",
     image_search_query: "1904 Summer Olympics marathon",
     era_label: "1904 • St. Louis Olympics",
+    year: 1904,
+    subject_tags: ["Daily Life & Culture", "Science & Medicine"],
+    why_it_matters_today:
+      "The 1904 debacle helped dismantle dangerous myths about 'purposeful dehydration' and pushed modern sports medicine toward structured aid stations, hydration science, and fair course officiating.",
     hook: "With only one water stop, dusty roads, wild dogs, and a runner hitching a car ride, the 1904 Olympic marathon was pure slapstick chaos.",
     story_bullets: [
       "Organizers scheduled the 24.85-mile race in 90°F heat on unpaved roads—and intentionally provided just ONE water well at mile 11 to 'study dehydration.'",
@@ -387,6 +423,10 @@ export const CURATED_STORIES: StoryCard[] = [
     title: "The Great Emu War of 1932",
     image_search_query: "Emu War Australia",
     era_label: "1932 • Interwar Australia",
+    year: 1932,
+    subject_tags: ["Nature & Animals", "Turning Points & Mysteries"],
+    why_it_matters_today:
+      "Western Australia's 1,100-kilometer State Barrier Fence—expanded after the Emu War failed—still shapes wildlife conservation and agricultural land-use policy across the Outback today.",
     hook: "When 20,000 hungry emus marched onto wheat farms, the Australian military deployed machine guns—and the flightless birds still won.",
     story_bullets: [
       "After WWI, thousands of demobilized soldiers farmed wheat in Western Australia—right along the annual migration route of giant, 6-foot-tall emus.",
@@ -426,6 +466,10 @@ export const CURATED_STORIES: StoryCard[] = [
     title: "Frederick the Great's Reverse-Psychology Potato Trick",
     image_search_query: "Frederick the Great potato",
     era_label: "1756 • Kingdom of Prussia",
+    year: 1756,
+    subject_tags: ["Daily Life & Culture", "Empires & Politics"],
+    why_it_matters_today:
+      "Once Europeans embraced the calorie-dense potato, recurring grain famines plunged—helping fuel modern European population growth and turning potatoes into a staple in kitchens worldwide.",
     hook: "When starving peasants refused to eat 'ugly' potatoes, King Frederick planted a royal potato patch—and ordered guards to pretend to fall asleep.",
     story_bullets: [
       "In 18th-century Prussia, grain famines were deadly, but locals distrusted New World potatoes because they grew underground and weren't mentioned in the Bible.",
@@ -465,6 +509,10 @@ export const CURATED_STORIES: StoryCard[] = [
     title: "The Unstoppable Dancing Plague of 1518",
     image_search_query: "Dancing plague of 1518",
     era_label: "1518 • Holy Roman Empire",
+    year: 1518,
+    subject_tags: ["Science & Medicine", "Turning Points & Mysteries"],
+    why_it_matters_today:
+      "Medical historians and psychologists still cite Strasbourg's 1518 outbreak as a landmark case study in how extreme social stress and shared cultural beliefs can trigger real physical symptoms.",
     hook: "One summer afternoon, a woman stepped into a cobblestone street and started dancing—and within a month, hundreds couldn't stop.",
     story_bullets: [
       "In July 1518, Frau Troffea began dancing silently in a narrow street of Strasbourg and kept going for days until she collapsed from exhaustion.",
@@ -508,6 +556,10 @@ export const CURATED_STORIES: StoryCard[] = [
     title: "The Antikythera Mechanism: A 2,100-Year-Old Analog Computer",
     image_search_query: "Antikythera mechanism",
     era_label: "c. 100 BCE • Hellenistic Greece",
+    year: -100,
+    subject_tags: ["Inventions & Engineering", "Science & Medicine"],
+    why_it_matters_today:
+      "The Antikythera Mechanism shattered linear assumptions about technological progress and pushed museum conservation to pioneer non-destructive 3D X-ray tomography now used across archaeology.",
     hook: "Sponge divers salvaging a Roman shipwreck hauled up a corroded green lump of bronze that turned out to contain differential-level astronomical gearing.",
     story_bullets: [
       "Recovered in 1901 from a sunken cargo ship off a tiny Aegean island, the shoebox-sized device housed at least 30 precision-cut interlocking bronze gears.",
@@ -573,6 +625,10 @@ export const CURATED_STORIES: StoryCard[] = [
     title: "The Late Bronze Age Systems Collapse",
     image_search_query: "Ugarit cuneiform tablet",
     era_label: "c. 1185 BCE • Eastern Mediterranean",
+    year: -1185,
+    subject_tags: ["Empires & Politics", "Trade & Commerce"],
+    why_it_matters_today:
+      "Economists and climate researchers still analyze the Late Bronze Age collapse as history's earliest warning about fragile global supply chains colliding with multi-year climate shocks—and its aftermath ushered in widespread ironworking.",
     hook: "Within a single lifetime, the hyper-connected empires of the Bronze Age—Mycenae, Hattusa, and Ugarit—unraveled like dominoes.",
     story_bullets: [
       "Around 1200 BCE, Mediterranean kingdoms depended on a fragile long-distance supply chain: bronze required copper from Cyprus and tin shipped all the way from Afghanistan.",
@@ -638,6 +694,10 @@ export const CURATED_STORIES: StoryCard[] = [
     title: "WWII's Ghost Army: Inflatable Tanks & Sonic Deception",
     image_search_query: "Ghost Army inflatable tank",
     era_label: "1944 • European Theater",
+    year: 1944,
+    subject_tags: ["Conflict & Strategy", "Art & Architecture"],
+    why_it_matters_today:
+      "Modern military doctrine still studies the Ghost Army's fusion of visual, acoustic, and electronic deception—and several alumni went on to shape postwar American fashion, painting, and graphic design.",
     hook: "A top-secret unit of 1,100 artists, sound engineers, and fashion designers impersonated a 30,000-troop army right under enemy noses.",
     story_bullets: [
       "Officially the 23rd Headquarters Special Troops, the unit recruited painters, set designers (including future fashion icon Bill Blass), and radio actors.",
@@ -703,6 +763,10 @@ export const CURATED_STORIES: StoryCard[] = [
     title: "The Great Stink of 1858 & London's Underground Revolution",
     image_search_query: "Great Stink 1858 London",
     era_label: "1858 • Victorian Era",
+    year: 1858,
+    subject_tags: ["Inventions & Engineering", "Science & Medicine"],
+    why_it_matters_today:
+      "Bazalgette's over-engineered brick sewers not only ended London cholera outbreaks—they still carry wastewater beneath central London today and inspired modern municipal sanitation codes worldwide.",
     hook: "A scorching summer turned the River Thames into an open sewer so foul that Parliament soaked its curtains in lime chloride—and finally funded modern sanitation.",
     story_bullets: [
       "Flush toilets had exploded in popularity across Victorian London, ironically routing waste straight from cesspools into the Thames—the city's own drinking-water source.",
@@ -865,13 +929,26 @@ const CURATED_FOLLOW_UP_ANSWERS: Record<string, Record<string, string>> = {
 
 export function pickCuratedStory(
   tier: TierId,
-  excludeTitles: string[] = []
+  excludeTitles: string[] = [],
+  preferredSubject?: string
 ): StoryCard {
   const pool = CURATED_STORIES.filter((s) => s.tier === tier);
   const normalizedExclude = new Set(excludeTitles.map((t) => t.toLowerCase()));
   const unseen = pool.filter((s) => !normalizedExclude.has(s.title.toLowerCase()));
   const candidates = unseen.length > 0 ? unseen : pool;
-  const chosen = candidates[Math.floor(Math.random() * candidates.length)] ?? CURATED_STORIES[0];
+
+  const subjectMatches = preferredSubject
+    ? candidates.filter((s) =>
+        (s.subject_tags ?? []).some(
+          (tag) => tag.toLowerCase() === preferredSubject.toLowerCase()
+        )
+      )
+    : [];
+
+  const finalPool = subjectMatches.length > 0 ? subjectMatches : candidates;
+  const chosen =
+    finalPool[Math.floor(Math.random() * finalPool.length)] ??
+    CURATED_STORIES[0];
 
   // Return a clone with a fresh instance ID if replayed so React keys stay clean
   return {

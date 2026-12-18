@@ -11,6 +11,8 @@ import {
   Compass,
   ExternalLink,
   Flag,
+  Globe2,
+  Lightbulb,
   Loader2,
   Lock,
   MapPin,
@@ -18,6 +20,7 @@ import {
   MessageCircleQuestion,
   Scale,
   Send,
+  SkipForward,
   Sparkles,
   Star,
   Volume2,
@@ -40,6 +43,9 @@ interface StoryDeckCardProps {
   isStoryCompleted?: boolean;
   onFollowUpAsked?: (story: StoryCard, question: string) => number;
   onStoryAudioFinished?: (story: StoryCard) => void;
+  onExploreCountry?: (countryName: string) => void;
+  onOpenMeanwhile?: (story: StoryCard) => void;
+  onSkipStory?: (story: StoryCard) => void;
   onNextStory: () => void;
   onLaunchQuiz: () => void;
 }
@@ -53,6 +59,9 @@ export function StoryDeckCard({
   isStoryCompleted = false,
   onFollowUpAsked,
   onStoryAudioFinished,
+  onExploreCountry,
+  onOpenMeanwhile,
+  onSkipStory,
   onNextStory,
   onLaunchQuiz,
 }: StoryDeckCardProps) {
@@ -726,6 +735,34 @@ export function StoryDeckCard({
         ))}
       </ul>
 
+      {/* Request 8: Why This Matters Today (adapted to tier, gracefully omitted on older saved stories) */}
+      {story.why_it_matters_today && (
+        <section
+          aria-label="Why This Matters Today"
+          className={`mt-5 rounded-2xl border p-4 ${
+            isLittleExplorer
+              ? "border-amber-300/80 bg-amber-50/70"
+              : isAdventurer
+                ? "border-emerald-300/70 bg-emerald-50/50"
+                : isDeepDiver
+                  ? "border-atlas-600/30 bg-atlas-50/50"
+                  : "border-gold-400/40 bg-parchment-100/80"
+          }`}
+        >
+          <div className="mb-1 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-atlas-800">
+            <Lightbulb className="h-4 w-4 text-gold-600" />
+            Why This Matters Today
+          </div>
+          <p
+            className={`leading-relaxed text-ink-700 ${
+              isLittleExplorer ? "text-base font-medium text-ink-900" : "text-sm sm:text-[15px]"
+            }`}
+          >
+            {story.why_it_matters_today}
+          </p>
+        </section>
+      )}
+
       {/* DEEP DIVER EXCLUSIVE — Chronological Timeline, Historical Context, & Competing Interpretations */}
       {isDeepDiver && story.deep_dive && (
         <div className="mt-6 space-y-4">
@@ -855,6 +892,7 @@ export function StoryDeckCard({
           <WorldMapCanvas
             mode="story"
             showContinentLabels={tierCfg.showContinentLabels}
+            onExploreCountry={onExploreCountry}
             storyFocus={{
               latitude: storyLocation.latitude,
               longitude: storyLocation.longitude,
@@ -864,6 +902,36 @@ export function StoryDeckCard({
             }}
           />
         </section>
+      )}
+
+      {/* Request 9: Meanwhile, Around the World — Explore contemporaneous global events */}
+      {onOpenMeanwhile && (
+        <div className="mt-5 flex flex-col items-start justify-between gap-3 rounded-2xl border border-atlas-500/30 bg-atlas-50/75 p-4 sm:flex-row sm:items-center">
+          <div>
+            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-atlas-800">
+              <Globe2 className="h-4 w-4 text-atlas-600" />
+              Meanwhile, Around the World
+            </div>
+            <p className="mt-0.5 text-xs text-ink-700 sm:text-sm">
+              {isLittleExplorer
+                ? "Want to peek at what else was happening on Earth at the very same time?"
+                : "See what else was unfolding across other continents during this exact period—and whether the events influenced one another."}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              void triggerHaptic("light");
+              onOpenMeanwhile(story);
+            }}
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-2xl bg-atlas-600 font-bold text-white shadow-sm transition hover:bg-atlas-800 active:scale-[0.98] ${
+              isLittleExplorer ? "px-5 py-3 text-sm" : "px-4 py-2.5 text-xs sm:text-sm"
+            }`}
+          >
+            <Globe2 className="h-4 w-4" />
+            Explore Same Era
+          </button>
+        </div>
       )}
 
       {/* Credible Source Credit & Deep Diver References */}
@@ -1056,6 +1124,22 @@ export function StoryDeckCard({
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-2">
+          {!quizReady && onSkipStory && !isLittleExplorer && (
+            <button
+              type="button"
+              disabled={loadingNext}
+              onClick={() => {
+                void triggerHaptic("light");
+                onSkipStory(story);
+              }}
+              title="Skip this story (helps Facts&Maps learn what topics you prefer)"
+              className="inline-flex items-center gap-1 rounded-2xl border border-parchment-300 bg-parchment-100 px-3.5 py-3 text-xs font-bold text-ink-500 transition hover:bg-parchment-200 hover:text-ink-900 disabled:opacity-50"
+            >
+              <SkipForward className="h-3.5 w-3.5" />
+              Skip
+            </button>
+          )}
+
           {quizReady ? (
             <button
               type="button"

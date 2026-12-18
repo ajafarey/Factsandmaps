@@ -31,6 +31,8 @@ export async function POST(request: NextRequest) {
       tier?: string;
       excludeTitles?: string[];
       topic?: string;
+      recommendationHint?: string;
+      preferredSubject?: string;
     };
 
     const tier: TierId = TIER_ORDER.includes(body.tier as TierId)
@@ -42,10 +44,23 @@ export async function POST(request: NextRequest) {
       : [];
 
     const topic = typeof body.topic === "string" ? body.topic : undefined;
+    const recommendationHint =
+      typeof body.recommendationHint === "string"
+        ? body.recommendationHint
+        : undefined;
+    const preferredSubject =
+      typeof body.preferredSubject === "string"
+        ? body.preferredSubject
+        : undefined;
 
     if (isGeminiConfigured()) {
       try {
-        const story = await generateStoryWithGemini(tier, excludeTitles, topic);
+        const story = await generateStoryWithGemini(
+          tier,
+          excludeTitles,
+          topic,
+          recommendationHint
+        );
         if (story) {
           const enriched = await attachAuthenticImage(story);
           return NextResponse.json(enriched, {
@@ -62,7 +77,7 @@ export async function POST(request: NextRequest) {
           err
         );
         const fallback = await attachAuthenticImage(
-          pickCuratedStory(tier, excludeTitles)
+          pickCuratedStory(tier, excludeTitles, preferredSubject)
         );
         return NextResponse.json(fallback, {
           status: 200,
@@ -75,7 +90,7 @@ export async function POST(request: NextRequest) {
     }
 
     const curated = await attachAuthenticImage(
-      pickCuratedStory(tier, excludeTitles)
+      pickCuratedStory(tier, excludeTitles, preferredSubject)
     );
     return NextResponse.json(curated, {
       status: 200,

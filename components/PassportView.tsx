@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Award, BookMarked, Brain, Compass, Globe2, MapPin, RotateCcw, Trophy } from "lucide-react";
+import { Award, BookMarked, Brain, Compass, Globe2, MapPin, RotateCcw, Sparkles, Trophy } from "lucide-react";
 import { WorldMapCanvas } from "@/components/WorldMapCanvas";
+import { getTopWeightedKeys } from "@/lib/interests";
 import { ACHIEVEMENTS, TIERS, getExplorerLevel } from "@/lib/tiers";
 import type { PassportStamp, PlayerProgress, StoryCard } from "@/types/game";
 
@@ -20,6 +21,7 @@ interface PassportViewProps {
   progress: PlayerProgress;
   onSelectSavedStory: (story: StoryCard) => void;
   onOpenMemoryQuiz: () => void;
+  onResetInterests: () => void;
   onResetProgress: () => void;
 }
 
@@ -27,14 +29,28 @@ export function PassportView({
   progress,
   onSelectSavedStory,
   onOpenMemoryQuiz,
+  onResetInterests,
   onResetProgress,
 }: PassportViewProps) {
   const [selectedStamp, setSelectedStamp] = useState<PassportStamp | null>(
     progress.passportStamps[0] ?? null
   );
   const [confirmReset, setConfirmReset] = useState(false);
+  const [interestsResetNotice, setInterestsResetNotice] = useState(false);
 
   const level = getExplorerLevel(progress.xp);
+  const topSubjects = useMemo(
+    () => getTopWeightedKeys(progress.interestProfile.subjects, 4),
+    [progress.interestProfile.subjects]
+  );
+  const topRegions = useMemo(
+    () => getTopWeightedKeys(progress.interestProfile.regions, 3),
+    [progress.interestProfile.regions]
+  );
+  const topEras = useMemo(
+    () => getTopWeightedKeys(progress.interestProfile.eras, 2),
+    [progress.interestProfile.eras]
+  );
   const unlockedRegions = useMemo(
     () => new Set(progress.passportStamps.map((s) => s.region)),
     [progress.passportStamps]
@@ -221,6 +237,113 @@ export function PassportView({
             })}
           </div>
         </div>
+      </section>
+
+      {/* Request 7: Personalized Curiosity Profile (Local-Only, Zero Account, 60/25/15 Balance) */}
+      <section className="rounded-3xl border border-parchment-300 bg-parchment-50 p-5 shadow-card">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-5 w-5 text-terracotta-500" />
+              <h3 className="font-serif text-lg font-bold text-ink-900">
+                Your Curiosity Profile
+              </h3>
+            </div>
+            <p className="mt-1 text-xs text-ink-500">
+              Stored privately on this device (no account required). Facts&amp;Maps balances future
+              stories around <strong>60% your favorite interests</strong>,{" "}
+              <strong>25% related themes</strong>, and <strong>15% brand-new territory</strong>.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={progress.interestProfile.totalSignals === 0}
+            onClick={() => {
+              onResetInterests();
+              setInterestsResetNotice(true);
+              setTimeout(() => setInterestsResetNotice(false), 2600);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-full border border-parchment-300 bg-parchment-100 px-3 py-1.5 text-xs font-bold text-ink-700 transition hover:bg-parchment-200 disabled:opacity-45"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            Reset Preferences
+          </button>
+        </div>
+
+        {interestsResetNotice && (
+          <div className="mt-3 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900">
+            Interest preferences cleared! Your XP, streak, and Passport stamps stay untouched.
+          </div>
+        )}
+
+        {progress.interestProfile.totalSignals === 0 ? (
+          <div className="mt-3 rounded-2xl border border-dashed border-parchment-300 bg-parchment-100/50 px-4 py-3 text-xs text-ink-500">
+            Complete stories, ask Tell Me More questions, or explore countries on the map—your
+            top subjects, regions, and eras will appear here automatically.
+          </div>
+        ) : (
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            <div className="rounded-2xl border border-parchment-200 bg-parchment-100/60 p-3">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-ink-500">
+                Top Subjects
+              </div>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {topSubjects.length > 0 ? (
+                  topSubjects.map((s) => (
+                    <span
+                      key={s.label}
+                      className="rounded-full bg-parchment-50 px-2.5 py-0.5 text-xs font-semibold text-ink-900 shadow-sm"
+                    >
+                      {s.label}
+                    </span>
+                  ))
+                ) : (
+                  <span className="text-xs text-ink-500">Learning...</span>
+                )}
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-parchment-200 bg-parchment-100/60 p-3">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-ink-500">
+                Favorite Regions
+              </div>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {topRegions.length > 0 ? (
+                  topRegions.map((r) => (
+                    <span
+                      key={r.label}
+                      className="rounded-full bg-atlas-100 px-2.5 py-0.5 text-xs font-semibold text-atlas-800"
+                    >
+                      {r.label}
+                    </span>
+                  ))
+                ) : (
+                  <span className="text-xs text-ink-500">Learning...</span>
+                )}
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-parchment-200 bg-parchment-100/60 p-3">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-ink-500">
+                Favorite Periods
+              </div>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {topEras.length > 0 ? (
+                  topEras.map((e) => (
+                    <span
+                      key={e.label}
+                      className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900"
+                    >
+                      {e.label}
+                    </span>
+                  ))
+                ) : (
+                  <span className="text-xs text-ink-500">Learning...</span>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Achievements & Story Archive Grid */}

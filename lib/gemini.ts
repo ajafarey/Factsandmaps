@@ -1,6 +1,7 @@
 import { GoogleGenAI, ThinkingLevel, Type, type Schema } from "@google/genai";
-import { TIERS } from "@/lib/tiers";
-import type { StoryCard, TierId } from "@/types/game";
+import { ALL_SUBJECT_TAGS, parseStoryYear } from "@/lib/interests";
+import { TIERS, inferWorldRegion } from "@/lib/tiers";
+import type { MeanwhileEvent, StoryCard, TierId } from "@/types/game";
 
 const MODEL_NAME = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
 const FALLBACK_MODEL_NAME = "gemini-3.1-flash-lite";
@@ -48,6 +49,19 @@ export const STORY_RESPONSE_SCHEMA: Schema = {
       type: Type.STRING,
       description: "Concise year/era label, e.g. '1858 • Victorian Era'.",
     },
+    year: {
+      type: Type.INTEGER,
+      description:
+        "Primary integer year of the event (negative for BCE, e.g. -2560 for 2560 BCE, 1919 for 1919 CE).",
+    },
+    subject_tags: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.STRING,
+        enum: ALL_SUBJECT_TAGS,
+      },
+      description: "1 to 2 canonical subject tags that best fit this story.",
+    },
     hook: {
       type: Type.STRING,
       description: "A 1-sentence 'Did You Know?' curiosity hook.",
@@ -56,6 +70,11 @@ export const STORY_RESPONSE_SCHEMA: Schema = {
       type: Type.ARRAY,
       items: { type: Type.STRING },
       description: "3 to 4 concise, tier-appropriate story bullets.",
+    },
+    why_it_matters_today: {
+      type: Type.STRING,
+      description:
+        "1 to 3 tier-appropriate sentences explaining how this event genuinely influenced something recognizable today (laws, inventions, language, food, culture, borders, commerce, transportation, or everyday behavior). Never force an unsupported connection.",
     },
     source_credit: {
       type: Type.STRING,
@@ -189,8 +208,11 @@ export const STORY_RESPONSE_SCHEMA: Schema = {
     "tier",
     "title",
     "era_label",
+    "year",
+    "subject_tags",
     "hook",
     "story_bullets",
+    "why_it_matters_today",
     "source_credit",
     "image_search_query",
     "follow_up_prompts",
@@ -211,7 +233,8 @@ export function isGeminiConfigured(): boolean {
 export async function generateStoryWithGemini(
   tier: TierId,
   excludeTitles: string[] = [],
-  topicHint?: string
+  topicHint?: string,
+  recommendationHint?: string
 ): Promise<StoryCard | null> {
   const ai = getClient();
   if (!ai) return null;
@@ -224,7 +247,9 @@ export async function generateStoryWithGemini(
 
   const topicInstruction = topicHint?.trim()
     ? `\nFocus the story around this theme or region if historically accurate: "${topicHint.trim()}".`
-    : "\nPick a globally diverse, surprising, verifiable real-world historical event, invention, place, or figure from any continent or era.";
+    : recommendationHint?.trim()
+      ? `\nPersonalization guidance: ${recommendationHint.trim()}`
+      : "\nPick a globally diverse, surprising, verifiable real-world historical event, invention, place, or figure from any continent or era.";
 
   const tierSpecificRule =
     tier === "kindergarten"
@@ -253,6 +278,7 @@ Strict Guidelines:
 5. Every quiz question MUST have exactly 4 distinct options and a valid correct_index between 0 and 3.
 6. Keep facts accurate and cite a real, accessible source in source_credit.
 7. Set image_search_query to the canonical Wikipedia / Wikimedia Commons subject name (e.g. 'Antikythera mechanism', 'Lascaux', 'Great Molasses Flood') so a genuine historical photo, painting, illustration, or artifact can be fetched.
+8. Fill why_it_matters_today with a genuine, evidence-backed link to modern life (laws, inventions, language, food, culture, borders, commerce, transportation, or everyday behavior) tailored to ${tierCfg.ageRange}—never stretch or fabricate an unsupported modern connection.
 ${tierSpecificRule}`;
 
   const buildConfig = (model: string) => {
@@ -306,6 +332,9 @@ ${tierSpecificRule}`;
     ...parsed,
     id: crypto.randomUUID(),
     tier,
+    year: parseStoryYear(parsed.era_label ?? "", parsed.year),
+    subject_tags: (parsed.subject_tags ?? []).slice(0, 2),
+    why_it_matters_today: parsed.why_it_matters_today?.trim() || undefined,
     story_bullets: (parsed.story_bullets ?? []).slice(
       0,
       tier === "kindergarten" ? 3 : 4
@@ -468,4 +497,136 @@ export async function synthesizeStoryAudioWithGemini(
     audio: rawBuffer,
     mimeType: mime,
   };
+}
+
+const MEANWHILE_RESPONSE_SCHEMA: Schema = {
+  type: Type.OBJECT,
+  properties: {
+    events: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          title: {
+            type: Type.STRING,
+            description: "Punchy title for the contemporaneous historical event.",
+          },
+          year_label: {
+            type: Type.STRING,
+            description: "Concise year or period label, e.g. '1919' or 'c. 2550 BCE'.",
+          },
+          location_name: {
+            type: Type.STRING,
+            description: "City/region and country, e.g. 'Amritsar, India' or 'Beijing, China'.",
+          },
+          latitude: { type: Type.NUMBER },
+          longitude: { type: Type.NUMBER },
+          summary: {
+            type: Type.STRING,
+            description: "1 to 2 concise, tier-appropriate sentences explaining what happened.",
+          },
+          relationship_type: {
+            type: Type.STRING,
+            enum: ["connected", "coincidental"],
+            description:
+              "'connected' ONLY when genuine historical cause-and-effect, trade, empire, or shared global shock linked the two events; 'coincidental' when they simply occurred around the same time independently.",
+          },
+          relationship_note: {
+            type: Type.STRING,
+            description:
+              "1 clear sentence explaining either the real historical link (if connected) or clarifying that it unfolded independently in the same era (if coincidental).",
+          },
+          topic_query: {
+            type: Type.STRING,
+            description: "Clean 3-6 word historical topic query to generate a full story if selected.",
+          },
+        },
+        required: [
+          "title",
+          "year_label",
+          "location_name",
+          "latitude",
+          "longitude",
+          "summary",
+          "relationship_type",
+          "relationship_note",
+          "topic_query",
+        ],
+      },
+      description: "4 globally diverse contemporaneous historical events from other parts of the world.",
+    },
+  },
+  required: ["events"],
+};
+
+export async function generateMeanwhileEventsWithGemini(
+  story: StoryCard,
+  storyRegion: string
+): Promise<MeanwhileEvent[] | null> {
+  const ai = getClient();
+  if (!ai) return null;
+
+  const tierCfg = TIERS[story.tier];
+  const year = parseStoryYear(story.era_label, story.year);
+  const yearDesc = year < 0 ? `${Math.abs(year)} BCE` : `${year} CE`;
+
+  const prompt = `You are a global historian for Facts&Maps.
+The player just finished reading:
+- Title: "${story.title}"
+- Era/Year: ${story.era_label} (around ${yearDesc})
+- Region: ${storyRegion}
+- Player Tier: ${tierCfg.name} (${tierCfg.ageRange}) — Tone: ${tierCfg.tone}
+
+Provide 4 real, verifiable historical events happening AROUND THE SAME TIME (${yearDesc}) in DIFFERENT parts of the world (at least 3 different continents/regions outside ${storyRegion} if possible).
+Rules:
+1. Tailor the tone and vocabulary of each summary and relationship_note to ${tierCfg.ageRange}.
+2. Be strictly honest about connections: use relationship_type="connected" ONLY when there was a genuine historical influence, shared empire, trade network, or global shock; otherwise use relationship_type="coincidental" and clearly state they happened at the same time independently.
+3. Provide accurate WGS84 latitude and longitude coordinates for every event.`;
+
+  const runModel = async (model: string) =>
+    withTimeout(
+      ai.models.generateContent({
+        model,
+        contents: prompt,
+        config: {
+          responseMimeType: "application/json",
+          responseSchema: MEANWHILE_RESPONSE_SCHEMA,
+          temperature: 0.75,
+        },
+      }),
+      GEMINI_TIMEOUT_MS,
+      `Meanwhile (${model})`
+    );
+
+  let response;
+  try {
+    response = await runModel(MODEL_NAME);
+  } catch {
+    response = await runModel(FALLBACK_MODEL_NAME);
+  }
+
+  const rawText = response.text;
+  if (!rawText) return null;
+
+  const parsed = JSON.parse(rawText) as {
+    events?: Array<Omit<MeanwhileEvent, "id" | "region">>;
+  };
+
+  return (parsed.events ?? []).slice(0, 4).map((ev, idx) => {
+    const lat = Number.isFinite(ev.latitude)
+      ? Math.max(-85, Math.min(85, ev.latitude))
+      : 0;
+    const lng = Number.isFinite(ev.longitude)
+      ? Math.max(-180, Math.min(180, ev.longitude))
+      : 0;
+    return {
+      ...ev,
+      id: `mw-${year}-${idx}-${ev.title.slice(0, 16).replace(/\W+/g, "").toLowerCase()}`,
+      latitude: lat,
+      longitude: lng,
+      region: inferWorldRegion(lat, lng),
+      relationship_type:
+        ev.relationship_type === "connected" ? "connected" : "coincidental",
+    };
+  });
 }

@@ -9,7 +9,8 @@ import { motion } from "framer-motion";
 import { Crosshair, Globe2, Minus, Plus, RotateCcw } from "lucide-react";
 import { REGION_VIEWPORTS } from "@/lib/geo";
 import { TIERS } from "@/lib/tiers";
-import type { PassportStamp } from "@/types/game";
+import type { HistoricalTerritoryOverlay } from "@/lib/timeline-data";
+import type { MeanwhileEvent, PassportStamp } from "@/types/game";
 
 const MAP_WIDTH = 960;
 const MAP_HEIGHT = 500;
@@ -37,8 +38,17 @@ export interface StoryMapFocus {
   revealExactPin: boolean;
 }
 
+export interface TimelineMapMarker {
+  id: string;
+  latitude: number;
+  longitude: number;
+  label: string;
+  yearLabel: string;
+  discovered: boolean;
+}
+
 interface WorldMapCanvasProps {
-  mode: "guess" | "passport" | "story";
+  mode: "guess" | "passport" | "story" | "meanwhile" | "timeline";
   showContinentLabels?: boolean;
   interactive?: boolean;
   guessPin?: MapCoordinate | null;
@@ -49,6 +59,20 @@ interface WorldMapCanvasProps {
   selectedStampId?: string | null;
   onSelectStamp?: (stamp: PassportStamp) => void;
   storyFocus?: StoryMapFocus | null;
+  onExploreCountry?: (countryName: string) => void;
+  // Meanwhile mode props
+  meanwhileAnchor?: (MapCoordinate & { label: string }) | null;
+  meanwhileEvents?: MeanwhileEvent[];
+  selectedMeanwhileId?: string | null;
+  onSelectMeanwhileEvent?: (event: MeanwhileEvent) => void;
+  // Timeline mode props
+  timelineMarkers?: TimelineMapMarker[];
+  selectedTimelineId?: string | null;
+  onSelectTimelineMarker?: (id: string) => void;
+  historicalTerritories?: HistoricalTerritoryOverlay[];
+  showHistoricalTerritories?: boolean;
+  selectedCountry?: string | null;
+  onSelectCountry?: (countryName: string | null) => void;
 }
 
 export function WorldMapCanvas({
@@ -63,6 +87,18 @@ export function WorldMapCanvas({
   selectedStampId = null,
   onSelectStamp,
   storyFocus = null,
+  onExploreCountry,
+  meanwhileAnchor = null,
+  meanwhileEvents = [],
+  selectedMeanwhileId = null,
+  onSelectMeanwhileEvent,
+  timelineMarkers = [],
+  selectedTimelineId = null,
+  onSelectTimelineMarker,
+  historicalTerritories = [],
+  showHistoricalTerritories = true,
+  selectedCountry = null,
+  onSelectCountry,
 }: WorldMapCanvasProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [zoom, setZoom] = useState(1);
@@ -403,6 +439,51 @@ export function WorldMapCanvas({
     return segments;
   }, [revealed, guessPin, targetPin, projection]);
 
+  // Geodesic arcs for Meanwhile connected events (only drawn when relationship_type === "connected")
+  const meanwhileConnectionArcs = useMemo(() => {
+    if (mode !== "meanwhile" || !meanwhileAnchor) return [];
+    const results: Array<{ id: string; paths: string[]; isSelected: boolean }> =
+      [];
+    for (const ev of meanwhileEvents) {
+      if (ev.relationship_type !== "connected") continue;
+      const interp = geoInterpolate(
+        [meanwhileAnchor.longitude, meanwhileAnchor.latitude],
+        [ev.longitude, ev.latitude]
+      );
+      const segments: string[] = [];
+      let pts: Array<[number, number]> = [];
+      for (let i = 0; i <= 48; i++) {
+        const projected = projection(interp(i / 48));
+        if (!projected) continue;
+        if (pts.length > 0 && Math.abs(projected[0] - pts[pts.length - 1][0]) > 350) {
+          if (pts.length > 1) {
+            segments.push(
+              pts
+                .map(([x, y], idx) => `${idx === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`)
+                .join(" ")
+            );
+          }
+          pts = [projected];
+          continue;
+        }
+        pts.push(projected);
+      }
+      if (pts.length > 1) {
+        segments.push(
+          pts
+            .map(([x, y], idx) => `${idx === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`)
+            .join(" ")
+        );
+      }
+      results.push({
+        id: ev.id,
+        paths: segments,
+        isSelected: ev.id === selectedMeanwhileId,
+      });
+    }
+    return results;
+  }, [mode, meanwhileAnchor, meanwhileEvents, selectedMeanwhileId, projection]);
+
   const cx = MAP_WIDTH / 2;
   const cy = MAP_HEIGHT / 2;
   const transformAttr = `translate(${cx + pan.x}, ${cy + pan.y}) scale(${zoom}) translate(${-cx}, ${-cy})`;
@@ -411,11 +492,15 @@ export function WorldMapCanvas({
   const ariaLabel =
     mode === "passport"
       ? "Facts&Maps Passport Interactive World Map"
-      : mode === "story"
-        ? storyFocus?.revealExactPin
-          ? `Interactive story map centered on ${storyFocus.label}. Use plus and minus keys to zoom and arrow keys to pan.`
-          : `Interactive story map highlighting the ${storyFocus?.region ?? "world"} region. Use plus and minus keys to zoom and arrow keys to pan.`
-        : "Pin Drop Interactive World Map — tap to drop your pin";
+      : mode === "meanwhile"
+        ? "Meanwhile, Around the World interactive map with clickable historical event markers"
+        : mode === "timeline"
+          ? "Facts&Maps Interactive History Timeline World Map"
+          : mode === "story"
+            ? storyFocus?.revealExactPin
+              ? `Interactive story map centered on ${storyFocus.label}. Use plus and minus keys to zoom and arrow keys to pan.`
+              : `Interactive story map highlighting the ${storyFocus?.region ?? "world"} region. Use plus and minus keys to zoom and arrow keys to pan.`
+            : "Pin Drop Interactive World Map — tap to drop your pin";
 
   return (
     <div className="relative w-full overflow-hidden rounded-2xl border border-parchment-300 bg-[#D7EAEF] shadow-inner select-none">
@@ -456,6 +541,7 @@ export function WorldMapCanvas({
           fill="url(#oceanGlow)"
           onClick={() => {
             if (mode === "story") setExploredCountry(null);
+            if (mode === "timeline") onSelectCountry?.(null);
           }}
         />
 
@@ -478,25 +564,45 @@ export function WorldMapCanvas({
                 ? country.properties.name
                 : null;
             const isExplored =
-              mode === "story" &&
-              countryName !== null &&
-              exploredCountry === countryName;
+              (mode === "story" &&
+                countryName !== null &&
+                exploredCountry === countryName) ||
+              (mode === "timeline" &&
+                countryName !== null &&
+                (selectedCountry === countryName || exploredCountry === countryName));
 
             return (
               <path
                 key={String(country.id ?? idx)}
                 d={d}
-                fill={isExplored ? "#E6D4B3" : "#F4ECDC"}
-                stroke={isExplored ? "#9E845A" : "#C9BA9C"}
+                fill={
+                  mode === "timeline" && selectedCountry === countryName
+                    ? "#DFC69B"
+                    : isExplored
+                      ? "#E6D4B3"
+                      : "#F4ECDC"
+                }
+                stroke={
+                  mode === "timeline" && selectedCountry === countryName
+                    ? "#8C652D"
+                    : isExplored
+                      ? "#9E845A"
+                      : "#C9BA9C"
+                }
                 strokeWidth={(isExplored ? 1.15 : 0.75) * invScale}
-                className="transition-colors duration-150 hover:fill-[#EFE3CA]"
+                className={`transition-colors duration-150 hover:fill-[#EFE3CA] ${
+                  mode === "timeline" ? "cursor-pointer" : ""
+                }`}
                 onMouseEnter={() => {
-                  if (mode === "story" && countryName) {
+                  if ((mode === "story" || mode === "timeline") && countryName) {
                     setExploredCountry(countryName);
                   }
                 }}
                 onMouseLeave={() => {
-                  if (mode === "story" && countryName === exploredCountry) {
+                  if (
+                    (mode === "story" || mode === "timeline") &&
+                    countryName === exploredCountry
+                  ) {
                     setExploredCountry(null);
                   }
                 }}
@@ -506,6 +612,13 @@ export function WorldMapCanvas({
                     setExploredCountry((prev) =>
                       prev === countryName ? null : countryName
                     );
+                    onExploreCountry?.(countryName);
+                  } else if (mode === "timeline" && countryName) {
+                    e.stopPropagation();
+                    onSelectCountry?.(
+                      selectedCountry === countryName ? null : countryName
+                    );
+                    onExploreCountry?.(countryName);
                   }
                 }}
               />
@@ -745,6 +858,159 @@ export function WorldMapCanvas({
             </g>
           )}
 
+          {/* TIMELINE MODE — Historical Territory Overlays (distinct from today's country borders) */}
+          {mode === "timeline" &&
+            showHistoricalTerritories &&
+            historicalTerritories.map((territory) => {
+              const pt = projection([territory.centerLng, territory.centerLat]);
+              if (!pt) return null;
+              return (
+                <g
+                  key={territory.id}
+                  transform={`translate(${pt[0]}, ${pt[1]})`}
+                  className="pointer-events-none"
+                >
+                  <ellipse
+                    cx={0}
+                    cy={0}
+                    rx={territory.rx}
+                    ry={territory.ry}
+                    fill={territory.color}
+                    fillOpacity={0.14}
+                    stroke={territory.color}
+                    strokeWidth={1.6 * invScale}
+                    strokeDasharray={`${5 * invScale} ${4 * invScale}`}
+                  />
+                  <text
+                    x={0}
+                    y={3 * invScale}
+                    textAnchor="middle"
+                    fill={territory.color}
+                    fontSize={9.5 * invScale}
+                    fontWeight={700}
+                    fontStyle="italic"
+                    className="select-none font-serif"
+                  >
+                    {territory.name}
+                  </text>
+                </g>
+              );
+            })}
+
+          {/* MEANWHILE MODE — Geodesic Connection Arcs (only for historically connected events) */}
+          {mode === "meanwhile" &&
+            meanwhileConnectionArcs.map((arc) =>
+              arc.paths.map((d, idx) => (
+                <motion.path
+                  key={`${arc.id}-${idx}`}
+                  d={d}
+                  fill="none"
+                  stroke="#1B5B5A"
+                  strokeWidth={(arc.isSelected ? 2.8 : 1.7) * invScale}
+                  strokeOpacity={arc.isSelected ? 0.95 : 0.55}
+                  strokeDasharray={`${5 * invScale} ${4 * invScale}`}
+                  initial={{ pathLength: 0 }}
+                  animate={{ pathLength: 1 }}
+                  transition={{ duration: 0.65 }}
+                />
+              ))
+            )}
+
+          {/* MEANWHILE MODE — Starting Story Anchor Pin */}
+          {mode === "meanwhile" &&
+            meanwhileAnchor &&
+            (() => {
+              const pt = projection([
+                meanwhileAnchor.longitude,
+                meanwhileAnchor.latitude,
+              ]);
+              if (!pt) return null;
+              return (
+                <g
+                  transform={`translate(${pt[0]}, ${pt[1]}) scale(${invScale})`}
+                  className="pointer-events-none"
+                >
+                  <circle cx={0} cy={0} r={14} fill="#D95D39" fillOpacity={0.22} />
+                  <circle
+                    cx={0}
+                    cy={0}
+                    r={7.5}
+                    fill="#D95D39"
+                    stroke="#FFFFFF"
+                    strokeWidth={2.4}
+                  />
+                  <circle cx={0} cy={0} r={2.6} fill="#FAF5EB" />
+                </g>
+              );
+            })()}
+
+          {/* MEANWHILE MODE — Clickable Contemporaneous World Markers */}
+          {mode === "meanwhile" &&
+            meanwhileEvents.map((ev) => {
+              const pt = projection([ev.longitude, ev.latitude]);
+              if (!pt) return null;
+              const isSelected = ev.id === selectedMeanwhileId;
+              const fill =
+                ev.relationship_type === "connected" ? "#1B5B5A" : "#C8962E";
+              return (
+                <g
+                  key={ev.id}
+                  transform={`translate(${pt[0]}, ${pt[1]}) scale(${invScale})`}
+                  className="cursor-pointer"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onSelectMeanwhileEvent?.(ev);
+                  }}
+                >
+                  {isSelected && (
+                    <circle cx={0} cy={0} r={15} fill={fill} fillOpacity={0.28} />
+                  )}
+                  <circle
+                    cx={0}
+                    cy={0}
+                    r={isSelected ? 8.5 : 6.8}
+                    fill={fill}
+                    stroke="#FFFFFF"
+                    strokeWidth={2.2}
+                  />
+                  <circle cx={0} cy={0} r={2.3} fill="#FAF5EB" />
+                </g>
+              );
+            })}
+
+          {/* TIMELINE MODE — Clickable Period Event Markers (Discovered vs Undiscovered) */}
+          {mode === "timeline" &&
+            timelineMarkers.map((m) => {
+              const pt = projection([m.longitude, m.latitude]);
+              if (!pt) return null;
+              const isSelected = m.id === selectedTimelineId;
+              const fill = m.discovered ? "#059669" : "#D95D39";
+              return (
+                <g
+                  key={m.id}
+                  transform={`translate(${pt[0]}, ${pt[1]}) scale(${invScale})`}
+                  className="cursor-pointer"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onSelectTimelineMarker?.(m.id);
+                  }}
+                >
+                  {isSelected && (
+                    <circle cx={0} cy={0} r={15} fill={fill} fillOpacity={0.28} />
+                  )}
+                  <circle
+                    cx={0}
+                    cy={0}
+                    r={isSelected ? 8.5 : 6.5}
+                    fill={fill}
+                    stroke="#FFFFFF"
+                    strokeWidth={2.2}
+                  />
+                  <circle cx={0} cy={0} r={2.2} fill="#FAF5EB" />
+                </g>
+              );
+            })}
+
           {/* Passport Mode Pins */}
           {mode === "passport" &&
             passportStamps.map((stamp) => {
@@ -804,6 +1070,24 @@ export function WorldMapCanvas({
           ) : (
             <span className="rounded-full border border-parchment-300/80 bg-parchment-50/90 px-3 py-1 text-xs font-medium text-ink-700 shadow-sm backdrop-blur">
               Tap or hover countries to explore • Pinch or zoom to inspect
+            </span>
+          )}
+        </div>
+      )}
+
+      {mode === "timeline" && (
+        <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
+          {selectedCountry ? (
+            <span className="rounded-full border border-ink-900/15 bg-ink-900/90 px-3 py-1 text-xs font-semibold text-parchment-50 shadow-sm backdrop-blur">
+              Country Filter: {selectedCountry}
+            </span>
+          ) : exploredCountry ? (
+            <span className="rounded-full border border-ink-900/15 bg-ink-900/85 px-3 py-1 text-xs font-semibold text-parchment-50 shadow-sm backdrop-blur">
+              Tap to explore: {exploredCountry}
+            </span>
+          ) : (
+            <span className="rounded-full border border-parchment-300/80 bg-parchment-50/90 px-3 py-1 text-xs font-medium text-ink-700 shadow-sm backdrop-blur">
+              Click any pin for an event • Click any country to filter its history
             </span>
           )}
         </div>

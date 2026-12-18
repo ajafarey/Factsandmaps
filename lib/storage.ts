@@ -1,3 +1,8 @@
+import {
+  applyInterestSignal,
+  createEmptyInterestProfile,
+  type InterestSignal,
+} from "@/lib/interests";
 import { ACHIEVEMENTS, inferWorldRegion } from "@/lib/tiers";
 import type {
   PassportStamp,
@@ -54,6 +59,7 @@ export function createInitialProgress(): PlayerProgress {
     storyDiscoveredAt: {},
     storyLastReviewedAt: {},
     questionMemory: {},
+    interestProfile: createEmptyInterestProfile(),
     xpLedger: createEmptyXpLedger(),
     passportStamps: [],
     savedStories: [],
@@ -109,6 +115,10 @@ class LocalStorageAdapter implements StorageAdapter {
           ...(parsed.storyLastReviewedAt ?? {}),
         },
         questionMemory: parsed.questionMemory ?? {},
+        interestProfile: {
+          ...createEmptyInterestProfile(),
+          ...(parsed.interestProfile ?? {}),
+        },
         xpLedger: {
           ...createEmptyXpLedger(),
           ...(parsed.xpLedger ?? {}),
@@ -755,4 +765,23 @@ export function selectPrioritizedMemoryQuizItems(
   }
 
   return selected;
+}
+
+export function recordInterestSignal(
+  progress: PlayerProgress,
+  signal: InterestSignal
+): PlayerProgress {
+  return {
+    ...progress,
+    interestProfile: applyInterestSignal(progress.interestProfile, signal),
+  };
+}
+
+export function resetInterestPreferences(
+  progress: PlayerProgress
+): PlayerProgress {
+  return {
+    ...progress,
+    interestProfile: createEmptyInterestProfile(),
+  };
 }

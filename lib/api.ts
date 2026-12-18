@@ -1,4 +1,9 @@
-import type { FollowUpEntry, StoryCard, TierId } from "@/types/game";
+import type {
+  FollowUpEntry,
+  MeanwhileEvent,
+  StoryCard,
+  TierId,
+} from "@/types/game";
 
 const API_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(/\/$/, "");
 
@@ -6,6 +11,8 @@ export async function fetchNewStory(params: {
   tier: TierId;
   excludeTitles: string[];
   topic?: string;
+  recommendationHint?: string;
+  preferredSubject?: string;
   signal?: AbortSignal;
 }): Promise<{
   story: StoryCard;
@@ -78,4 +85,24 @@ export async function fetchStoryAudioBlob(params: {
   }
 
   return res.blob();
+}
+
+export async function fetchMeanwhileEvents(params: {
+  story: StoryCard;
+  region: string;
+  signal?: AbortSignal;
+}): Promise<MeanwhileEvent[]> {
+  const res = await fetch(`${API_BASE}/api/meanwhile`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ story: params.story, region: params.region }),
+    signal: params.signal,
+  });
+
+  if (!res.ok) {
+    throw new Error(`Meanwhile lookup failed (${res.status})`);
+  }
+
+  const data = (await res.json()) as { events: MeanwhileEvent[] };
+  return data.events ?? [];
 }
