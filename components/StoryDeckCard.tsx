@@ -7,14 +7,17 @@ import {
   BookOpen,
   CheckCircle2,
   Compass,
+  ExternalLink,
   Loader2,
   Lock,
   MapPin,
+  Maximize2,
   MessageCircleQuestion,
   Send,
   Sparkles,
   Volume2,
   VolumeX,
+  X,
 } from "lucide-react";
 import { WorldMapCanvas } from "@/components/WorldMapCanvas";
 import { fetchFollowUpAnswer, fetchStoryAudioBlob } from "@/lib/api";
@@ -47,6 +50,8 @@ export function StoryDeckCard({
   const [followUps, setFollowUps] = useState<FollowUpEntry[]>([]);
   const [loadingPrompt, setLoadingPrompt] = useState<string | null>(null);
   const [customQuestion, setCustomQuestion] = useState("");
+  const [imageFailed, setImageFailed] = useState(false);
+  const [imageExpanded, setImageExpanded] = useState(false);
   const [audioState, setAudioState] = useState<"idle" | "loading" | "playing">(
     "idle"
   );
@@ -89,13 +94,25 @@ export function StoryDeckCard({
     setAudioState("idle");
   }, []);
 
-  // Reset follow-up thread and stop audio when a new story card arrives
+  // Reset follow-up thread, image state, and stop audio when a new story card arrives
   useEffect(() => {
     setFollowUps([]);
     setLoadingPrompt(null);
     setCustomQuestion("");
+    setImageFailed(false);
+    setImageExpanded(false);
     stopAudio();
   }, [story.id, stopAudio]);
+
+  // Close expanded image lightbox on Escape key
+  useEffect(() => {
+    if (!imageExpanded) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setImageExpanded(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [imageExpanded]);
 
   // Clean up audio context on unmount
   useEffect(() => {
@@ -399,6 +416,112 @@ export function StoryDeckCard({
           {story.hook}
         </p>
       </div>
+
+      {/* Authentic Archival / Museum Story Image with Attribution (gracefully omitted if unavailable) */}
+      {story.image && !imageFailed && (
+        <figure className="mt-5 overflow-hidden rounded-2xl border border-parchment-300 bg-parchment-100/80 shadow-sm">
+          <div className="relative bg-parchment-200/70">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={story.image.url}
+              alt={story.image.alt}
+              loading="eager"
+              decoding="async"
+              referrerPolicy="no-referrer"
+              onError={() => setImageFailed(true)}
+              className="max-h-[340px] w-full object-cover object-center sm:max-h-[380px]"
+            />
+            <button
+              type="button"
+              onClick={() => setImageExpanded(true)}
+              aria-label="Inspect full historical image"
+              title="Inspect full image"
+              className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-xl border border-parchment-300/80 bg-parchment-50/90 px-2.5 py-1.5 text-xs font-semibold text-ink-900 shadow-sm backdrop-blur transition hover:bg-parchment-50"
+            >
+              <Maximize2 className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">View Full</span>
+            </button>
+          </div>
+          <figcaption className="flex flex-col gap-1 border-t border-parchment-200 px-3.5 py-2.5 text-xs text-ink-700 sm:flex-row sm:items-center sm:justify-between">
+            <span className="line-clamp-2 font-medium text-ink-900">
+              {story.image.caption}
+            </span>
+            <a
+              href={story.image.sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-atlas-800 underline-offset-2 hover:underline"
+            >
+              <span>
+                {story.image.attribution}
+                {story.image.license ? ` • ${story.image.license}` : ""} (
+                {story.image.sourceName})
+              </span>
+              <ExternalLink className="h-3 w-3 shrink-0" />
+            </a>
+          </figcaption>
+        </figure>
+      )}
+
+      {/* Full Image Lightbox Modal */}
+      <AnimatePresence>
+        {imageExpanded && story.image && !imageFailed && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setImageExpanded(false)}
+            role="dialog"
+            aria-modal="true"
+            aria-label={story.image.alt}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-ink-900/80 p-4 backdrop-blur-sm"
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="relative flex max-h-[90vh] max-w-4xl flex-col overflow-hidden rounded-3xl border border-parchment-300 bg-parchment-50 shadow-2xl"
+            >
+              <button
+                type="button"
+                onClick={() => setImageExpanded(false)}
+                aria-label="Close full image view"
+                className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-ink-900/80 text-parchment-50 transition hover:bg-ink-900"
+              >
+                <X className="h-4 w-4" />
+              </button>
+              <div className="flex items-center justify-center overflow-hidden bg-ink-900/95">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={story.image.url}
+                  alt={story.image.alt}
+                  referrerPolicy="no-referrer"
+                  className="max-h-[72vh] w-auto max-w-full object-contain"
+                />
+              </div>
+              <div className="space-y-1 p-4 text-xs text-ink-700">
+                <div className="font-semibold text-ink-900">
+                  {story.image.caption}
+                </div>
+                <a
+                  href={story.image.sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-semibold text-atlas-800 hover:underline"
+                >
+                  <span>
+                    Attribution: {story.image.attribution}
+                    {story.image.license ? ` • ${story.image.license}` : ""} —{" "}
+                    {story.image.sourceName}
+                  </span>
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Story Bullets */}
       <ul className="mt-5 space-y-3">

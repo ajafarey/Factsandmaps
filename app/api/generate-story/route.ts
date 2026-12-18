@@ -1,8 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { pickCuratedStory } from "@/lib/curated-stories";
 import { generateStoryWithGemini, isGeminiConfigured } from "@/lib/gemini";
+import { resolveStoryImage } from "@/lib/story-media";
 import { TIER_ORDER } from "@/lib/tiers";
-import type { TierId } from "@/types/game";
+import type { StoryCard, TierId } from "@/types/game";
+
+async function attachAuthenticImage(story: StoryCard): Promise<StoryCard> {
+  if (story.image) return story;
+  const image = await resolveStoryImage(story.image_search_query, story.title);
+  return {
+    ...story,
+    image,
+  };
+}
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -37,7 +47,8 @@ export async function POST(request: NextRequest) {
       try {
         const story = await generateStoryWithGemini(tier, excludeTitles, topic);
         if (story) {
-          return NextResponse.json(story, {
+          const enriched = await attachAuthenticImage(story);
+          return NextResponse.json(enriched, {
             status: 200,
             headers: {
               ...CORS_HEADERS,
@@ -50,7 +61,9 @@ export async function POST(request: NextRequest) {
           "[Facts&Maps] Gemini story generation error, falling back to curated story:",
           err
         );
-        const fallback = pickCuratedStory(tier, excludeTitles);
+        const fallback = await attachAuthenticImage(
+          pickCuratedStory(tier, excludeTitles)
+        );
         return NextResponse.json(fallback, {
           status: 200,
           headers: {
@@ -63,7 +76,9 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const curated = pickCuratedStory(tier, excludeTitles);
+    const curated = await attachAuthenticImage(
+      pickCuratedStory(tier, excludeTitles)
+    );
     return NextResponse.json(curated, {
       status: 200,
       headers: {

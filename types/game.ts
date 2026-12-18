@@ -16,6 +16,16 @@ export interface QuizQuestion {
   location_pin: LocationPinInfo;
 }
 
+export interface StoryImage {
+  url: string;
+  alt: string;
+  caption: string;
+  attribution: string;
+  license?: string;
+  sourceName: string;
+  sourceUrl: string;
+}
+
 export interface StoryCard {
   id: string;
   tier: TierId;
@@ -26,6 +36,8 @@ export interface StoryCard {
   source_credit: string;
   follow_up_prompts: string[];
   quiz_questions: QuizQuestion[];
+  image_search_query?: string;
+  image?: StoryImage | null;
 }
 
 export interface GenerateStoryResponse {

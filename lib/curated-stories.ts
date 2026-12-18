@@ -8,6 +8,7 @@ export const CURATED_STORIES: StoryCard[] = [
     id: "curated-k-pyramid",
     tier: "kindergarten",
     title: "The Giant Pyramid Taller Than 25 Giraffes!",
+    image_search_query: "Great Pyramid of Giza",
     era_label: "2560 BCE • Ancient Egypt",
     hook: "Long ago, builders stacked over two million giant stone blocks without a single crane or truck!",
     story_bullets: [
@@ -64,6 +65,7 @@ export const CURATED_STORIES: StoryCard[] = [
     id: "curated-k-lascaux",
     tier: "kindergarten",
     title: "The Curious Dog Who Found Ice Age Paintings",
+    image_search_query: "Lascaux cave paintings",
     era_label: "1940 • Ice Age Art",
     hook: "A playful little dog named Robot chased a rabbit into a hole and uncovered a 17,000-year-old art museum!",
     story_bullets: [
@@ -102,6 +104,7 @@ export const CURATED_STORIES: StoryCard[] = [
     id: "curated-k-trex",
     tier: "kindergarten",
     title: "Meet Sue: The School-Bus-Sized T. Rex!",
+    image_search_query: "Sue dinosaur Field Museum",
     era_label: "1990 • Dinosaur Discovery",
     hook: "One foggy morning, a fossil hunter spotted three giant bones poking out of a cliff—and found the biggest T. rex ever!",
     story_bullets: [
@@ -140,6 +143,7 @@ export const CURATED_STORIES: StoryCard[] = [
     id: "curated-k-toys",
     tier: "kindergarten",
     title: "4,500-Year-Old Clay Carts & Toy Monkeys",
+    image_search_query: "Mohenjo-daro",
     era_label: "2500 BCE • Indus Valley",
     hook: "Kids living 4,500 years ago played with miniature wheeled toy carts and climbing clay monkeys!",
     story_bullets: [
@@ -182,6 +186,7 @@ export const CURATED_STORIES: StoryCard[] = [
     id: "curated-e-concrete",
     tier: "explorer",
     title: "The Ancient Roman Concrete That Heals Itself",
+    image_search_query: "Pantheon Rome dome",
     era_label: "1st Century CE • Roman Empire",
     hook: "Modern concrete crumbles in seawater after a few decades, yet Roman harbors are still standing after 2,000 years!",
     story_bullets: [
@@ -220,6 +225,7 @@ export const CURATED_STORIES: StoryCard[] = [
     id: "curated-e-wayfinders",
     tier: "explorer",
     title: "Polynesian Wayfinders: Crossing an Ocean Without a Compass",
+    image_search_query: "Hokulea voyaging canoe",
     era_label: "1000 CE • Pacific Voyaging",
     hook: "Centuries before GPS, Polynesian navigators sailed thousands of miles across the open Pacific using stars, ocean swells, and seabirds.",
     story_bullets: [
@@ -258,6 +264,7 @@ export const CURATED_STORIES: StoryCard[] = [
     id: "curated-e-machupicchu",
     tier: "explorer",
     title: "Machu Picchu's Earthquake-Proof Puzzle Stones",
+    image_search_query: "Machu Picchu",
     era_label: "1450 CE • Inca Empire",
     hook: "Inca masons carved giant granite boulders so tightly together that you can't slip a credit card between them—with zero mortar!",
     story_bullets: [
@@ -296,6 +303,7 @@ export const CURATED_STORIES: StoryCard[] = [
     id: "curated-e-zhenghe",
     tier: "explorer",
     title: "Zheng He's Giant Treasure Fleet & the Royal Giraffe",
+    image_search_query: "Zheng He treasure ship",
     era_label: "1414 CE • Ming Dynasty",
     hook: "Decades before Columbus crossed the Atlantic, Admiral Zheng He sailed a wooden mega-fleet across the Indian Ocean—and brought back a giraffe!",
     story_bullets: [
@@ -338,6 +346,7 @@ export const CURATED_STORIES: StoryCard[] = [
     id: "curated-c-marathon",
     tier: "curious",
     title: "The Chaotic 1904 Olympic Marathon",
+    image_search_query: "1904 Summer Olympics marathon",
     era_label: "1904 • St. Louis Olympics",
     hook: "With only one water stop, dusty roads, wild dogs, and a runner hitching a car ride, the 1904 Olympic marathon was pure slapstick chaos.",
     story_bullets: [
@@ -376,6 +385,7 @@ export const CURATED_STORIES: StoryCard[] = [
     id: "curated-c-emuwar",
     tier: "curious",
     title: "The Great Emu War of 1932",
+    image_search_query: "Emu War Australia",
     era_label: "1932 • Interwar Australia",
     hook: "When 20,000 hungry emus marched onto wheat farms, the Australian military deployed machine guns—and the flightless birds still won.",
     story_bullets: [
@@ -414,6 +424,7 @@ export const CURATED_STORIES: StoryCard[] = [
     id: "curated-c-potato",
     tier: "curious",
     title: "Frederick the Great's Reverse-Psychology Potato Trick",
+    image_search_query: "Frederick the Great potato",
     era_label: "1756 • Kingdom of Prussia",
     hook: "When starving peasants refused to eat 'ugly' potatoes, King Frederick planted a royal potato patch—and ordered guards to pretend to fall asleep.",
     story_bullets: [
@@ -452,6 +463,7 @@ export const CURATED_STORIES: StoryCard[] = [
     id: "curated-c-strasbourg",
     tier: "curious",
     title: "The Unstoppable Dancing Plague of 1518",
+    image_search_query: "Dancing plague of 1518",
     era_label: "1518 • Holy Roman Empire",
     hook: "One summer afternoon, a woman stepped into a cobblestone street and started dancing—and within a month, hundreds couldn't stop.",
     story_bullets: [
@@ -494,6 +506,7 @@ export const CURATED_STORIES: StoryCard[] = [
     id: "curated-d-antikythera",
     tier: "deep_diver",
     title: "The Antikythera Mechanism: A 2,100-Year-Old Analog Computer",
+    image_search_query: "Antikythera mechanism",
     era_label: "c. 100 BCE • Hellenistic Greece",
     hook: "Sponge divers salvaging a Roman shipwreck hauled up a corroded green lump of bronze that turned out to contain differential-level astronomical gearing.",
     story_bullets: [
@@ -532,6 +545,7 @@ export const CURATED_STORIES: StoryCard[] = [
     id: "curated-d-bronzeage",
     tier: "deep_diver",
     title: "The Late Bronze Age Systems Collapse",
+    image_search_query: "Ugarit cuneiform tablet",
     era_label: "c. 1185 BCE • Eastern Mediterranean",
     hook: "Within a single lifetime, the hyper-connected empires of the Bronze Age—Mycenae, Hattusa, and Ugarit—unraveled like dominoes.",
     story_bullets: [
@@ -570,6 +584,7 @@ export const CURATED_STORIES: StoryCard[] = [
     id: "curated-d-ghostarmy",
     tier: "deep_diver",
     title: "WWII's Ghost Army: Inflatable Tanks & Sonic Deception",
+    image_search_query: "Ghost Army inflatable tank",
     era_label: "1944 • European Theater",
     hook: "A top-secret unit of 1,100 artists, sound engineers, and fashion designers impersonated a 30,000-troop army right under enemy noses.",
     story_bullets: [
@@ -608,6 +623,7 @@ export const CURATED_STORIES: StoryCard[] = [
     id: "curated-d-greatstink",
     tier: "deep_diver",
     title: "The Great Stink of 1858 & London's Underground Revolution",
+    image_search_query: "Great Stink 1858 London",
     era_label: "1858 • Victorian Era",
     hook: "A scorching summer turned the River Thames into an open sewer so foul that Parliament soaked its curtains in lime chloride—and finally funded modern sanitation.",
     story_bullets: [

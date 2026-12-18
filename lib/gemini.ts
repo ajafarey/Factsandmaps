@@ -61,6 +61,11 @@ export const STORY_RESPONSE_SCHEMA: Schema = {
       type: Type.STRING,
       description: "An accessible, credible book, museum, or historical record.",
     },
+    image_search_query: {
+      type: Type.STRING,
+      description:
+        "A concise 2-6 word Wikipedia or Wikimedia Commons subject name (landmark, artifact, historical painting, or event) to look up an authentic archival image, e.g. 'Great Pyramid of Giza' or 'Antikythera mechanism'.",
+    },
     follow_up_prompts: {
       type: Type.ARRAY,
       items: { type: Type.STRING },
@@ -140,6 +145,7 @@ export const STORY_RESPONSE_SCHEMA: Schema = {
     "hook",
     "story_bullets",
     "source_credit",
+    "image_search_query",
     "follow_up_prompts",
     "quiz_questions",
   ],
@@ -189,7 +195,8 @@ Strict Guidelines:
 3. Provide 2 short follow_up_prompts (under 55 characters each) like "How did that work?" or "What happened next?".
 4. Provide 2 quiz_questions. At least ONE question MUST have location_pin.eligible = true with accurate real-world latitude/longitude coordinates and a helpful tier-calibrated geographic hint.
 5. Every quiz question MUST have exactly 4 distinct options and a valid correct_index between 0 and 3.
-6. Keep facts accurate and cite a real, accessible source in source_credit.`;
+6. Keep facts accurate and cite a real, accessible source in source_credit.
+7. Set image_search_query to the canonical Wikipedia / Wikimedia Commons subject name (e.g. 'Antikythera mechanism', 'Lascaux', 'Great Molasses Flood') so a genuine historical photo, painting, illustration, or artifact can be fetched.`;
 
   const buildConfig = (model: string) => {
     const supportsLowThinking = model.includes("3.8");
