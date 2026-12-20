@@ -87,12 +87,20 @@ export function PinDropDrawer({
         </div>
 
         {/* Tier-calibrated Geographic Clue */}
-        <div className="mb-3 flex items-start gap-2 rounded-2xl border border-gold-400/40 bg-amber-50/80 px-3.5 py-2.5 text-sm text-ink-700">
-          <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-gold-600" />
-          <div>
-            <span className="font-semibold text-ink-900">Clue: </span>
-            {locationPin.hint}
+        <div className="mb-3 flex flex-wrap items-start justify-between gap-2 rounded-2xl border border-gold-400/40 bg-amber-50/80 px-3.5 py-2.5 text-sm text-ink-700">
+          <div className="flex items-start gap-2">
+            <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-gold-600" />
+            <div>
+              <span className="font-semibold text-ink-900">Clue: </span>
+              {locationPin.hint}
+            </div>
           </div>
+          {!result && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/60 bg-amber-100/90 px-2.5 py-0.5 text-[11px] font-bold text-amber-950">
+              <span className="h-2.5 w-2.5 rounded-sm border border-[#B57B1C] bg-[#F4D990]" />
+              4 clue countries highlighted
+            </span>
+          )}
         </div>
 
         {/* Interactive Vector World Map */}
@@ -101,6 +109,10 @@ export function PinDropDrawer({
           showContinentLabels={tierCfg.showContinentLabels}
           interactive={!result}
           guessPin={guessPin}
+          clueTarget={{
+            latitude: locationPin.latitude,
+            longitude: locationPin.longitude,
+          }}
           targetPin={
             result
               ? {

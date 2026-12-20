@@ -1,7 +1,13 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { geoGraticule10, geoInterpolate, geoNaturalEarth1, geoPath } from "d3-geo";
+import {
+  geoContains,
+  geoGraticule10,
+  geoInterpolate,
+  geoNaturalEarth1,
+  geoPath,
+} from "d3-geo";
 import { feature } from "topojson-client";
 import type { Topology, GeometryCollection } from "topojson-specification";
 import worldAtlasRaw from "world-atlas/countries-110m.json";
@@ -14,6 +20,50 @@ import type { MeanwhileEvent, PassportStamp } from "@/types/game";
 
 const MAP_WIDTH = 960;
 const MAP_HEIGHT = 500;
+const SHOW_COUNTRY_NAMES_KEY = "facts_and_maps_show_country_names_v1";
+const COUNTRY_NAMES_EVENT = "factsmaps:country-names-toggle";
+
+const SHORT_COUNTRY_NAMES: Record<string, string> = {
+  "United States of America": "United States",
+  "United Kingdom": "United Kingdom",
+  "Dem. Rep. Congo": "DR Congo",
+  "Central African Rep.": "Central African Rep.",
+  "Bosnia and Herz.": "Bosnia",
+  "Dominican Rep.": "Dominican Rep.",
+  "S. Sudan": "South Sudan",
+  "Eq. Guinea": "Eq. Guinea",
+  "United Arab Emirates": "UAE",
+  "Czechia": "Czechia",
+  "North Macedonia": "N. Macedonia",
+  "Papua New Guinea": "Papua New Guinea",
+  "Solomon Is.": "Solomon Is.",
+  "Falkland Is.": "Falkland Is.",
+};
+
+/** Clean label anchor overrides for countries whose overseas territories or long arcs skew raw centroids */
+const COUNTRY_LABEL_OVERRIDES: Record<string, [number, number]> = {
+  "United States of America": [-98.5, 39.5],
+  France: [2.3, 46.7],
+  Russia: [94.0, 62.0],
+  Norway: [9.5, 61.3],
+  Canada: [-104.0, 57.5],
+  Indonesia: [114.0, -2.0],
+  Japan: [138.3, 36.2],
+  "United Kingdom": [-2.2, 54.4],
+  Chile: [-71.0, -35.5],
+  "New Zealand": [172.5, -42.0],
+  Malaysia: [102.2, 4.1],
+  Italy: [12.6, 42.8],
+  Greece: [22.3, 39.2],
+  Croatia: [15.8, 45.2],
+  Vietnam: [106.5, 16.0],
+  Sweden: [15.5, 62.0],
+  "South Africa": [24.0, -29.0],
+};
+
+function formatCountryDisplayName(name: string): string {
+  return SHORT_COUNTRY_NAMES[name] ?? name;
+}
 
 const CONTINENT_LABELS: Array<{ name: string; lng: number; lat: number }> = [
   { name: "NORTH AMERICA", lng: -101, lat: 46 },
@@ -53,6 +103,8 @@ interface WorldMapCanvasProps {
   interactive?: boolean;
   guessPin?: MapCoordinate | null;
   targetPin?: (MapCoordinate & { label: string }) | null;
+  /** Secret target coordinate in guess mode used ONLY to compute 4 highlighted clue countries & zoomed regional framing */
+  clueTarget?: MapCoordinate | null;
   revealed?: boolean;
   onSelectCoordinate?: (coord: MapCoordinate) => void;
   passportStamps?: PassportStamp[];
@@ -81,6 +133,7 @@ export function WorldMapCanvas({
   interactive = true,
   guessPin = null,
   targetPin = null,
+  clueTarget = null,
   revealed = false,
   onSelectCoordinate,
   passportStamps = [],
@@ -104,6 +157,38 @@ export function WorldMapCanvas({
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [exploredCountry, setExploredCountry] = useState<string | null>(null);
+  const [showCountryNames, setShowCountryNames] = useState(false);
+
+  // Sync "Show country names" preference across all maps & reloads
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const saved = window.localStorage.getItem(SHOW_COUNTRY_NAMES_KEY);
+      if (saved === "1") setShowCountryNames(true);
+    } catch {
+      // ignore storage errors
+    }
+
+    const onSync = (e: Event) => {
+      const detail = (e as CustomEvent<boolean>).detail;
+      if (typeof detail === "boolean") {
+        setShowCountryNames(detail);
+      }
+    };
+    window.addEventListener(COUNTRY_NAMES_EVENT, onSync);
+    return () => window.removeEventListener(COUNTRY_NAMES_EVENT, onSync);
+  }, []);
+
+  const handleToggleCountryNames = (checked: boolean) => {
+    setShowCountryNames(checked);
+    if (typeof window === "undefined") return;
+    try {
+      window.localStorage.setItem(SHOW_COUNTRY_NAMES_KEY, checked ? "1" : "0");
+    } catch {
+      // ignore storage errors
+    }
+    window.dispatchEvent(new CustomEvent(COUNTRY_NAMES_EVENT, { detail: checked }));
+  };
 
   const activePointersRef = useRef<Map<number, { x: number; y: number }>>(
     new Map()
@@ -129,7 +214,13 @@ export function WorldMapCanvas({
     moved: false,
   });
 
-  const { countries, projection, pathGenerator, graticulePath } = useMemo(() => {
+  const {
+    countries,
+    countryMeta,
+    projection,
+    pathGenerator,
+    graticulePath,
+  } = useMemo(() => {
     const topology = worldAtlasRaw as unknown as Topology<{
       countries: GeometryCollection<{ name?: string }>;
     }>;
@@ -142,8 +233,31 @@ export function WorldMapCanvas({
     const generator = geoPath(proj);
     const graticule = generator(geoGraticule10()) ?? "";
 
+    const meta = geoCountries.features.map((c, idx) => {
+      const rawName =
+        typeof c.properties?.name === "string" ? c.properties.name : null;
+      const override = rawName ? COUNTRY_LABEL_OVERRIDES[rawName] : undefined;
+      const overridePt = override ? proj(override) : null;
+      const centroid = overridePt ?? generator.centroid(c);
+      const area = generator.area(c);
+      const bounds = generator.bounds(c);
+      return {
+        key: String(c.id ?? idx),
+        feature: c,
+        rawName,
+        displayName: rawName ? formatCountryDisplayName(rawName) : null,
+        centroid:
+          Number.isFinite(centroid[0]) && Number.isFinite(centroid[1])
+            ? (centroid as [number, number])
+            : null,
+        area: Number.isFinite(area) ? area : 0,
+        bounds,
+      };
+    });
+
     return {
       countries: geoCountries.features,
+      countryMeta: meta,
       projection: proj,
       pathGenerator: generator,
       graticulePath: graticule,
@@ -209,6 +323,168 @@ export function WorldMapCanvas({
     setZoom(targetZoom);
     setPan(clampPan(desiredPanX, desiredPanY, targetZoom));
   }, [storyFocus, storyRegionViewport, projection, clampPan]);
+
+  // Compute 4 highlighted clue countries (true target country + 3 nearby regional neighbors)
+  // plus a nicely zoomed-in viewport framing all 4 countries without centering on the answer!
+  const clueSetup = useMemo(() => {
+    if (mode !== "guess" || !clueTarget) return null;
+    const targetLngLat: [number, number] = [
+      clueTarget.longitude,
+      clueTarget.latitude,
+    ];
+    const targetPt = projection(targetLngLat);
+    if (!targetPt) return null;
+
+    // 1. Identify the exact containing country (or closest landmass if slightly offshore)
+    let targetEntry = countryMeta.find(
+      (m) => m.rawName !== "Antarctica" && geoContains(m.feature, targetLngLat)
+    );
+    if (!targetEntry) {
+      let bestDist = Infinity;
+      for (const m of countryMeta) {
+        if (!m.centroid || m.rawName === "Antarctica" || m.area < 4) continue;
+        const dist = Math.hypot(
+          m.centroid[0] - targetPt[0],
+          m.centroid[1] - targetPt[1]
+        );
+        if (dist < bestDist) {
+          bestDist = dist;
+          targetEntry = m;
+        }
+      }
+    }
+    if (!targetEntry || !targetEntry.centroid) return null;
+
+    // 2. Gather regional neighbors sorted by distance from the target country
+    const neighbors = countryMeta
+      .filter(
+        (m) =>
+          m.key !== targetEntry!.key &&
+          m.rawName !== "Antarctica" &&
+          m.centroid !== null &&
+          m.area >= 16
+      )
+      .map((m) => ({
+        entry: m,
+        dist: Math.hypot(
+          m.centroid![0] - targetEntry!.centroid![0],
+          m.centroid![1] - targetEntry!.centroid![1]
+        ),
+      }))
+      .sort((a, b) => a.dist - b.dist);
+
+    // Deterministic shuffle within the regional pool of 10 closest countries so the 3 distractors feel natural and varied
+    const pool = neighbors.slice(0, 10).map((n) => n.entry);
+    let seed = Math.abs(
+      Math.round(clueTarget.latitude * 1000 + clueTarget.longitude * 137)
+    );
+    const nextRand = () => {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      return seed / 4294967296;
+    };
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(nextRand() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+
+    const distractors = pool.slice(0, 3);
+    const clueEntries = [targetEntry, ...distractors];
+    const highlightedKeys = new Set(clueEntries.map((e) => e.key));
+
+    // 3. Compute a clean zoomed-in bounding box framing all 4 clue countries
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+
+    for (const entry of clueEntries) {
+      const [[bx0, by0], [bx1, by1]] = entry.bounds;
+      const bw = bx1 - bx0;
+      const bh = by1 - by0;
+      // Avoid zooming all the way out if a huge / antimeridian-wrapping country (e.g. Russia, USA, Canada) is in the 4
+      if (!Number.isFinite(bw) || bw > 260 || bh > 180) {
+        const anchor =
+          entry.key === targetEntry.key
+            ? targetPt
+            : (entry.centroid ?? targetPt);
+        minX = Math.min(minX, anchor[0] - 58);
+        maxX = Math.max(maxX, anchor[0] + 58);
+        minY = Math.min(minY, anchor[1] - 38);
+        maxY = Math.max(maxY, anchor[1] + 38);
+      } else {
+        minX = Math.min(minX, bx0);
+        maxX = Math.max(maxX, bx1);
+        minY = Math.min(minY, by0);
+        maxY = Math.max(maxY, by1);
+      }
+    }
+
+    // Ensure the actual target pin point itself sits safely inside the framed box
+    minX = Math.min(minX, targetPt[0] - 24);
+    maxX = Math.max(maxX, targetPt[0] + 24);
+    minY = Math.min(minY, targetPt[1] - 20);
+    maxY = Math.max(maxY, targetPt[1] + 20);
+
+    const spanX = Math.max(120, (maxX - minX) * 1.45);
+    const spanY = Math.max(85, (maxY - minY) * 1.45);
+    const idealZoom = Math.min(
+      3.5,
+      Math.max(1.9, Math.min(MAP_WIDTH / spanX, MAP_HEIGHT / spanY))
+    );
+    const centerX = (minX + maxX) / 2;
+    const centerY = (minY + maxY) / 2;
+
+    return {
+      targetKey: targetEntry.key,
+      highlightedKeys,
+      zoom: Number(idealZoom.toFixed(2)),
+      centerX,
+      centerY,
+    };
+  }, [mode, clueTarget, countryMeta, projection]);
+
+  const focusClueCountries = useCallback(() => {
+    if (!clueSetup) return;
+    const desiredPanX = (MAP_WIDTH / 2 - clueSetup.centerX) * clueSetup.zoom;
+    const desiredPanY = (MAP_HEIGHT / 2 - clueSetup.centerY) * clueSetup.zoom;
+    setZoom(clueSetup.zoom);
+    setPan(clampPan(desiredPanX, desiredPanY, clueSetup.zoom));
+  }, [clueSetup, clampPan]);
+
+  // Automatically zoom cleanly into the 4 highlighted clue countries when Pin Drop opens
+  useEffect(() => {
+    if (mode !== "guess" || !clueSetup) return;
+    focusClueCountries();
+  }, [mode, clueSetup, focusClueCountries]);
+
+  // On Pin Drop reveal, ensure BOTH the player's pin and the true pin fit comfortably in view
+  useEffect(() => {
+    if (mode !== "guess" || !revealed || !guessPin || !targetPin) return;
+    const gPt = projection([guessPin.longitude, guessPin.latitude]);
+    const tPt = projection([targetPin.longitude, targetPin.latitude]);
+    if (!gPt || !tPt) return;
+
+    const minX = Math.min(gPt[0], tPt[0]);
+    const maxX = Math.max(gPt[0], tPt[0]);
+    const minY = Math.min(gPt[1], tPt[1]);
+    const maxY = Math.max(gPt[1], tPt[1]);
+    const spanX = Math.max(150, (maxX - minX) * 1.6);
+    const spanY = Math.max(100, (maxY - minY) * 1.7);
+    const fitZoom = Math.min(
+      3.3,
+      Math.max(1, Math.min(MAP_WIDTH / spanX, MAP_HEIGHT / spanY))
+    );
+    const centerX = (minX + maxX) / 2;
+    const centerY = (minY + maxY) / 2;
+    setZoom(Number(fitZoom.toFixed(2)));
+    setPan(
+      clampPan(
+        (MAP_WIDTH / 2 - centerX) * fitZoom,
+        (MAP_HEIGHT / 2 - centerY) * fitZoom,
+        fitZoom
+      )
+    );
+  }, [mode, revealed, guessPin, targetPin, projection, clampPan]);
 
   // Reset camera & explored country smoothly when switching to a different story
   useEffect(() => {
@@ -484,6 +760,84 @@ export function WorldMapCanvas({
     return results;
   }, [mode, meanwhileAnchor, meanwhileEvents, selectedMeanwhileId, projection]);
 
+  // Collision-culled country labels rendered when the user checks "Show country names"
+  const visibleCountryLabels = useMemo(() => {
+    if (!showCountryNames) return [];
+
+    const cx = MAP_WIDTH / 2;
+    const cy = MAP_HEIGHT / 2;
+    const minAreaForZoom =
+      zoom >= 3.0 ? 8 : zoom >= 2.2 ? 22 : zoom >= 1.5 ? 65 : 160;
+
+    // Sort so highlighted clue countries & selected country always get priority, followed by largest landmasses
+    const sorted = [...countryMeta]
+      .filter((m) => m.displayName && m.centroid && m.rawName !== "Antarctica")
+      .sort((a, b) => {
+        const aClue = clueSetup?.highlightedKeys.has(a.key) ? 1 : 0;
+        const bClue = clueSetup?.highlightedKeys.has(b.key) ? 1 : 0;
+        if (aClue !== bClue) return bClue - aClue;
+        const aSel = selectedCountry && a.rawName === selectedCountry ? 1 : 0;
+        const bSel = selectedCountry && b.rawName === selectedCountry ? 1 : 0;
+        if (aSel !== bSel) return bSel - aSel;
+        return b.area - a.area;
+      });
+
+    const placedBoxes: Array<{
+      x0: number;
+      y0: number;
+      x1: number;
+      y1: number;
+    }> = [];
+    const labels: Array<{
+      key: string;
+      text: string;
+      x: number;
+      y: number;
+      isClue: boolean;
+    }> = [];
+
+    for (const m of sorted) {
+      const isClue = Boolean(clueSetup?.highlightedKeys.has(m.key));
+      const isSel = Boolean(selectedCountry && m.rawName === selectedCountry);
+      if (!isClue && !isSel && m.area < minAreaForZoom) continue;
+
+      const [bx, by] = m.centroid!;
+      // Convert base SVG coordinate to current screen SVG coordinate to check visibility & overlap
+      const sx = (bx - cx) * zoom + cx + pan.x;
+      const sy = (by - cy) * zoom + cy + pan.y;
+      if (sx < 14 || sx > MAP_WIDTH - 14 || sy < 14 || sy > MAP_HEIGHT - 14) {
+        continue;
+      }
+
+      const fontSize = isClue ? 9.5 : 8.2;
+      const halfW = (m.displayName!.length * (fontSize * 0.54)) / 2 + 4;
+      const halfH = fontSize * 0.65 + 2;
+      const box = {
+        x0: sx - halfW,
+        y0: sy - halfH,
+        x1: sx + halfW,
+        y1: sy + halfH,
+      };
+
+      const collides = placedBoxes.some(
+        (p) =>
+          !(box.x1 < p.x0 || box.x0 > p.x1 || box.y1 < p.y0 || box.y0 > p.y1)
+      );
+      if (collides && !isClue) continue;
+
+      placedBoxes.push(box);
+      labels.push({
+        key: m.key,
+        text: m.displayName!,
+        x: bx,
+        y: by,
+        isClue,
+      });
+    }
+
+    return labels;
+  }, [showCountryNames, countryMeta, clueSetup, selectedCountry, zoom, pan]);
+
   const cx = MAP_WIDTH / 2;
   const cy = MAP_HEIGHT / 2;
   const transformAttr = `translate(${cx + pan.x}, ${cy + pan.y}) scale(${zoom}) translate(${-cx}, ${-cy})`;
@@ -559,6 +913,7 @@ export function WorldMapCanvas({
           {countries.map((country, idx) => {
             const d = pathGenerator(country);
             if (!d) return null;
+            const countryKey = String(country.id ?? idx);
             const countryName =
               typeof country.properties?.name === "string"
                 ? country.properties.name
@@ -570,29 +925,57 @@ export function WorldMapCanvas({
               (mode === "timeline" &&
                 countryName !== null &&
                 (selectedCountry === countryName || exploredCountry === countryName));
+            const isClueCountry =
+              mode === "guess" &&
+              Boolean(clueSetup?.highlightedKeys.has(countryKey));
+            const isRevealedTargetCountry =
+              mode === "guess" &&
+              revealed &&
+              clueSetup?.targetKey === countryKey;
 
-            return (
-              <path
-                key={String(country.id ?? idx)}
-                d={d}
-                fill={
-                  mode === "timeline" && selectedCountry === countryName
+            const fillColor = isRevealedTargetCountry
+              ? "#BDE3D3"
+              : isClueCountry && !revealed
+                ? "#F4D990"
+                : isClueCountry && revealed
+                  ? "#F3E5BE"
+                  : mode === "timeline" && selectedCountry === countryName
                     ? "#DFC69B"
                     : isExplored
                       ? "#E6D4B3"
-                      : "#F4ECDC"
-                }
-                stroke={
-                  mode === "timeline" && selectedCountry === countryName
-                    ? "#8C652D"
-                    : isExplored
-                      ? "#9E845A"
-                      : "#C9BA9C"
-                }
-                strokeWidth={(isExplored ? 1.15 : 0.75) * invScale}
-                className={`transition-colors duration-150 hover:fill-[#EFE3CA] ${
-                  mode === "timeline" ? "cursor-pointer" : ""
-                }`}
+                      : "#F4ECDC";
+
+            const strokeColor = isRevealedTargetCountry
+              ? "#1B5B5A"
+              : isClueCountry && !revealed
+                ? "#B57B1C"
+                : mode === "timeline" && selectedCountry === countryName
+                  ? "#8C652D"
+                  : isExplored
+                    ? "#9E845A"
+                    : "#C9BA9C";
+
+            const strokeWidth =
+              (isRevealedTargetCountry
+                ? 1.65
+                : isClueCountry && !revealed
+                  ? 1.35
+                  : isExplored
+                    ? 1.15
+                    : 0.75) * invScale;
+
+            return (
+              <path
+                key={countryKey}
+                d={d}
+                fill={fillColor}
+                stroke={strokeColor}
+                strokeWidth={strokeWidth}
+                className={`transition-colors duration-150 ${
+                  isClueCountry && !revealed
+                    ? "hover:fill-[#F0CE74]"
+                    : "hover:fill-[#EFE3CA]"
+                } ${mode === "timeline" ? "cursor-pointer" : ""}`}
                 onMouseEnter={() => {
                   if ((mode === "story" || mode === "timeline") && countryName) {
                     setExploredCountry(countryName);
@@ -624,6 +1007,27 @@ export function WorldMapCanvas({
               />
             );
           })}
+
+          {/* Optional Country Names Layer (toggled via "Show country names" checkbox) */}
+          {showCountryNames &&
+            visibleCountryLabels.map((lbl) => (
+              <text
+                key={`lbl-${lbl.key}`}
+                x={lbl.x}
+                y={lbl.y}
+                textAnchor="middle"
+                dominantBaseline="central"
+                fill={lbl.isClue ? "#5B3B0A" : "#3E3830"}
+                stroke="#FAF5EB"
+                strokeWidth={(lbl.isClue ? 3.2 : 2.6) * invScale}
+                paintOrder="stroke"
+                fontSize={(lbl.isClue ? 9.5 : 8.2) * invScale}
+                fontWeight={lbl.isClue ? 800 : 600}
+                className="pointer-events-none select-none font-sans"
+              >
+                {lbl.text}
+              </text>
+            ))}
 
           {/* Friendly continent labels (Tier 1 Little Explorer & Passport) */}
           {showContinentLabels &&
@@ -1054,10 +1458,14 @@ export function WorldMapCanvas({
 
       {/* Top-left floating status / country explorer pill */}
       {mode === "guess" && !revealed && (
-        <div className="pointer-events-none absolute left-3 top-3 rounded-full border border-parchment-300/80 bg-parchment-50/90 px-3 py-1 text-xs font-medium text-ink-700 shadow-sm backdrop-blur">
-          {guessPin
-            ? "Pin placed! Tap anywhere to adjust, or Lock In Pin"
-            : "Tap anywhere on the map to drop your pin"}
+        <div className="pointer-events-none absolute left-3 top-3 flex max-w-[85%] flex-wrap items-center gap-1.5">
+          <span className="rounded-full border border-parchment-300/80 bg-parchment-50/95 px-3 py-1 text-xs font-medium text-ink-700 shadow-sm backdrop-blur">
+            {guessPin
+              ? "Pin placed! Tap anywhere to adjust, or Lock In Pin"
+              : clueSetup
+                ? "4 clue countries highlighted in gold — tap one to drop your pin"
+                : "Tap anywhere on the map to drop your pin"}
+          </span>
         </div>
       )}
 
@@ -1093,8 +1501,37 @@ export function WorldMapCanvas({
         </div>
       )}
 
+      {/* Bottom-left "Show country names" helper checkbox (works across all maps) */}
+      <label
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={(e) => e.stopPropagation()}
+        className="absolute bottom-3 left-3 inline-flex cursor-pointer items-center gap-2 rounded-xl border border-parchment-300/90 bg-parchment-50/95 px-3 py-1.5 text-xs font-semibold text-ink-800 shadow-sm backdrop-blur transition hover:border-atlas-500/70"
+      >
+        <input
+          type="checkbox"
+          checked={showCountryNames}
+          onChange={(e) => handleToggleCountryNames(e.target.checked)}
+          className="h-3.5 w-3.5 cursor-pointer rounded border-parchment-400 accent-atlas-600"
+        />
+        <span>Show country names</span>
+      </label>
+
       {/* Bottom-right map controls (Focus + World View + Zoom) */}
       <div className="absolute bottom-3 right-3 flex items-center gap-1 rounded-xl border border-parchment-300/90 bg-parchment-50/95 p-1 shadow-sm backdrop-blur">
+        {mode === "guess" && clueSetup && !revealed && (
+          <>
+            <button
+              type="button"
+              onClick={focusClueCountries}
+              aria-label="Zoom to 4 clue countries"
+              className="inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-bold text-amber-900 transition hover:bg-amber-100"
+            >
+              <Crosshair className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">4 Clues</span>
+            </button>
+            <div className="mx-0.5 h-5 w-px bg-parchment-300" />
+          </>
+        )}
         {mode === "story" && storyFocus && (
           <>
             <button
