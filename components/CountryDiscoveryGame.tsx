@@ -11,6 +11,7 @@ import {
   Globe2,
   Loader2,
   MapPin,
+  Search,
   Shuffle,
   Sparkles,
   Star,
@@ -18,13 +19,17 @@ import {
   Trophy,
   Volume2,
   VolumeX,
+  X,
   XCircle,
 } from "lucide-react";
 import { AnimatedCounter } from "@/components/AnimatedCounter";
 import { CountryFlag } from "@/components/CountryFlag";
 import { TierSelector } from "@/components/TierSelector";
 import { WorldMapCanvas, type MapCoordinate } from "@/components/WorldMapCanvas";
-import { fetchStoryAudioBlob } from "@/lib/api";
+import {
+  fetchEnrichedCountryProfile,
+  fetchStoryAudioBlob,
+} from "@/lib/api";
 import {
   COUNTRY_PROFILES,
   COUNTRY_REGIONS,
@@ -84,10 +89,14 @@ export function CountryDiscoveryGame({
   onCountryQuizCompleted,
 }: CountryDiscoveryGameProps) {
   const [regionFilter, setRegionFilter] = useState<string>("All");
+  const [searchQuery, setSearchQuery] = useState("");
   const [phase, setPhase] = useState<GamePhase>("tiles");
   const [selectedCountry, setSelectedCountry] = useState<CountryProfile | null>(
     null
   );
+  const [enrichingCountry, setEnrichingCountry] = useState(false);
+  const enrichedCacheRef = useRef<Map<string, CountryProfile>>(new Map());
+  const enrichAbortRef = useRef<AbortController | null>(null);
 
   // 5-step spoiler-free quiz state
   // Step 0: Flag pick | Step 1: Capital name | Step 2: Fact recall | Step 3: Capital Pin Drop | Step 4: Major City Pin Drop
@@ -150,6 +159,7 @@ export function CountryDiscoveryGame({
   useEffect(() => {
     return () => {
       stopAudio();
+      enrichAbortRef.current?.abort();
       if (audioCtxRef.current) {
         void audioCtxRef.current.close().catch(() => {});
       }
@@ -162,11 +172,70 @@ export function CountryDiscoveryGame({
     }
   };
 
+  const loadCountryForStudy = useCallback(
+    async (country: CountryProfile, tier: TierId) => {
+      stopAudio();
+      enrichAbortRef.current?.abort();
+
+      if (country.hasCuratedDeepProfile) {
+        setSelectedCountry(country);
+        setEnrichingCountry(false);
+        setPhase("study");
+        scrollTop();
+        return;
+      }
+
+      const cacheKey = `${country.id}::${tier}`;
+      const cached = enrichedCacheRef.current.get(cacheKey);
+      if (cached) {
+        setSelectedCountry(cached);
+        setEnrichingCountry(false);
+        setPhase("study");
+        scrollTop();
+        return;
+      }
+
+      // Immediately open the verified baseline country card, then enrich cities & facts seamlessly
+      setSelectedCountry(country);
+      setPhase("study");
+      setEnrichingCountry(true);
+      scrollTop();
+
+      const controller = new AbortController();
+      enrichAbortRef.current = controller;
+      try {
+        const enriched = await fetchEnrichedCountryProfile({
+          countryId: country.id,
+          tier,
+          signal: controller.signal,
+        });
+        if (controller.signal.aborted) return;
+        enrichedCacheRef.current.set(cacheKey, enriched);
+        setSelectedCountry(enriched);
+      } catch {
+        // Baseline country card remains fully playable offline
+      } finally {
+        if (!controller.signal.aborted) {
+          setEnrichingCountry(false);
+        }
+      }
+    },
+    [stopAudio]
+  );
+
+  // Recalibrate non-curated countries cleanly if the player switches Discovery Tier while studying
+  const prevTierRef = useRef<TierId>(activeTier);
+  useEffect(() => {
+    if (prevTierRef.current !== activeTier) {
+      prevTierRef.current = activeTier;
+      if (phase === "study" && selectedCountry && !selectedCountry.hasCuratedDeepProfile) {
+        void loadCountryForStudy(selectedCountry, activeTier);
+      }
+    }
+  }, [activeTier, phase, selectedCountry, loadCountryForStudy]);
+
   const openCountryStudy = (country: CountryProfile) => {
-    stopAudio();
-    setSelectedCountry(country);
-    setPhase("study");
-    scrollTop();
+    void loadCountryForStudy(country, activeTier);
   };
 
   const openSurpriseCountry = () => {
@@ -178,9 +247,12 @@ export function CountryDiscoveryGame({
 
   const startCountryQuiz = (country: CountryProfile) => {
     stopAudio();
-    // Pick one of the 3 non-capital major cities for Step 5's inside-border City Pin Drop
-    const cityIdx = Math.floor(Math.random() * country.cities.length);
-    setQuizTargetCity(country.cities[cityIdx] ?? country.cities[0]);
+    // Pick one of the non-capital major cities for Step 5's inside-border City Pin Drop (if available)
+    const cityIdx =
+      country.cities.length > 0
+        ? Math.floor(Math.random() * country.cities.length)
+        : -1;
+    setQuizTargetCity(cityIdx >= 0 ? country.cities[cityIdx] : null);
     setQuizStep(0);
     setSelectedFlagId(null);
     setSelectedCapitalName(null);
@@ -279,11 +351,28 @@ export function CountryDiscoveryGame({
 
   const capitalChoices = useMemo(() => {
     if (!selectedCountry) return [];
-    const allNames = [
-      selectedCountry.capital.name,
-      ...selectedCountry.cities.map((c) => c.name),
-    ];
-    return shuffleDeterministic(allNames, `${selectedCountry.id}-cap`);
+    const uniqueNames = new Set<string>([selectedCountry.capital.name]);
+    for (const c of selectedCountry.cities) {
+      if (uniqueNames.size < 4) uniqueNames.add(c.name);
+    }
+    // If an offline microstate/baseline country has fewer than 3 extra cities, pad with regional capitals
+    if (uniqueNames.size < 4) {
+      const regionalCaps = COUNTRY_PROFILES.filter(
+        (p) =>
+          p.id !== selectedCountry.id && p.region === selectedCountry.region
+      ).map((p) => p.capital.name);
+      for (const cap of shuffleDeterministic(
+        regionalCaps,
+        `${selectedCountry.id}-pad`
+      )) {
+        if (uniqueNames.size >= 4) break;
+        uniqueNames.add(cap);
+      }
+    }
+    return shuffleDeterministic(
+      Array.from(uniqueNames),
+      `${selectedCountry.id}-cap`
+    );
   }, [selectedCountry]);
 
   const factOptionsShuffled = useMemo(() => {
@@ -295,13 +384,26 @@ export function CountryDiscoveryGame({
     return shuffleDeterministic(raw, `${selectedCountry.id}-fact`);
   }, [selectedCountry]);
 
-  const filteredCountries = useMemo(
-    () =>
-      regionFilter === "All"
-        ? COUNTRY_PROFILES
-        : COUNTRY_PROFILES.filter((c) => c.region === regionFilter),
-    [regionFilter]
-  );
+  const regionCounts = useMemo(() => {
+    const counts: Record<string, number> = { All: COUNTRY_PROFILES.length };
+    for (const c of COUNTRY_PROFILES) {
+      counts[c.region] = (counts[c.region] ?? 0) + 1;
+    }
+    return counts;
+  }, []);
+
+  const filteredCountries = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return COUNTRY_PROFILES.filter((c) => {
+      if (regionFilter !== "All" && c.region !== regionFilter) return false;
+      if (!q) return true;
+      return (
+        c.name.toLowerCase().includes(q) ||
+        c.capital.name.toLowerCase().includes(q) ||
+        (c.subregion ?? "").toLowerCase().includes(q)
+      );
+    });
+  }, [regionFilter, searchQuery]);
 
   const handleLockInPinDrop = (targetCity: CountryCity) => {
     if (!selectedCountry || !guessPin || pinRevealed) return;
@@ -329,7 +431,9 @@ export function CountryDiscoveryGame({
 
   const handleAdvanceQuizStep = () => {
     if (!selectedCountry) return;
-    if (quizStep < 4) {
+    const hasSecondCityStep = Boolean(quizTargetCity);
+    const lastStepIndex = hasSecondCityStep ? 4 : 3;
+    if (quizStep < lastStepIndex) {
       setQuizStep((s) => s + 1);
       setGuessPin(null);
       setPinRevealed(false);
@@ -338,12 +442,16 @@ export function CountryDiscoveryGame({
       return;
     }
 
-    // Complete 5-step Country Quiz!
+    // Complete Country Quiz!
     const capXp = capitalPinOutcome?.xpEarned ?? 10;
-    const cityXp = cityPinOutcome?.xpEarned ?? 10;
+    const cityXp = hasSecondCityStep ? (cityPinOutcome?.xpEarned ?? 10) : 0;
     const mcXp = mcCorrectCount * 20;
     const flawlessBonus =
-      mcCorrectCount === 3 && capXp >= 36 && cityXp >= 36 ? 50 : 0;
+      mcCorrectCount === 3 &&
+      capXp >= 36 &&
+      (!hasSecondCityStep || cityXp >= 36)
+        ? 50
+        : 0;
     const recallXpEarned = mcXp + capXp + cityXp + flawlessBonus;
     const discoveryXpEarned = 10;
 
@@ -352,8 +460,8 @@ export function CountryDiscoveryGame({
       countryName: selectedCountry.name,
       recallXpEarned,
       discoveryXpEarned,
-      correctCount: mcCorrectCount + 2,
-      totalCount: 5,
+      correctCount: mcCorrectCount + (hasSecondCityStep ? 2 : 1),
+      totalCount: hasSecondCityStep ? 5 : 4,
     });
     setTotalXpAwarded(awarded);
     setPhase("summary");
@@ -374,6 +482,7 @@ export function CountryDiscoveryGame({
           <div className="mx-auto mb-4 flex justify-center">
             <CountryFlag
               countryId={selectedCountry.id}
+              iso2={selectedCountry.iso2}
               countryName={selectedCountry.name}
               className="h-20 w-[120px]"
             />
@@ -453,7 +562,7 @@ export function CountryDiscoveryGame({
               className="inline-flex items-center justify-center gap-2 rounded-2xl border border-parchment-300 bg-parchment-100 px-6 py-3 text-sm font-bold text-ink-900 transition hover:bg-parchment-200"
             >
               <Globe2 className="h-4 w-4 text-atlas-600" />
-              All 24 Country Tiles
+              All {COUNTRY_PROFILES.length} Country Tiles
             </button>
           </div>
         </motion.div>
@@ -575,6 +684,7 @@ export function CountryDiscoveryGame({
                   >
                     <CountryFlag
                       countryId={choice.id}
+                      iso2={choice.iso2}
                       countryName={answered ? choice.name : "Flag option"}
                       className="h-20 w-[120px] sm:h-24 sm:w-[144px]"
                     />
@@ -805,6 +915,7 @@ export function CountryDiscoveryGame({
               </div>
               <CountryFlag
                 countryId={selectedCountry.id}
+                iso2={selectedCountry.iso2}
                 countryName={selectedCountry.name}
                 className="h-10 w-[60px]"
               />
@@ -902,7 +1013,7 @@ export function CountryDiscoveryGame({
                     onClick={handleAdvanceQuizStep}
                     className="inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl bg-ink-900 px-5 py-3 text-sm font-bold text-parchment-50 transition hover:bg-ink-700"
                   >
-                    {quizStep === 3
+                    {quizStep === 3 && quizTargetCity
                       ? "Next: Locate Another City"
                       : "See Final Score"}
                     <ArrowRight className="h-4 w-4" />
@@ -975,13 +1086,22 @@ export function CountryDiscoveryGame({
             <div className="flex items-center gap-4">
               <CountryFlag
                 countryId={selectedCountry.id}
+                iso2={selectedCountry.iso2}
                 countryName={selectedCountry.name}
                 className="h-16 w-24 shrink-0 sm:h-20 sm:w-[120px]"
               />
               <div>
-                <span className="inline-flex items-center gap-1 rounded-full bg-atlas-100 px-2.5 py-0.5 text-[11px] font-bold text-atlas-800">
-                  {selectedCountry.region}
-                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-atlas-100 px-2.5 py-0.5 text-[11px] font-bold text-atlas-800">
+                    {selectedCountry.subregion ?? selectedCountry.region}
+                  </span>
+                  {enrichingCountry && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                      Loading local cities &amp; flag story...
+                    </span>
+                  )}
+                </div>
                 <h1 className="mt-1 font-serif text-2xl font-extrabold text-ink-900 sm:text-3xl">
                   {selectedCountry.name}
                 </h1>
@@ -1129,7 +1249,7 @@ export function CountryDiscoveryGame({
           <div className="max-w-2xl space-y-2">
             <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-gold-400">
               <Flag className="h-3.5 w-3.5" />
-              24 Countries • Flags, Capitals, Facts &amp; Border Maps
+              All {COUNTRY_PROFILES.length} Countries • Flags, Capitals, Facts &amp; Border Maps
             </div>
             <h1 className="font-serif text-2xl font-extrabold leading-tight sm:text-4xl">
               Discover Countries: Cities, Facts, &amp; Flags
@@ -1181,82 +1301,127 @@ export function CountryDiscoveryGame({
         <TierSelector activeTier={activeTier} onChangeTier={onChangeTier} />
       </section>
 
-      {/* Region Filter Pills */}
-      <div className="flex flex-wrap items-center gap-2">
-        {COUNTRY_REGIONS.map((region) => {
-          const active = regionFilter === region;
-          return (
+      {/* Search & Region Filter Controls for all 197 Countries */}
+      <div className="space-y-3">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={`Search all ${COUNTRY_PROFILES.length} countries or capitals (e.g., Iceland, Nairobi, Bhutan, Brazil)...`}
+            className="w-full rounded-2xl border border-parchment-300 bg-parchment-50 py-3 pl-11 pr-10 text-sm text-ink-900 placeholder:text-ink-400 focus:border-atlas-500 focus:outline-none"
+          />
+          {searchQuery && (
             <button
-              key={region}
               type="button"
-              onClick={() => setRegionFilter(region)}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
-                active
-                  ? "bg-ink-900 text-parchment-50 shadow-xs"
-                  : "border border-parchment-300 bg-parchment-50 text-ink-700 hover:border-atlas-500"
-              }`}
+              onClick={() => setSearchQuery("")}
+              aria-label="Clear search"
+              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-ink-400 hover:bg-parchment-200 hover:text-ink-900"
             >
-              {region}
+              <X className="h-4 w-4" />
             </button>
-          );
-        })}
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {COUNTRY_REGIONS.map((region) => {
+            const active = regionFilter === region;
+            const count = regionCounts[region] ?? 0;
+            return (
+              <button
+                key={region}
+                type="button"
+                onClick={() => setRegionFilter(region)}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                  active
+                    ? "bg-ink-900 text-parchment-50 shadow-xs"
+                    : "border border-parchment-300 bg-parchment-50 text-ink-700 hover:border-atlas-500"
+                }`}
+              >
+                {region} ({count})
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Country Tile Grid */}
-      <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-        {filteredCountries.map((country) => {
-          const isMastered = masteredSet.has(country.id);
-          return (
-            <button
-              key={country.id}
-              type="button"
-              onClick={() => openCountryStudy(country)}
-              className={`group flex flex-col justify-between rounded-2xl border bg-parchment-50 p-4 text-left shadow-2xs transition hover:-translate-y-0.5 hover:border-atlas-500 hover:shadow-md ${
-                isMastered ? "border-emerald-300" : "border-parchment-300"
-              }`}
-            >
-              <div className="flex items-start justify-between gap-3">
-                <CountryFlag
-                  countryId={country.id}
-                  countryName={country.name}
-                  className="h-14 w-[84px] shrink-0"
-                />
-                {isMastered ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-800">
-                    <CheckCircle2 className="h-3 w-3" />
-                    Mastered
-                  </span>
-                ) : (
-                  <span className="rounded-full bg-parchment-200/80 px-2.5 py-0.5 text-[10px] font-bold text-ink-600">
-                    {country.region}
-                  </span>
-                )}
-              </div>
-
-              <div className="mt-3">
-                <h2 className="font-serif text-lg font-extrabold text-ink-900 group-hover:text-atlas-800">
-                  {country.name}
-                </h2>
-                <div className="mt-1 text-xs text-ink-600">
-                  ★ {country.capital.name} •{" "}
-                  {country.cities.map((c) => c.name).join(", ")}
+      {filteredCountries.length === 0 ? (
+        <div className="rounded-3xl border border-parchment-300 bg-parchment-50 p-8 text-center">
+          <p className="text-sm font-semibold text-ink-700">
+            No countries matched &ldquo;{searchQuery}&rdquo;.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setSearchQuery("");
+              setRegionFilter("All");
+            }}
+            className="mt-3 rounded-xl bg-ink-900 px-4 py-2 text-xs font-bold text-parchment-50"
+          >
+            Show All {COUNTRY_PROFILES.length} Countries
+          </button>
+        </div>
+      ) : (
+        <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+          {filteredCountries.map((country) => {
+            const isMastered = masteredSet.has(country.id);
+            return (
+              <button
+                key={country.id}
+                type="button"
+                onClick={() => openCountryStudy(country)}
+                className={`group flex flex-col justify-between rounded-2xl border bg-parchment-50 p-4 text-left shadow-2xs transition hover:-translate-y-0.5 hover:border-atlas-500 hover:shadow-md ${
+                  isMastered ? "border-emerald-300" : "border-parchment-300"
+                }`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <CountryFlag
+                    countryId={country.id}
+                    iso2={country.iso2}
+                    countryName={country.name}
+                    className="h-14 w-[84px] shrink-0"
+                  />
+                  {isMastered ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-800">
+                      <CheckCircle2 className="h-3 w-3" />
+                      Mastered
+                    </span>
+                  ) : (
+                    <span className="rounded-full bg-parchment-200/80 px-2.5 py-0.5 text-[10px] font-bold text-ink-600">
+                      {country.region}
+                    </span>
+                  )}
                 </div>
-              </div>
 
-              <div className="mt-3.5 flex items-center justify-between border-t border-parchment-200 pt-2.5 text-xs font-bold text-atlas-700">
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-ink-500">
-                  <Compass className="h-3.5 w-3.5" />
-                  Study &amp; 5-Round Quiz
-                </span>
-                <span className="inline-flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
-                  Explore
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </span>
-              </div>
-            </button>
-          );
-        })}
-      </div>
+                <div className="mt-3">
+                  <h2 className="font-serif text-lg font-extrabold text-ink-900 group-hover:text-atlas-800">
+                    {country.name}
+                  </h2>
+                  <div className="mt-1 truncate text-xs text-ink-600">
+                    ★ {country.capital.name}
+                    {country.cities.length > 0
+                      ? ` • ${country.cities.map((c) => c.name).join(", ")}`
+                      : ` • ${country.subregion ?? country.region}`}
+                  </div>
+                </div>
+
+                <div className="mt-3.5 flex items-center justify-between border-t border-parchment-200 pt-2.5 text-xs font-bold text-atlas-700">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-ink-500">
+                    <Compass className="h-3.5 w-3.5" />
+                    Study &amp; Quiz
+                  </span>
+                  <span className="inline-flex items-center gap-1 transition-transform group-hover:translate-x-0.5">
+                    Explore
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

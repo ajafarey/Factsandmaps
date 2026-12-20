@@ -24,6 +24,7 @@ import { StoryDeckCard } from "@/components/StoryDeckCard";
 import { TierSelector } from "@/components/TierSelector";
 import { TimelineExplorer } from "@/components/TimelineExplorer";
 import { fetchNewStory } from "@/lib/api";
+import { buildExclusionTokensForStory, isDuplicateStory } from "@/lib/dedup";
 import { getStoryLocation, type PinDropResult } from "@/lib/geo";
 import { chooseRecommendationDirective } from "@/lib/interests";
 import {
@@ -38,6 +39,7 @@ import {
   recordQuizAnswer,
   recordQuizCompleted,
   recordStoryCompleted,
+  recordStoryKnownAndSkipped,
   recordStoryOpened,
   resetInterestPreferences,
   selectPrioritizedMemoryQuizItems,
@@ -261,11 +263,16 @@ export function FactsMapsApp() {
         scrollToPageTop();
       }
 
-      // Instant 0ms swap if we already prefetched a story for this tier!
+      // Instant 0ms swap if we already prefetched an unseen story for this tier!
       if (
         !hasTopic &&
         prefetchedRef.current &&
-        prefetchedRef.current.tier === tier
+        prefetchedRef.current.tier === tier &&
+        !isDuplicateStory(
+          prefetchedRef.current.story.title,
+          prefetchedRef.current.story.image_search_query,
+          progressRef.current.seenTitles
+        )
       ) {
         const ready = prefetchedRef.current;
         prefetchedRef.current = null;
@@ -529,20 +536,54 @@ export function FactsMapsApp() {
   const handleSkipStory = useCallback(
     (story: StoryCard) => {
       const loc = getStoryLocation(story);
-      updateProgress((prev) =>
-        recordInterestSignal(prev, {
-          type: "story_skipped",
-          story,
-          region: loc?.region,
-        })
+      const nextProgress = recordStoryKnownAndSkipped(
+        progressRef.current,
+        story,
+        loc?.region
       );
-      // Replace current card without counting it toward completion XP
-      setStoryBatch((prev) => prev.filter((s) => s.id !== story.id));
+      progressRef.current = nextProgress;
+      setProgress(nextProgress);
+      void storageAdapter.saveProgress(nextProgress);
+
+      // Discard stale prefetch if it overlaps the known/seen list
+      if (
+        prefetchedRef.current &&
+        isDuplicateStory(
+          prefetchedRef.current.story.title,
+          prefetchedRef.current.story.image_search_query,
+          nextProgress.seenTitles
+        )
+      ) {
+        prefetchedRef.current = null;
+      }
+
+      // Remove skipped story from the Discovery Quiz batch so it NEVER counts toward the quiz
+      setStoryBatch((prev) =>
+        prev.filter(
+          (s) =>
+            s.id !== story.id &&
+            normalizeKey(s.title) !== normalizeKey(story.title)
+        )
+      );
+
+      // Also pass its exclusion tokens right into the next story load
+      const extraSeen = buildExclusionTokensForStory(story);
+      progressRef.current = {
+        ...nextProgress,
+        seenTitles: Array.from(
+          new Set([...nextProgress.seenTitles, ...extraSeen])
+        ).slice(-500),
+      };
+
       void loadStory(progressRef.current.activeTier, {
         topic: topicInput.trim() || undefined,
+        clearCurrentWhileLoading: true,
+        loadingLabel: "Got it — finding a brand-new story you haven't seen yet...",
+        scrollTopOnStart: true,
+        scrollTopOnComplete: true,
       });
     },
-    [loadStory, topicInput, updateProgress]
+    [loadStory, topicInput]
   );
 
   const handleExploreCountry = useCallback(

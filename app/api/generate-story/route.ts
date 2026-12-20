@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { pickCuratedStory } from "@/lib/curated-stories";
+import { isDuplicateStory } from "@/lib/dedup";
 import { generateStoryWithGemini, isGeminiConfigured } from "@/lib/gemini";
 import {
   buildFallbackRippleStory,
@@ -142,12 +143,29 @@ export async function POST(request: NextRequest) {
 
     if (isGeminiConfigured()) {
       try {
-        const story = await generateStoryWithGemini(
+        let story = await generateStoryWithGemini(
           tier,
           excludeTitles,
           topic,
           recommendationHint
         );
+        // Strict anti-repeat guard: if an open discovery story overlaps a seen/known topic at ANY tier, retry once with explicit rejection
+        if (
+          story &&
+          !topic &&
+          excludeTitles.length > 0 &&
+          isDuplicateStory(story.title, story.image_search_query, excludeTitles)
+        ) {
+          const retryStory = await generateStoryWithGemini(
+            tier,
+            [...excludeTitles, story.title, story.image_search_query ?? ""].filter(Boolean),
+            undefined,
+            `The previous draft "${story.title}" repeated a topic the player already knows. Pick a COMPLETELY DIFFERENT historical event, person, or invention from a different continent and century.`
+          );
+          if (retryStory) {
+            story = retryStory;
+          }
+        }
         if (story) {
           const enriched = await attachAuthenticImage(story);
           return NextResponse.json(enriched, {

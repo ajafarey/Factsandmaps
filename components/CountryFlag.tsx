@@ -1,23 +1,55 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 
 interface CountryFlagProps {
   countryId: string;
+  iso2?: string;
   countryName?: string;
   className?: string;
 }
 
+const INLINE_FLAG_IDS = new Set([
+  "japan", "france", "italy", "uk", "germany", "spain", "greece", "sweden",
+  "switzerland", "turkey", "egypt", "morocco", "nigeria", "south_africa",
+  "india", "china", "south_korea", "thailand", "australia", "usa", "canada",
+  "mexico", "brazil", "peru",
+]);
+
 /**
- * Crisp, 100%-offline inline vector SVG flags for all 24 countries in
- * "Discover Countries: Cities, Facts, & Flags". Zero external image requests
- * and sharp at any size on phones, tablets, and desktops.
+ * Displays crisp vector SVG flags for ALL 197 countries in the world:
+ * - Uses official public-domain vector SVGs (flagcdn.com/{iso2}.svg) for universal coverage
+ * - Automatically falls back to built-in offline inline SVG art (24 flagship nations) or a clean ISO badge if offline.
  */
 export function CountryFlag({
   countryId,
+  iso2,
   countryName,
   className = "h-12 w-[72px]",
 }: CountryFlagProps) {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  const hasInline = INLINE_FLAG_IDS.has(countryId);
+  const cleanIso = iso2?.toLowerCase().trim();
+
+  // For non-inline countries (or whenever iso2 is provided and loads cleanly), show crisp official vector SVG flag
+  if (cleanIso && !hasInline && !imgFailed) {
+    return (
+      <div
+        className={`relative overflow-hidden rounded-lg border border-ink-900/15 bg-parchment-200/70 shadow-2xs ${className}`}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={`https://flagcdn.com/${cleanIso}.svg`}
+          alt={countryName ? `Flag of ${countryName}` : "Country flag"}
+          loading="lazy"
+          decoding="async"
+          onError={() => setImgFailed(true)}
+          className="h-full w-full object-cover"
+        />
+      </div>
+    );
+  }
   const renderArt = () => {
     switch (countryId) {
       case "japan":
@@ -345,7 +377,23 @@ export function CountryFlag({
           </>
         );
       default:
-        return <rect width="90" height="60" fill="#E5DEC9" />;
+        return (
+          <>
+            <rect width="90" height="60" fill="#1B5B5A" />
+            <rect x="6" y="6" width="78" height="48" rx="4" fill="none" stroke="#F4D35E" strokeWidth="2" />
+            <text
+              x="45"
+              y="35"
+              textAnchor="middle"
+              fill="#FAF5EB"
+              fontSize="16"
+              fontWeight="800"
+              fontFamily="sans-serif"
+            >
+              {(cleanIso ?? countryId.slice(0, 2)).toUpperCase()}
+            </text>
+          </>
+        );
     }
   };
 

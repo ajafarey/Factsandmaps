@@ -1127,7 +1127,7 @@ export function StoryDeckCard({
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-2">
-          {!quizReady && onSkipStory && !isLittleExplorer && (
+          {onSkipStory && (
             <button
               type="button"
               disabled={loadingNext}
@@ -1135,11 +1135,13 @@ export function StoryDeckCard({
                 void triggerHaptic("light");
                 onSkipStory(story);
               }}
-              title="Skip this story (helps Facts&Maps learn what topics you prefer)"
-              className="inline-flex items-center gap-1 rounded-2xl border border-parchment-300 bg-parchment-100 px-3.5 py-3 text-xs font-bold text-ink-500 transition hover:bg-parchment-200 hover:text-ink-900 disabled:opacity-50"
+              title="Skip this story — won't count toward your quiz and won't repeat again"
+              className={`inline-flex items-center gap-1.5 rounded-2xl border border-parchment-300 bg-parchment-100 font-bold text-ink-700 transition hover:border-ink-400 hover:bg-parchment-200 hover:text-ink-900 disabled:opacity-50 ${
+                isLittleExplorer ? "px-4 py-3.5 text-sm" : "px-3.5 py-3 text-xs"
+              }`}
             >
-              <SkipForward className="h-3.5 w-3.5" />
-              Skip
+              <SkipForward className="h-3.5 w-3.5 shrink-0" />
+              I know this already
             </button>
           )}
 

@@ -520,7 +520,7 @@ export function WorldMapCanvas({
   const focusSingleCountry = useCallback(() => {
     if (
       (mode !== "country_study" && mode !== "country_quiz") ||
-      !focusCountryName
+      (!focusCountryName && !focusCountryViewport)
     ) {
       return;
     }
@@ -542,6 +542,7 @@ export function WorldMapCanvas({
         return;
       }
     }
+    if (!focusCountryName) return;
     const entry = countryMeta.find((m) => m.rawName === focusCountryName);
     if (!entry || !entry.centroid) return;
     const [[x0, y0], [x1, y1]] = entry.bounds;
@@ -1270,6 +1271,35 @@ export function WorldMapCanvas({
               />
             ))}
 
+          {/* MICROSTATE / TINY ISLAND LOCATOR RING (when country is smaller than 110m map polygon resolution) */}
+          {(mode === "country_study" || mode === "country_quiz") &&
+            !focusCountryName &&
+            focusCountryViewport &&
+            (() => {
+              const pt = projection([
+                focusCountryViewport.centerLng,
+                focusCountryViewport.centerLat,
+              ]);
+              if (!pt) return null;
+              return (
+                <g
+                  transform={`translate(${pt[0]}, ${pt[1]}) scale(${invScale})`}
+                  className="pointer-events-none"
+                >
+                  <circle
+                    cx={0}
+                    cy={0}
+                    r={28}
+                    fill="#F4D990"
+                    fillOpacity={0.3}
+                    stroke="#9E6414"
+                    strokeWidth={2}
+                    strokeDasharray="5 4"
+                  />
+                </g>
+              );
+            })()}
+
           {/* COUNTRY STUDY MODE — Capital (Gold Star) + Major Cities inside Country Borders */}
           {mode === "country_study" &&
             countryCities.map((city) => {
@@ -1661,7 +1691,7 @@ export function WorldMapCanvas({
         </div>
       )}
 
-      {mode === "country_study" && focusCountryName && (
+      {mode === "country_study" && (focusCountryName || focusCountryViewport) && (
         <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
           <span className="rounded-full border border-ink-900/15 bg-ink-900/90 px-3 py-1 text-xs font-semibold text-parchment-50 shadow-sm backdrop-blur">
             ★ Capital &amp; Major Cities — Memorize their locations for the quiz!
@@ -1687,12 +1717,12 @@ export function WorldMapCanvas({
       {/* Bottom-right map controls (Focus + World View + Zoom) */}
       <div className="absolute bottom-3 right-3 flex items-center gap-1 rounded-xl border border-parchment-300/90 bg-parchment-50/95 p-1 shadow-sm backdrop-blur">
         {(mode === "country_study" || mode === "country_quiz") &&
-          focusCountryName && (
+          (focusCountryName || focusCountryViewport) && (
             <>
               <button
                 type="button"
                 onClick={focusSingleCountry}
-                aria-label={`Refocus ${focusCountryName}`}
+                aria-label={`Refocus ${focusCountryName ?? "country"}`}
                 className="inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-bold text-amber-900 transition hover:bg-amber-100"
               >
                 <Crosshair className="h-3.5 w-3.5" />

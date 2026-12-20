@@ -240,9 +240,10 @@ export async function generateStoryWithGemini(
   if (!ai) return null;
 
   const tierCfg = TIERS[tier];
+  const recentExcluded = excludeTitles.slice(-100);
   const avoidList =
-    excludeTitles.length > 0
-      ? `\nDo NOT repeat any of these previously shown topics/titles:\n- ${excludeTitles.slice(-25).join("\n- ")}`
+    recentExcluded.length > 0
+      ? `\nSTRICT NO-REPEAT RULE (applies across ALL tiers and levels): Do NOT repeat ANY historical event, invention, person, place, or core fact related to ANY of these previously seen or known topics — not even with a rephrased title or different age level:\n- ${recentExcluded.join("\n- ")}`
       : "";
 
   const topicInstruction = topicHint?.trim()
@@ -629,4 +630,161 @@ Rules:
         ev.relationship_type === "connected" ? "connected" : "coincidental",
     };
   });
+}
+
+const COUNTRY_ENRICHMENT_SCHEMA: Schema = {
+  type: Type.OBJECT,
+  properties: {
+    flagSummary: {
+      type: Type.STRING,
+      description:
+        "1-2 vivid sentences accurately describing the colors, shapes, and real symbolism of the country's national flag.",
+    },
+    capitalClue: {
+      type: Type.STRING,
+      description:
+        "1 concise geographic and cultural sentence describing where the capital sits inside the country (e.g., northern coast, central highlands, riverside).",
+    },
+    cities: {
+      type: Type.ARRAY,
+      description:
+        "3 real, well-known NON-capital cities or towns inside this country (or 1-2 if a tiny city-state/island) with accurate coordinates.",
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          name: { type: Type.STRING },
+          latitude: { type: Type.NUMBER },
+          longitude: { type: Type.NUMBER },
+          clue: {
+            type: Type.STRING,
+            description:
+              "1 memorable geographic + cultural clue (where in the country it sits + why it is famous).",
+          },
+        },
+        required: ["name", "latitude", "longitude", "clue"],
+      },
+    },
+    facts: {
+      type: Type.ARRAY,
+      items: { type: Type.STRING },
+      description:
+        "3 engaging, verifiable, tier-appropriate facts about this country's geography, culture, nature, or history.",
+    },
+    factQuiz: {
+      type: Type.OBJECT,
+      properties: {
+        question: { type: Type.STRING },
+        options: {
+          type: Type.ARRAY,
+          items: { type: Type.STRING },
+          description: "Exactly 4 answer choices.",
+        },
+        correctIndex: {
+          type: Type.INTEGER,
+          description: "Zero-based index (0-3) of the correct option.",
+        },
+        rationale: {
+          type: Type.STRING,
+          description: "Friendly 1-sentence explanation.",
+        },
+      },
+      required: ["question", "options", "correctIndex", "rationale"],
+    },
+  },
+  required: ["flagSummary", "capitalClue", "cities", "facts", "factQuiz"],
+};
+
+export interface CountryEnrichmentPayload {
+  flagSummary: string;
+  capitalClue: string;
+  cities: Array<{
+    name: string;
+    latitude: number;
+    longitude: number;
+    clue: string;
+  }>;
+  facts: string[];
+  factQuiz: {
+    question: string;
+    options: string[];
+    correctIndex: number;
+    rationale: string;
+  };
+}
+
+export async function generateCountryProfileWithGemini(params: {
+  countryName: string;
+  capitalName: string;
+  subregion: string;
+  tier: TierId;
+}): Promise<CountryEnrichmentPayload | null> {
+  const ai = getClient();
+  if (!ai) return null;
+
+  const tierCfg = TIERS[params.tier];
+  const prompt = `You are a world geography and flag storyteller for Facts&Maps.
+Create a verified, engaging country profile for "${params.countryName}" (Capital: ${params.capitalName}, Subregion: ${params.subregion}).
+
+Tailor the tone and vocabulary to: ${tierCfg.name} (${tierCfg.ageRange}) — ${tierCfg.tone}.
+
+Rules:
+1. flagSummary: Accurately describe the real visual design and symbolism of ${params.countryName}'s national flag.
+2. capitalClue: Explain where ${params.capitalName} sits geographically inside ${params.countryName} plus a memorable landmark or detail.
+3. cities: Provide 3 real, distinct NON-capital cities or towns located INSIDE ${params.countryName} (if it is a tiny microstate like Vatican City, Monaco, or Singapore, provide 2-3 famous districts/towns inside it) with accurate WGS84 latitude/longitude coordinates and clear directional clues (north/south/east/west/coast/mountains).
+4. facts: Provide 3 fascinating, accurate facts tailored to ${tierCfg.ageRange}.
+5. factQuiz: Write 1 clear multiple-choice question directly testable from your facts or cities, with 4 distinct options and valid correctIndex (0-3).`;
+
+  const runModel = async (model: string) =>
+    withTimeout(
+      ai.models.generateContent({
+        model,
+        contents: prompt,
+        config: {
+          responseMimeType: "application/json",
+          responseSchema: COUNTRY_ENRICHMENT_SCHEMA,
+          temperature: 0.6,
+        },
+      }),
+      GEMINI_TIMEOUT_MS,
+      `Country profile (${model})`
+    );
+
+  let response;
+  try {
+    response = await runModel(MODEL_NAME);
+  } catch {
+    response = await runModel(FALLBACK_MODEL_NAME);
+  }
+
+  const rawText = response.text;
+  if (!rawText) return null;
+
+  const parsed = JSON.parse(rawText) as CountryEnrichmentPayload;
+  const safeCorrect =
+    Number.isInteger(parsed.factQuiz?.correctIndex) &&
+    parsed.factQuiz.correctIndex >= 0 &&
+    parsed.factQuiz.correctIndex < (parsed.factQuiz?.options?.length ?? 0)
+      ? parsed.factQuiz.correctIndex
+      : 0;
+
+  return {
+    flagSummary: parsed.flagSummary?.trim() || "",
+    capitalClue: parsed.capitalClue?.trim() || "",
+    cities: (parsed.cities ?? [])
+      .filter(
+        (c) =>
+          c.name &&
+          c.name.toLowerCase() !== params.capitalName.toLowerCase() &&
+          Number.isFinite(c.latitude) &&
+          Number.isFinite(c.longitude)
+      )
+      .slice(0, 3),
+    facts: (parsed.facts ?? []).slice(0, 4),
+    factQuiz: {
+      question: parsed.factQuiz?.question || "",
+      options: (parsed.factQuiz?.options ?? []).slice(0, 4),
+      correctIndex: safeCorrect,
+      rationale: parsed.factQuiz?.rationale || "",
+    },
+  };
 }

@@ -1,5 +1,27 @@
 import { calculateDistanceKm } from "@/lib/geo";
+import worldCountriesRaw from "@/lib/world-countries-index.json";
 import type { TierId } from "@/types/game";
+
+export interface WorldCountryIndexEntry {
+  id: string;
+  iso2: string;
+  name: string;
+  atlasName: string | null;
+  region: "Africa" | "Americas" | "Asia" | "Europe" | "Middle East" | "Oceania";
+  subregion: string;
+  areaKm2: number;
+  spanKm: number;
+  landlocked: boolean;
+  borderCount: number;
+  languages: string[];
+  centerLat: number;
+  centerLng: number;
+  capital: {
+    name: string;
+    latitude: number;
+    longitude: number;
+  };
+}
 
 export interface CountryCity {
   name: string;
@@ -19,21 +41,29 @@ export interface CountryFactQuestion {
 
 export interface CountryProfile {
   id: string;
+  iso2: string;
   name: string;
-  /** Exact matching properties.name in world-atlas/countries-110m.json */
-  atlasName: string;
+  /** Exact matching properties.name in world-atlas/countries-110m.json (null for tiny microstates/islands) */
+  atlasName: string | null;
   region: "Africa" | "Americas" | "Asia" | "Europe" | "Middle East" | "Oceania";
+  subregion?: string;
+  areaKm2?: number;
+  languages?: string[];
+  landlocked?: boolean;
+  borderCount?: number;
   /** Approximate country width (km) used to calibrate fair Pin Drop scoring inside the country's borders */
   spanKm: number;
-  /** Optional center [lng, lat] & zoom override for countries with distant overseas islands */
+  /** Center [lng, lat] & zoom framing */
   focusOverride?: {
     centerLng: number;
     centerLat: number;
     zoom: number;
   };
+  /** True when the country already has rich hand-crafted cities & facts; false triggers cached /api/country-profile enrichment */
+  hasCuratedDeepProfile?: boolean;
   flagSummary: string;
   capital: CountryCity;
-  cities: CountryCity[]; // 3 major non-capital cities
+  cities: CountryCity[]; // 1-3 major non-capital cities (enriched to 3 via /api/country-profile)
   factsByTier: {
     kindergarten: string[];
     explorer: string[];
@@ -43,7 +73,7 @@ export interface CountryProfile {
   factQuiz: CountryFactQuestion;
 }
 
-export const COUNTRY_PROFILES: CountryProfile[] = [
+const FLAGSHIP_PROFILES_RAW: Array<Omit<CountryProfile, "iso2">> = [
   {
     id: "japan",
     name: "Japan",
@@ -1707,6 +1737,117 @@ export const COUNTRY_PROFILES: CountryProfile[] = [
     },
   },
 ];
+
+function computeIdealCountryZoom(areaKm2: number): number {
+  if (areaKm2 >= 5_000_000) return 2.3;
+  if (areaKm2 >= 2_000_000) return 2.8;
+  if (areaKm2 >= 800_000) return 3.4;
+  if (areaKm2 >= 250_000) return 4.1;
+  if (areaKm2 >= 70_000) return 4.7;
+  if (areaKm2 >= 15_000) return 5.4;
+  return 6.2;
+}
+
+function buildBaselineCountryProfile(
+  entry: WorldCountryIndexEntry
+): CountryProfile {
+  const langList =
+    entry.languages.length > 0
+      ? entry.languages.join(", ")
+      : "local national languages";
+  const coastFact = entry.landlocked
+    ? `${entry.name} is landlocked, surrounded completely by ${entry.borderCount || "neighboring"} bordering countries.`
+    : entry.borderCount === 0
+      ? `${entry.name} is an island nation surrounded by ocean waters in ${entry.subregion}.`
+      : `${entry.name} has ocean coastline and shares land borders with ${entry.borderCount} neighbor${entry.borderCount === 1 ? "" : "s"}.`;
+
+  const areaStr = entry.areaKm2.toLocaleString("en-US");
+  const distractorRegions = [
+    "Northern Europe",
+    "Southeast Asia",
+    "South America",
+    "West Africa",
+    "Polynesia",
+    "Central Asia",
+  ].filter((r) => r.toLowerCase() !== entry.subregion.toLowerCase());
+
+  return {
+    id: entry.id,
+    iso2: entry.iso2,
+    name: entry.name,
+    atlasName: entry.atlasName,
+    region: entry.region,
+    subregion: entry.subregion,
+    areaKm2: entry.areaKm2,
+    languages: entry.languages,
+    landlocked: entry.landlocked,
+    borderCount: entry.borderCount,
+    spanKm: entry.spanKm,
+    focusOverride: {
+      centerLng: entry.centerLng,
+      centerLat: entry.centerLat,
+      zoom: computeIdealCountryZoom(entry.areaKm2),
+    },
+    hasCuratedDeepProfile: false,
+    flagSummary: `The official national flag of ${entry.name}, representing its heritage and identity in ${entry.subregion}.`,
+    capital: {
+      name: entry.capital.name,
+      isCapital: true,
+      latitude: entry.capital.latitude,
+      longitude: entry.capital.longitude,
+      clue: `The capital city of ${entry.name}, located in ${entry.subregion}.`,
+    },
+    cities: [],
+    factsByTier: {
+      kindergarten: [
+        `${entry.name} is a country in ${entry.subregion}, and its capital city is ${entry.capital.name}!`,
+        `People in ${entry.name} speak ${langList}.`,
+        coastFact,
+      ],
+      explorer: [
+        `${entry.name} sits in ${entry.subregion} with its capital at ${entry.capital.name}.`,
+        coastFact,
+        `Languages spoken here include ${langList}, across roughly ${areaStr} square kilometers.`,
+      ],
+      curious: [
+        `${entry.name} is located in ${entry.subregion} and spans approximately ${areaStr} km² with ${entry.capital.name} as its capital.`,
+        coastFact,
+        `Primary languages spoken in ${entry.name} include ${langList}.`,
+      ],
+      deep_diver: [
+        `Situated in ${entry.subregion} (${areaStr} km²), ${entry.name} is governed from its capital ${entry.capital.name}.`,
+        coastFact,
+        `Its linguistic heritage reflects ${langList} shaped by regional trade and historical geography.`,
+      ],
+    },
+    factQuiz: {
+      question: `In which world subregion is ${entry.name} located?`,
+      options: [entry.subregion, ...distractorRegions.slice(0, 3)],
+      correctIndex: 0,
+      rationale: `${entry.name} sits in ${entry.subregion}, with ${entry.capital.name} as its capital city.`,
+    },
+  };
+}
+
+const FLAGSHIP_BY_ID = new Map(FLAGSHIP_PROFILES_RAW.map((p) => [p.id, p]));
+const WORLD_INDEX = worldCountriesRaw as WorldCountryIndexEntry[];
+
+export const COUNTRY_PROFILES: CountryProfile[] = WORLD_INDEX.map((entry) => {
+  const flagship = FLAGSHIP_BY_ID.get(entry.id);
+  if (flagship) {
+    return {
+      ...flagship,
+      iso2: entry.iso2,
+      subregion: entry.subregion,
+      areaKm2: entry.areaKm2,
+      languages: entry.languages,
+      landlocked: entry.landlocked,
+      borderCount: entry.borderCount,
+      hasCuratedDeepProfile: true,
+    };
+  }
+  return buildBaselineCountryProfile(entry);
+});
 
 export const COUNTRY_REGIONS = [
   "All",

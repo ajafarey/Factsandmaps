@@ -1,3 +1,4 @@
+import type { CountryProfile } from "@/lib/countries-game";
 import type {
   FollowUpEntry,
   MeanwhileEvent,
@@ -107,4 +108,27 @@ export async function fetchMeanwhileEvents(params: {
 
   const data = (await res.json()) as { events: MeanwhileEvent[] };
   return data.events ?? [];
+}
+
+export async function fetchEnrichedCountryProfile(params: {
+  countryId: string;
+  tier: TierId;
+  signal?: AbortSignal;
+}): Promise<CountryProfile> {
+  const res = await fetch(`${API_BASE}/api/country-profile`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      countryId: params.countryId,
+      tier: params.tier,
+    }),
+    signal: params.signal,
+  });
+
+  if (!res.ok) {
+    throw new Error(`Country profile lookup failed (${res.status})`);
+  }
+
+  const data = (await res.json()) as { country: CountryProfile };
+  return data.country;
 }

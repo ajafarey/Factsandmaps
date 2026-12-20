@@ -1,0 +1,4440 @@
+[
+  {
+    "id": "afghanistan",
+    "iso2": "af",
+    "name": "Afghanistan",
+    "atlasName": "Afghanistan",
+    "region": "Asia",
+    "subregion": "Southern Asia",
+    "areaKm2": 652230,
+    "spanKm": 929,
+    "landlocked": true,
+    "borderCount": 6,
+    "languages": [
+      "Dari",
+      "Pashto",
+      "Turkmen"
+    ],
+    "centerLat": 33,
+    "centerLng": 65,
+    "capital": {
+      "name": "Kabul",
+      "latitude": 34.5289,
+      "longitude": 69.1725
+    }
+  },
+  {
+    "id": "albania",
+    "iso2": "al",
+    "name": "Albania",
+    "atlasName": "Albania",
+    "region": "Europe",
+    "subregion": "Southeast Europe",
+    "areaKm2": 28748,
+    "spanKm": 195,
+    "landlocked": false,
+    "borderCount": 4,
+    "languages": [
+      "Albanian"
+    ],
+    "centerLat": 41,
+    "centerLng": 20,
+    "capital": {
+      "name": "Tirana",
+      "latitude": 41.3275,
+      "longitude": 19.8189
+    }
+  },
+  {
+    "id": "algeria",
+    "iso2": "dz",
+    "name": "Algeria",
+    "atlasName": "Algeria",
+    "region": "Africa",
+    "subregion": "Northern Africa",
+    "areaKm2": 2381741,
+    "spanKm": 1775,
+    "landlocked": false,
+    "borderCount": 7,
+    "languages": [
+      "Arabic"
+    ],
+    "centerLat": 28,
+    "centerLng": 3,
+    "capital": {
+      "name": "Algiers",
+      "latitude": 36.7525,
+      "longitude": 3.042
+    }
+  },
+  {
+    "id": "andorra",
+    "iso2": "ad",
+    "name": "Andorra",
+    "atlasName": null,
+    "region": "Europe",
+    "subregion": "Southern Europe",
+    "areaKm2": 468,
+    "spanKm": 40,
+    "landlocked": true,
+    "borderCount": 2,
+    "languages": [
+      "Catalan"
+    ],
+    "centerLat": 42.5,
+    "centerLng": 1.5,
+    "capital": {
+      "name": "Andorra la Vella",
+      "latitude": 42.5078,
+      "longitude": 1.5211
+    }
+  },
+  {
+    "id": "angola",
+    "iso2": "ao",
+    "name": "Angola",
+    "atlasName": "Angola",
+    "region": "Africa",
+    "subregion": "Middle Africa",
+    "areaKm2": 1246700,
+    "spanKm": 1284,
+    "landlocked": false,
+    "borderCount": 4,
+    "languages": [
+      "Portuguese"
+    ],
+    "centerLat": -12.5,
+    "centerLng": 18.5,
+    "capital": {
+      "name": "Luanda",
+      "latitude": -8.8368,
+      "longitude": 13.2343
+    }
+  },
+  {
+    "id": "antigua_and_barbuda",
+    "iso2": "ag",
+    "name": "Antigua and Barbuda",
+    "atlasName": null,
+    "region": "Americas",
+    "subregion": "Caribbean",
+    "areaKm2": 442,
+    "spanKm": 40,
+    "landlocked": false,
+    "borderCount": 0,
+    "languages": [
+      "English"
+    ],
+    "centerLat": 17.05,
+    "centerLng": -61.8,
+    "capital": {
+      "name": "Saint John's",
+      "latitude": 17.1172,
+      "longitude": -61.8457
+    }
+  },
+  {
+    "id": "argentina",
+    "iso2": "ar",
+    "name": "Argentina",
+    "atlasName": "Argentina",
+    "region": "Americas",
+    "subregion": "South America",
+    "areaKm2": 2780400,
+    "spanKm": 1918,
+    "landlocked": false,
+    "borderCount": 5,
+    "languages": [
+      "Guaraní",
+      "Spanish"
+    ],
+    "centerLat": -34,
+    "centerLng": -64,
+    "capital": {
+      "name": "Buenos Aires",
+      "latitude": -34.6051,
+      "longitude": -58.4004
+    }
+  },
+  {
+    "id": "armenia",
+    "iso2": "am",
+    "name": "Armenia",
+    "atlasName": "Armenia",
+    "region": "Asia",
+    "subregion": "Western Asia",
+    "areaKm2": 29743,
+    "spanKm": 198,
+    "landlocked": true,
+    "borderCount": 4,
+    "languages": [
+      "Armenian"
+    ],
+    "centerLat": 40,
+    "centerLng": 45,
+    "capital": {
+      "name": "Yerevan",
+      "latitude": 40.182,
+      "longitude": 44.5146
+    }
+  },
+  {
+    "id": "australia",
+    "iso2": "au",
+    "name": "Australia",
+    "atlasName": "Australia",
+    "region": "Oceania",
+    "subregion": "Australia and New Zealand",
+    "areaKm2": 7692024,
+    "spanKm": 3189,
+    "landlocked": false,
+    "borderCount": 0,
+    "languages": [
+      "English"
+    ],
+    "centerLat": -27,
+    "centerLng": 133,
+    "capital": {
+      "name": "Canberra",
+      "latitude": -35.2835,
+      "longitude": 149.1281
+    }
+  },
+  {
+    "id": "austria",
+    "iso2": "at",
+    "name": "Austria",
+    "atlasName": "Austria",
+    "region": "Europe",
+    "subregion": "Central Europe",
+    "areaKm2": 83871,
+    "spanKm": 333,
+    "landlocked": true,
+    "borderCount": 8,
+    "languages": [
+      "Austro-Bavarian German"
+    ],
+    "centerLat": 47.333,
+    "centerLng": 13.333,
+    "capital": {
+      "name": "Vienna",
+      "latitude": 48.2064,
+      "longitude": 16.3707
+    }
+  },
+  {
+    "id": "azerbaijan",
+    "iso2": "az",
+    "name": "Azerbaijan",
+    "atlasName": "Azerbaijan",
+    "region": "Asia",
+    "subregion": "Western Asia",
+    "areaKm2": 86600,
+    "spanKm": 338,
+    "landlocked": true,
+    "borderCount": 5,
+    "languages": [
+      "Azerbaijani",
+      "Russian"
+    ],
+    "centerLat": 40.5,
+    "centerLng": 47.5,
+    "capital": {
+      "name": "Baku",
+      "latitude": 40.3777,
+      "longitude": 49.892
+    }
+  },
+  {
+    "id": "bahamas",
+    "iso2": "bs",
+    "name": "Bahamas",
+    "atlasName": "Bahamas",
+    "region": "Americas",
+    "subregion": "Caribbean",
+    "areaKm2": 13943,
+    "spanKm": 136,
+    "landlocked": false,
+    "borderCount": 0,
+    "languages": [
+      "English"
+    ],
+    "centerLat": 24.25,
+    "centerLng": -76,
+    "capital": {
+      "name": "Nassau",
+      "latitude": 25.0582,
+      "longitude": -77.3431
+    }
+  },
+  {
+    "id": "bahrain",
+    "iso2": "bh",
+    "name": "Bahrain",
+    "atlasName": null,
+    "region": "Middle East",
+    "subregion": "Western Asia",
+    "areaKm2": 765,
+    "spanKm": 40,
+    "landlocked": false,
+    "borderCount": 0,
+    "languages": [
+      "Arabic"
+    ],
+    "centerLat": 26,
+    "centerLng": 50.55,
+    "capital": {
+      "name": "Manama",
+      "latitude": 26.2154,
+      "longitude": 50.5832
+    }
+  },
+  {
+    "id": "bangladesh",
+    "iso2": "bd",
+    "name": "Bangladesh",
+    "atlasName": "Bangladesh",
+    "region": "Asia",
+    "subregion": "Southern Asia",
+    "areaKm2": 147570,
+    "spanKm": 442,
+    "landlocked": false,
+    "borderCount": 2,
+    "languages": [
+      "Bengali"
+    ],
+    "centerLat": 24,
+    "centerLng": 90,
+    "capital": {
+      "name": "Dhaka",
+      "latitude": 23.7104,
+      "longitude": 90.4074
+    }
+  },
+  {
+    "id": "barbados",
+    "iso2": "bb",
+    "name": "Barbados",
+    "atlasName": null,
+    "region": "Americas",
+    "subregion": "Caribbean",
+    "areaKm2": 430,
+    "spanKm": 40,
+    "landlocked": false,
+    "borderCount": 0,
+    "languages": [
+      "English"
+    ],
+    "centerLat": 13.167,
+    "centerLng": -59.533,
+    "capital": {
+      "name": "Bridgetown",
+      "latitude": 13.1,
+      "longitude": -59.6167
+    }
+  },
+  {
+    "id": "belarus",
+    "iso2": "by",
+    "name": "Belarus",
+    "atlasName": "Belarus",
+    "region": "Europe",
+    "subregion": "Eastern Europe",
+    "areaKm2": 207600,
+    "spanKm": 524,
+    "landlocked": true,
+    "borderCount": 5,
+    "languages": [
+      "Belarusian",
+      "Russian"
+    ],
+    "centerLat": 53,
+    "centerLng": 28,
+    "capital": {
+      "name": "Minsk",
+      "latitude": 53.9,
+      "longitude": 27.5667
+    }
+  },
+  {
+    "id": "belgium",
+    "iso2": "be",
+    "name": "Belgium",
+    "atlasName": "Belgium",
+    "region": "Europe",
+    "subregion": "Western Europe",
+    "areaKm2": 30528,
+    "spanKm": 201,
+    "landlocked": false,
+    "borderCount": 4,
+    "languages": [
+      "German",
+      "French",
+      "Dutch"
+    ],
+    "centerLat": 50.833,
+    "centerLng": 4,
+    "capital": {
+      "name": "Brussels",
+      "latitude": 50.8467,
+      "longitude": 4.3499
+    }
+  },
+  {
+    "id": "belize",
+    "iso2": "bz",
+    "name": "Belize",
+    "atlasName": "Belize",
+    "region": "Americas",
+    "subregion": "Central America",
+    "areaKm2": 22966,
+    "spanKm": 174,
+    "landlocked": false,
+    "borderCount": 2,
+    "languages": [
+      "Belizean Creole",
+      "English",
+      "Spanish"
+    ],
+    "centerLat": 17.25,
+    "centerLng": -88.75,
+    "capital": {
+      "name": "Belmopan",
+      "latitude": 17.25,
+      "longitude": -88.7667
+    }
+  },
+  {
+    "id": "benin",
+    "iso2": "bj",
+    "name": "Benin",
+    "atlasName": "Benin",
+    "region": "Africa",
+    "subregion": "Western Africa",
+    "areaKm2": 112622,
+    "spanKm": 386,
+    "landlocked": false,
+    "borderCount": 4,
+    "languages": [
+      "French"
+    ],
+    "centerLat": 9.5,
+    "centerLng": 2.25,
+    "capital": {
+      "name": "Porto-Novo",
+      "latitude": 6.3654,
+      "longitude": 2.4183
+    }
+  },
+  {
+    "id": "bhutan",
+    "iso2": "bt",
+    "name": "Bhutan",
+    "atlasName": "Bhutan",
+    "region": "Asia",
+    "subregion": "Southern Asia",
+    "areaKm2": 38394,
+    "spanKm": 225,
+    "landlocked": true,
+    "borderCount": 2,
+    "languages": [
+      "Dzongkha"
+    ],
+    "centerLat": 27.5,
+    "centerLng": 90.5,
+    "capital": {
+      "name": "Thimphu",
+      "latitude": 27.4661,
+      "longitude": 89.6419
+    }
+  },
+  {
+    "id": "bolivia",
+    "iso2": "bo",
+    "name": "Bolivia",
+    "atlasName": "Bolivia",
+    "region": "Americas",
+    "subregion": "South America",
+    "areaKm2": 1098581,
+    "spanKm": 1205,
+    "landlocked": true,
+    "borderCount": 5,
+    "languages": [
+      "Aymara",
+      "Guaraní",
+      "Quechua"
+    ],
+    "centerLat": -17,
+    "centerLng": -65,
+    "capital": {
+      "name": "Sucre",
+      "latitude": -17,
+      "longitude": -65
+    }
+  },
+  {
+    "id": "bosnia_and_herzegovina",
+    "iso2": "ba",
+    "name": "Bosnia and Herzegovina",
+    "atlasName": "Bosnia and Herz.",
+    "region": "Europe",
+    "subregion": "Southeast Europe",
+    "areaKm2": 51209,
+    "spanKm": 260,
+    "landlocked": false,
+    "borderCount": 3,
+    "languages": [
+      "Bosnian",
+      "Croatian",
+      "Serbian"
+    ],
+    "centerLat": 44,
+    "centerLng": 18,
+    "capital": {
+      "name": "Sarajevo",
+      "latitude": 43.8486,
+      "longitude": 18.3564
+    }
+  },
+  {
+    "id": "botswana",
+    "iso2": "bw",
+    "name": "Botswana",
+    "atlasName": "Botswana",
+    "region": "Africa",
+    "subregion": "Southern Africa",
+    "areaKm2": 582000,
+    "spanKm": 877,
+    "landlocked": true,
+    "borderCount": 4,
+    "languages": [
+      "English",
+      "Tswana"
+    ],
+    "centerLat": -22,
+    "centerLng": 24,
+    "capital": {
+      "name": "Gaborone",
+      "latitude": -24.6545,
+      "longitude": 25.9086
+    }
+  },
+  {
+    "id": "brazil",
+    "iso2": "br",
+    "name": "Brazil",
+    "atlasName": "Brazil",
+    "region": "Americas",
+    "subregion": "South America",
+    "areaKm2": 8515767,
+    "spanKm": 3356,
+    "landlocked": false,
+    "borderCount": 10,
+    "languages": [
+      "Portuguese"
+    ],
+    "centerLat": -10,
+    "centerLng": -55,
+    "capital": {
+      "name": "Brasília",
+      "latitude": -15.7797,
+      "longitude": -47.9297
+    }
+  },
+  {
+    "id": "brunei",
+    "iso2": "bn",
+    "name": "Brunei",
+    "atlasName": "Brunei",
+    "region": "Asia",
+    "subregion": "South-Eastern Asia",
+    "areaKm2": 5765,
+    "spanKm": 87,
+    "landlocked": false,
+    "borderCount": 1,
+    "languages": [
+      "Malay"
+    ],
+    "centerLat": 4.5,
+    "centerLng": 114.667,
+    "capital": {
+      "name": "Bandar Seri Begawan",
+      "latitude": 4.9403,
+      "longitude": 114.9481
+    }
+  },
+  {
+    "id": "bulgaria",
+    "iso2": "bg",
+    "name": "Bulgaria",
+    "atlasName": "Bulgaria",
+    "region": "Europe",
+    "subregion": "Southeast Europe",
+    "areaKm2": 110879,
+    "spanKm": 383,
+    "landlocked": false,
+    "borderCount": 5,
+    "languages": [
+      "Bulgarian"
+    ],
+    "centerLat": 43,
+    "centerLng": 25,
+    "capital": {
+      "name": "Sofia",
+      "latitude": 42.6975,
+      "longitude": 23.3242
+    }
+  },
+  {
+    "id": "burkina_faso",
+    "iso2": "bf",
+    "name": "Burkina Faso",
+    "atlasName": "Burkina Faso",
+    "region": "Africa",
+    "subregion": "Western Africa",
+    "areaKm2": 272967,
+    "spanKm": 601,
+    "landlocked": true,
+    "borderCount": 6,
+    "languages": [
+      "French"
+    ],
+    "centerLat": 13,
+    "centerLng": -2,
+    "capital": {
+      "name": "Ouagadougou",
+      "latitude": 12.3642,
+      "longitude": -1.5383
+    }
+  },
+  {
+    "id": "burundi",
+    "iso2": "bi",
+    "name": "Burundi",
+    "atlasName": "Burundi",
+    "region": "Africa",
+    "subregion": "Eastern Africa",
+    "areaKm2": 27834,
+    "spanKm": 192,
+    "landlocked": true,
+    "borderCount": 3,
+    "languages": [
+      "French",
+      "Kirundi"
+    ],
+    "centerLat": -3.5,
+    "centerLng": 30,
+    "capital": {
+      "name": "Gitega",
+      "latitude": -3.3822,
+      "longitude": 29.3644
+    }
+  },
+  {
+    "id": "cambodia",
+    "iso2": "kh",
+    "name": "Cambodia",
+    "atlasName": "Cambodia",
+    "region": "Asia",
+    "subregion": "South-Eastern Asia",
+    "areaKm2": 181035,
+    "spanKm": 489,
+    "landlocked": false,
+    "borderCount": 3,
+    "languages": [
+      "Khmer"
+    ],
+    "centerLat": 13,
+    "centerLng": 105,
+    "capital": {
+      "name": "Phnom Penh",
+      "latitude": 11.5625,
+      "longitude": 104.916
+    }
+  },
+  {
+    "id": "cameroon",
+    "iso2": "cm",
+    "name": "Cameroon",
+    "atlasName": "Cameroon",
+    "region": "Africa",
+    "subregion": "Middle Africa",
+    "areaKm2": 475442,
+    "spanKm": 793,
+    "landlocked": false,
+    "borderCount": 6,
+    "languages": [
+      "English",
+      "French"
+    ],
+    "centerLat": 6,
+    "centerLng": 12,
+    "capital": {
+      "name": "Yaoundé",
+      "latitude": 3.8667,
+      "longitude": 11.5167
+    }
+  },
+  {
+    "id": "canada",
+    "iso2": "ca",
+    "name": "Canada",
+    "atlasName": "Canada",
+    "region": "Americas",
+    "subregion": "North America",
+    "areaKm2": 9984670,
+    "spanKm": 3634,
+    "landlocked": false,
+    "borderCount": 1,
+    "languages": [
+      "English",
+      "French"
+    ],
+    "centerLat": 60,
+    "centerLng": -95,
+    "capital": {
+      "name": "Ottawa",
+      "latitude": 45.4166,
+      "longitude": -75.698
+    }
+  },
+  {
+    "id": "cape_verde",
+    "iso2": "cv",
+    "name": "Cape Verde",
+    "atlasName": null,
+    "region": "Africa",
+    "subregion": "Western Africa",
+    "areaKm2": 4033,
+    "spanKm": 73,
+    "landlocked": false,
+    "borderCount": 0,
+    "languages": [
+      "Portuguese"
+    ],
+    "centerLat": 16,
+    "centerLng": -24,
+    "capital": {
+      "name": "Praia",
+      "latitude": 14.9215,
+      "longitude": -23.5087
+    }
+  },
+  {
+    "id": "central_african_republic",
+    "iso2": "cf",
+    "name": "Central African Republic",
+    "atlasName": "Central African Rep.",
+    "region": "Africa",
+    "subregion": "Middle Africa",
+    "areaKm2": 622984,
+    "spanKm": 908,
+    "landlocked": true,
+    "borderCount": 6,
+    "languages": [
+      "French",
+      "Sango"
+    ],
+    "centerLat": 7,
+    "centerLng": 21,
+    "capital": {
+      "name": "Bangui",
+      "latitude": 4.3612,
+      "longitude": 18.555
+    }
+  },
+  {
+    "id": "chad",
+    "iso2": "td",
+    "name": "Chad",
+    "atlasName": "Chad",
+    "region": "Africa",
+    "subregion": "Middle Africa",
+    "areaKm2": 1284000,
+    "spanKm": 1303,
+    "landlocked": true,
+    "borderCount": 6,
+    "languages": [
+      "Arabic",
+      "French"
+    ],
+    "centerLat": 15,
+    "centerLng": 19,
+    "capital": {
+      "name": "N'Djamena",
+      "latitude": 12.1067,
+      "longitude": 15.0444
+    }
+  },
+  {
+    "id": "chile",
+    "iso2": "cl",
+    "name": "Chile",
+    "atlasName": "Chile",
+    "region": "Americas",
+    "subregion": "South America",
+    "areaKm2": 756102,
+    "spanKm": 1000,
+    "landlocked": false,
+    "borderCount": 3,
+    "languages": [
+      "Spanish"
+    ],
+    "centerLat": -30,
+    "centerLng": -71,
+    "capital": {
+      "name": "Santiago",
+      "latitude": -33.4569,
+      "longitude": -70.6483
+    }
+  },
+  {
+    "id": "china",
+    "iso2": "cn",
+    "name": "China",
+    "atlasName": "China",
+    "region": "Asia",
+    "subregion": "Eastern Asia",
+    "areaKm2": 9706961,
+    "spanKm": 3583,
+    "landlocked": false,
+    "borderCount": 16,
+    "languages": [
+      "Chinese"
+    ],
+    "centerLat": 35,
+    "centerLng": 105,
+    "capital": {
+      "name": "Beijing",
+      "latitude": 39.9075,
+      "longitude": 116.3972
+    }
+  },
+  {
+    "id": "colombia",
+    "iso2": "co",
+    "name": "Colombia",
+    "atlasName": "Colombia",
+    "region": "Americas",
+    "subregion": "South America",
+    "areaKm2": 1141748,
+    "spanKm": 1229,
+    "landlocked": false,
+    "borderCount": 5,
+    "languages": [
+      "Spanish"
+    ],
+    "centerLat": 4,
+    "centerLng": -72,
+    "capital": {
+      "name": "Bogotá",
+      "latitude": 4.6097,
+      "longitude": -74.0818
+    }
+  },
+  {
+    "id": "comoros",
+    "iso2": "km",
+    "name": "Comoros",
+    "atlasName": null,
+    "region": "Africa",
+    "subregion": "Eastern Africa",
+    "areaKm2": 1862,
+    "spanKm": 50,
+    "landlocked": false,
+    "borderCount": 0,
+    "languages": [
+      "Arabic",
+      "French",
+      "Comorian"
+    ],
+    "centerLat": -12.167,
+    "centerLng": 44.25,
+    "capital": {
+      "name": "Moroni",
+      "latitude": -11.7022,
+      "longitude": 43.2551
+    }
+  },
+  {
+    "id": "congo",
+    "iso2": "cg",
+    "name": "Congo",
+    "atlasName": "Congo",
+    "region": "Africa",
+    "subregion": "Middle Africa",
+    "areaKm2": 342000,
+    "spanKm": 673,
+    "landlocked": false,
+    "borderCount": 5,
+    "languages": [
+      "French",
+      "Kikongo",
+      "Lingala"
+    ],
+    "centerLat": -1,
+    "centerLng": 15,
+    "capital": {
+      "name": "Brazzaville",
+      "latitude": -4.2658,
+      "longitude": 15.2832
+    }
+  },
+  {
+    "id": "costa_rica",
+    "iso2": "cr",
+    "name": "Costa Rica",
+    "atlasName": "Costa Rica",
+    "region": "Americas",
+    "subregion": "Central America",
+    "areaKm2": 51100,
+    "spanKm": 260,
+    "landlocked": false,
+    "borderCount": 2,
+    "languages": [
+      "Spanish"
+    ],
+    "centerLat": 10,
+    "centerLng": -84,
+    "capital": {
+      "name": "San José",
+      "latitude": 9.9278,
+      "longitude": -84.0807
+    }
+  },
+  {
+    "id": "croatia",
+    "iso2": "hr",
+    "name": "Croatia",
+    "atlasName": "Croatia",
+    "region": "Europe",
+    "subregion": "Southeast Europe",
+    "areaKm2": 56594,
+    "spanKm": 274,
+    "landlocked": false,
+    "borderCount": 5,
+    "languages": [
+      "Croatian"
+    ],
+    "centerLat": 45.167,
+    "centerLng": 15.5,
+    "capital": {
+      "name": "Zagreb",
+      "latitude": 45.8144,
+      "longitude": 15.978
+    }
+  },
+  {
+    "id": "cuba",
+    "iso2": "cu",
+    "name": "Cuba",
+    "atlasName": "Cuba",
+    "region": "Americas",
+    "subregion": "Caribbean",
+    "areaKm2": 109884,
+    "spanKm": 381,
+    "landlocked": false,
+    "borderCount": 0,
+    "languages": [
+      "Spanish"
+    ],
+    "centerLat": 21.5,
+    "centerLng": -80,
+    "capital": {
+      "name": "Havana",
+      "latitude": 23.1195,
+      "longitude": -82.3785
+    }
+  },
+  {
+    "id": "cyprus",
+    "iso2": "cy",
+    "name": "Cyprus",
+    "atlasName": "Cyprus",
+    "region": "Middle East",
+    "subregion": "Southern Europe",
+    "areaKm2": 9251,
+    "spanKm": 111,
+    "landlocked": false,
+    "borderCount": 0,
+    "languages": [
+      "Greek",
+      "Turkish"
+    ],
+    "centerLat": 35,
+    "centerLng": 33,
+    "capital": {
+      "name": "Nicosia",
+      "latitude": 35.1595,
+      "longitude": 33.3669
+    }
+  },
+  {
+    "id": "czechia",
+    "iso2": "cz",
+    "name": "Czechia",
+    "atlasName": "Czechia",
+    "region": "Europe",
+    "subregion": "Central Europe",
+    "areaKm2": 78865,
+    "spanKm": 323,
+    "landlocked": true,
+    "borderCount": 4,
+    "languages": [
+      "Czech",
+      "Slovak"
+    ],
+    "centerLat": 49.75,
+    "centerLng": 15.5,
+    "capital": {
+      "name": "Prague",
+      "latitude": 50.088,
+      "longitude": 14.4208
+    }
+  },
+  {
+    "id": "denmark",
+    "iso2": "dk",
+    "name": "Denmark",
+    "atlasName": "Denmark",
+    "region": "Europe",
+    "subregion": "Northern Europe",
+    "areaKm2": 43094,
+    "spanKm": 239,
+    "landlocked": false,
+    "borderCount": 1,
+    "languages": [
+      "Danish"
+    ],
+    "centerLat": 56,
+    "centerLng": 10,
+    "capital": {
+      "name": "Copenhagen",
+      "latitude": 55.6759,
+      "longitude": 12.5655
+    }
+  },
+  {
+    "id": "djibouti",
+    "iso2": "dj",
+    "name": "Djibouti",
+    "atlasName": "Djibouti",
+    "region": "Africa",
+    "subregion": "Eastern Africa",
+    "areaKm2": 23200,
+    "spanKm": 175,
+    "landlocked": false,
+    "borderCount": 3,
+    "languages": [
+      "Arabic",
+      "French"
+    ],
+    "centerLat": 11.5,
+    "centerLng": 43,
+    "capital": {
+      "name": "Djibouti",
+      "latitude": 11.5877,
+      "longitude": 43.1447
+    }
+  },
+  {
+    "id": "dominica",
+    "iso2": "dm",
+    "name": "Dominica",
+    "atlasName": null,
+    "region": "Americas",
+    "subregion": "Caribbean",
+    "areaKm2": 751,
+    "spanKm": 40,
+    "landlocked": false,
+    "borderCount": 0,
+    "languages": [
+      "English"
+    ],
+    "centerLat": 15.417,
+    "centerLng": -61.333,
+    "capital": {
+      "name": "Roseau",
+      "latitude": 15.3017,
+      "longitude": -61.3881
+    }
+  },
+  {
+    "id": "dominican_republic",
+    "iso2": "do",
+    "name": "Dominican Republic",
+    "atlasName": "Dominican Rep.",
+    "region": "Americas",
+    "subregion": "Caribbean",
+    "areaKm2": 48671,
+    "spanKm": 254,
+    "landlocked": false,
+    "borderCount": 1,
+    "languages": [
+      "Spanish"
+    ],
+    "centerLat": 19,
+    "centerLng": -70.667,
+    "capital": {
+      "name": "Santo Domingo",
+      "latitude": 18.4896,
+      "longitude": -69.9018
+    }
+  },
+  {
+    "id": "dr_congo",
+    "iso2": "cd",
+    "name": "DR Congo",
+    "atlasName": "Dem. Rep. Congo",
+    "region": "Africa",
+    "subregion": "Middle Africa",
+    "areaKm2": 2344858,
+    "spanKm": 1761,
+    "landlocked": false,
+    "borderCount": 9,
+    "languages": [
+      "French",
+      "Kikongo",
+      "Lingala"
+    ],
+    "centerLat": 0,
+    "centerLng": 25,
+    "capital": {
+      "name": "Kinshasa",
+      "latitude": -4.3276,
+      "longitude": 15.3136
+    }
+  },
+  {
+    "id": "ecuador",
+    "iso2": "ec",
+    "name": "Ecuador",
+    "atlasName": "Ecuador",
+    "region": "Americas",
+    "subregion": "South America",
+    "areaKm2": 276841,
+    "spanKm": 605,
+    "landlocked": false,
+    "borderCount": 2,
+    "languages": [
+      "Spanish"
+    ],
+    "centerLat": -2,
+    "centerLng": -77.5,
+    "capital": {
+      "name": "Quito",
+      "latitude": -0.2299,
+      "longitude": -78.525
+    }
+  },
+  {
+    "id": "egypt",
+    "iso2": "eg",
+    "name": "Egypt",
+    "atlasName": "Egypt",
+    "region": "Africa",
+    "subregion": "Northern Africa",
+    "areaKm2": 1002450,
+    "spanKm": 1151,
+    "landlocked": false,
+    "borderCount": 4,
+    "languages": [
+      "Arabic"
+    ],
+    "centerLat": 27,
+    "centerLng": 30,
+    "capital": {
+      "name": "Cairo",
+      "latitude": 30.0392,
+      "longitude": 31.2394
+    }
+  },
+  {
+    "id": "el_salvador",
+    "iso2": "sv",
+    "name": "El Salvador",
+    "atlasName": "El Salvador",
+    "region": "Americas",
+    "subregion": "Central America",
+    "areaKm2": 21041,
+    "spanKm": 167,
+    "landlocked": false,
+    "borderCount": 2,
+    "languages": [
+      "Spanish"
+    ],
+    "centerLat": 13.833,
+    "centerLng": -88.917,
+    "capital": {
+      "name": "San Salvador",
+      "latitude": 13.6894,
+      "longitude": -89.1872
+    }
+  },
+  {
+    "id": "equatorial_guinea",
+    "iso2": "gq",
+    "name": "Equatorial Guinea",
+    "atlasName": "Eq. Guinea",
+    "region": "Africa",
+    "subregion": "Middle Africa",
+    "areaKm2": 28051,
+    "spanKm": 193,
+    "landlocked": false,
+    "borderCount": 2,
+    "languages": [
+      "French",
+      "Portuguese",
+      "Spanish"
+    ],
+    "centerLat": 2,
+    "centerLng": 10,
+    "capital": {
+      "name": "Ciudad de la Paz",
+      "latitude": 3.75,
+      "longitude": 8.7833
+    }
+  },
+  {
+    "id": "eritrea",
+    "iso2": "er",
+    "name": "Eritrea",
+    "atlasName": "Eritrea",
+    "region": "Africa",
+    "subregion": "Eastern Africa",
+    "areaKm2": 117600,
+    "spanKm": 394,
+    "landlocked": false,
+    "borderCount": 3,
+    "languages": [
+      "Arabic",
+      "English",
+      "Tigrinya"
+    ],
+    "centerLat": 15,
+    "centerLng": 39,
+    "capital": {
+      "name": "Asmara",
+      "latitude": 15.3333,
+      "longitude": 38.9333
+    }
+  },
+  {
+    "id": "estonia",
+    "iso2": "ee",
+    "name": "Estonia",
+    "atlasName": "Estonia",
+    "region": "Europe",
+    "subregion": "Northern Europe",
+    "areaKm2": 45227,
+    "spanKm": 245,
+    "landlocked": false,
+    "borderCount": 2,
+    "languages": [
+      "Estonian"
+    ],
+    "centerLat": 59,
+    "centerLng": 26,
+    "capital": {
+      "name": "Tallinn",
+      "latitude": 59.437,
+      "longitude": 24.7535
+    }
+  },
+  {
+    "id": "eswatini",
+    "iso2": "sz",
+    "name": "Eswatini",
+    "atlasName": "eSwatini",
+    "region": "Africa",
+    "subregion": "Southern Africa",
+    "areaKm2": 17364,
+    "spanKm": 152,
+    "landlocked": true,
+    "borderCount": 2,
+    "languages": [
+      "English",
+      "Swazi"
+    ],
+    "centerLat": -26.5,
+    "centerLng": 31.5,
+    "capital": {
+      "name": "Lobamba",
+      "latitude": -26.5,
+      "longitude": 31.5
+    }
+  },
+  {
+    "id": "ethiopia",
+    "iso2": "et",
+    "name": "Ethiopia",
+    "atlasName": "Ethiopia",
+    "region": "Africa",
+    "subregion": "Eastern Africa",
+    "areaKm2": 1104300,
+    "spanKm": 1208,
+    "landlocked": true,
+    "borderCount": 6,
+    "languages": [
+      "Amharic"
+    ],
+    "centerLat": 8,
+    "centerLng": 38,
+    "capital": {
+      "name": "Addis Ababa",
+      "latitude": 9.025,
+      "longitude": 38.7469
+    }
+  },
+  {
+    "id": "fiji",
+    "iso2": "fj",
+    "name": "Fiji",
+    "atlasName": "Fiji",
+    "region": "Oceania",
+    "subregion": "Melanesia",
+    "areaKm2": 18272,
+    "spanKm": 155,
+    "landlocked": false,
+    "borderCount": 0,
+    "languages": [
+      "English",
+      "Fijian",
+      "Fiji Hindi"
+    ],
+    "centerLat": -18,
+    "centerLng": 175,
+    "capital": {
+      "name": "Suva",
+      "latitude": -18.1416,
+      "longitude": 178.4415
+    }
+  },
+  {
+    "id": "finland",
+    "iso2": "fi",
+    "name": "Finland",
+    "atlasName": "Finland",
+    "region": "Europe",
+    "subregion": "Northern Europe",
+    "areaKm2": 338424,
+    "spanKm": 669,
+    "landlocked": false,
+    "borderCount": 3,
+    "languages": [
+      "Finnish",
+      "Swedish"
+    ],
+    "centerLat": 64,
+    "centerLng": 26,
+    "capital": {
+      "name": "Helsinki",
+      "latitude": 60.1692,
+      "longitude": 24.9402
+    }
+  },
+  {
+    "id": "france",
+    "iso2": "fr",
+    "name": "France",
+    "atlasName": "France",
+    "region": "Europe",
+    "subregion": "Western Europe",
+    "areaKm2": 551695,
+    "spanKm": 854,
+    "landlocked": false,
+    "borderCount": 8,
+    "languages": [
+      "French"
+    ],
+    "centerLat": 46,
+    "centerLng": 2,
+    "capital": {
+      "name": "Paris",
+      "latitude": 48.8534,
+      "longitude": 2.3488
+    }
+  },
+  {
+    "id": "gabon",
+    "iso2": "ga",
+    "name": "Gabon",
+    "atlasName": "Gabon",
+    "region": "Africa",
+    "subregion": "Middle Africa",
+    "areaKm2": 267668,
+    "spanKm": 595,
+    "landlocked": false,
+    "borderCount": 3,
+    "languages": [
+      "French"
+    ],
+    "centerLat": -1,
+    "centerLng": 11.75,
+    "capital": {
+      "name": "Libreville",
+      "latitude": 0.3925,
+      "longitude": 9.4537
+    }
+  },
+  {
+    "id": "gambia",
+    "iso2": "gm",
+    "name": "Gambia",
+    "atlasName": "Gambia",
+    "region": "Africa",
+    "subregion": "Western Africa",
+    "areaKm2": 10689,
+    "spanKm": 119,
+    "landlocked": false,
+    "borderCount": 1,
+    "languages": [
+      "English"
+    ],
+    "centerLat": 13.467,
+    "centerLng": -16.567,
+    "capital": {
+      "name": "Banjul",
+      "latitude": 13.4531,
+      "longitude": -16.6794
+    }
+  },
+  {
+    "id": "georgia",
+    "iso2": "ge",
+    "name": "Georgia",
+    "atlasName": "Georgia",
+    "region": "Asia",
+    "subregion": "Western Asia",
+    "areaKm2": 69700,
+    "spanKm": 304,
+    "landlocked": false,
+    "borderCount": 4,
+    "languages": [
+      "Georgian"
+    ],
+    "centerLat": 42,
+    "centerLng": 43.5,
+    "capital": {
+      "name": "Tbilisi",
+      "latitude": 41.6941,
+      "longitude": 44.8337
+    }
+  },
+  {
+    "id": "germany",
+    "iso2": "de",
+    "name": "Germany",
+    "atlasName": "Germany",
+    "region": "Europe",
+    "subregion": "Western Europe",
+    "areaKm2": 357114,
+    "spanKm": 687,
+    "landlocked": false,
+    "borderCount": 9,
+    "languages": [
+      "German"
+    ],
+    "centerLat": 51,
+    "centerLng": 9,
+    "capital": {
+      "name": "Berlin",
+      "latitude": 52.5244,
+      "longitude": 13.4105
+    }
+  },
+  {
+    "id": "ghana",
+    "iso2": "gh",
+    "name": "Ghana",
+    "atlasName": "Ghana",
+    "region": "Africa",
+    "subregion": "Western Africa",
+    "areaKm2": 238533,
+    "spanKm": 562,
+    "landlocked": false,
+    "borderCount": 3,
+    "languages": [
+      "English"
+    ],
+    "centerLat": 8,
+    "centerLng": -2,
+    "capital": {
+      "name": "Accra",
+      "latitude": 5.556,
+      "longitude": -0.1969
+    }
+  },
+  {
+    "id": "greece",
+    "iso2": "gr",
+    "name": "Greece",
+    "atlasName": "Greece",
+    "region": "Europe",
+    "subregion": "Southern Europe",
+    "areaKm2": 131990,
+    "spanKm": 418,
+    "landlocked": false,
+    "borderCount": 4,
+    "languages": [
+      "Greek"
+    ],
+    "centerLat": 39,
+    "centerLng": 22,
+    "capital": {
+      "name": "Athens",
+      "latitude": 37.9534,
+      "longitude": 23.749
+    }
+  },
+  {
+    "id": "grenada",
+    "iso2": "gd",
+    "name": "Grenada",
+    "atlasName": null,
+    "region": "Americas",
+    "subregion": "Caribbean",
+    "areaKm2": 344,
+    "spanKm": 40,
+    "landlocked": false,
+    "borderCount": 0,
+    "languages": [
+      "English"
+    ],
+    "centerLat": 12.117,
+    "centerLng": -61.667,
+    "capital": {
+      "name": "St. George's",
+      "latitude": 12.0564,
+      "longitude": -61.7485
+    }
+  },
+  {
+    "id": "guatemala",
+    "iso2": "gt",
+    "name": "Guatemala",
+    "atlasName": "Guatemala",
+    "region": "Americas",
+    "subregion": "Central America",
+    "areaKm2": 108889,
+    "spanKm": 379,
+    "landlocked": false,
+    "borderCount": 4,
+    "languages": [
+      "Spanish"
+    ],
+    "centerLat": 15.5,
+    "centerLng": -90.25,
+    "capital": {
+      "name": "Guatemala City",
+      "latitude": 14.6127,
+      "longitude": -90.5307
+    }
+  },
+  {
+    "id": "guinea",
+    "iso2": "gn",
+    "name": "Guinea",
+    "atlasName": "Guinea",
+    "region": "Africa",
+    "subregion": "Western Africa",
+    "areaKm2": 245857,
+    "spanKm": 570,
+    "landlocked": false,
+    "borderCount": 6,
+    "languages": [
+      "French"
+    ],
+    "centerLat": 11,
+    "centerLng": -10,
+    "capital": {
+      "name": "Conakry",
+      "latitude": 9.5716,
+      "longitude": -13.6476
+    }
+  },
+  {
+    "id": "guinea_bissau",
+    "iso2": "gw",
+    "name": "Guinea-Bissau",
+    "atlasName": "Guinea-Bissau",
+    "region": "Africa",
+    "subregion": "Western Africa",
+    "areaKm2": 36125,
+    "spanKm": 219,
+    "landlocked": false,
+    "borderCount": 2,
+    "languages": [
+      "Portuguese",
+      "Upper Guinea Creole"
+    ],
+    "centerLat": 12,
+    "centerLng": -15,
+    "capital": {
+      "name": "Bissau",
+      "latitude": 11.8636,
+      "longitude": -15.5977
+    }
+  },
+  {
+    "id": "guyana",
+    "iso2": "gy",
+    "name": "Guyana",
+    "atlasName": "Guyana",
+    "region": "Americas",
+    "subregion": "South America",
+    "areaKm2": 214969,
+    "spanKm": 533,
+    "landlocked": false,
+    "borderCount": 3,
+    "languages": [
+      "English"
+    ],
+    "centerLat": 5,
+    "centerLng": -59,
+    "capital": {
+      "name": "Georgetown",
+      "latitude": 6.8045,
+      "longitude": -58.1553
+    }
+  },
+  {
+    "id": "haiti",
+    "iso2": "ht",
+    "name": "Haiti",
+    "atlasName": "Haiti",
+    "region": "Americas",
+    "subregion": "Caribbean",
+    "areaKm2": 27750,
+    "spanKm": 192,
+    "landlocked": false,
+    "borderCount": 1,
+    "languages": [
+      "French",
+      "Haitian Creole"
+    ],
+    "centerLat": 19,
+    "centerLng": -72.417,
+    "capital": {
+      "name": "Port-au-Prince",
+      "latitude": 18.5392,
+      "longitude": -72.335
+    }
+  },
+  {
+    "id": "honduras",
+    "iso2": "hn",
+    "name": "Honduras",
+    "atlasName": "Honduras",
+    "region": "Americas",
+    "subregion": "Central America",
+    "areaKm2": 112492,
+    "spanKm": 386,
+    "landlocked": false,
+    "borderCount": 3,
+    "languages": [
+      "Spanish"
+    ],
+    "centerLat": 15,
+    "centerLng": -86.5,
+    "capital": {
+      "name": "Tegucigalpa",
+      "latitude": 14.0818,
+      "longitude": -87.2068
+    }
+  },
+  {
+    "id": "hungary",
+    "iso2": "hu",
+    "name": "Hungary",
+    "atlasName": "Hungary",
+    "region": "Europe",
+    "subregion": "Central Europe",
+    "areaKm2": 93028,
+    "spanKm": 351,
+    "landlocked": true,
+    "borderCount": 7,
+    "languages": [
+      "Hungarian"
+    ],
+    "centerLat": 47,
+    "centerLng": 20,
+    "capital": {
+      "name": "Budapest",
+      "latitude": 47.498,
+      "longitude": 19.0399
+    }
+  },
+  {
+    "id": "iceland",
+    "iso2": "is",
+    "name": "Iceland",
+    "atlasName": "Iceland",
+    "region": "Europe",
+    "subregion": "Northern Europe",
+    "areaKm2": 103000,
+    "spanKm": 369,
+    "landlocked": false,
+    "borderCount": 0,
+    "languages": [
+      "Icelandic"
+    ],
+    "centerLat": 65,
+    "centerLng": -18,
+    "capital": {
+      "name": "Reykjavik",
+      "latitude": 64.1355,
+      "longitude": -21.8954
+    }
+  },
+  {
+    "id": "india",
+    "iso2": "in",
+    "name": "India",
+    "atlasName": "India",
+    "region": "Asia",
+    "subregion": "Southern Asia",
+    "areaKm2": 3287590,
+    "spanKm": 2085,
+    "landlocked": false,
+    "borderCount": 6,
+    "languages": [
+      "English",
+      "Hindi",
+      "Tamil"
+    ],
+    "centerLat": 20,
+    "centerLng": 77,
+    "capital": {
+      "name": "New Delhi",
+      "latitude": 28.6667,
+      "longitude": 77.2167
+    }
+  },
+  {
+    "id": "indonesia",
+    "iso2": "id",
+    "name": "Indonesia",
+    "atlasName": "Indonesia",
+    "region": "Asia",
+    "subregion": "South-Eastern Asia",
+    "areaKm2": 1904569,
+    "spanKm": 1587,
+    "landlocked": false,
+    "borderCount": 3,
+    "languages": [
+      "Indonesian"
+    ],
+    "centerLat": -5,
+    "centerLng": 120,
+    "capital": {
+      "name": "Jakarta",
+      "latitude": -6.2118,
+      "longitude": 106.8416
+    }
+  },
+  {
+    "id": "iran",
+    "iso2": "ir",
+    "name": "Iran",
+    "atlasName": "Iran",
+    "region": "Middle East",
+    "subregion": "Southern Asia",
+    "areaKm2": 1648195,
+    "spanKm": 1476,
+    "landlocked": false,
+    "borderCount": 7,
+    "languages": [
+      "Persian (Farsi)"
+    ],
+    "centerLat": 32,
+    "centerLng": 53,
+    "capital": {
+      "name": "Tehran",
+      "latitude": 35.6944,
+      "longitude": 51.4215
+    }
+  },
+  {
+    "id": "iraq",
+    "iso2": "iq",
+    "name": "Iraq",
+    "atlasName": "Iraq",
+    "region": "Middle East",
+    "subregion": "Western Asia",
+    "areaKm2": 438317,
+    "spanKm": 761,
+    "landlocked": false,
+    "borderCount": 6,
+    "languages": [
+      "Arabic",
+      "Aramaic",
+      "Sorani"
+    ],
+    "centerLat": 33,
+    "centerLng": 44,
+    "capital": {
+      "name": "Baghdad",
+      "latitude": 33.3406,
+      "longitude": 44.4009
+    }
+  },
+  {
+    "id": "ireland",
+    "iso2": "ie",
+    "name": "Ireland",
+    "atlasName": "Ireland",
+    "region": "Europe",
+    "subregion": "Northern Europe",
+    "areaKm2": 70273,
+    "spanKm": 305,
+    "landlocked": false,
+    "borderCount": 1,
+    "languages": [
+      "English",
+      "Irish"
+    ],
+    "centerLat": 53,
+    "centerLng": -8,
+    "capital": {
+      "name": "Dublin",
+      "latitude": 53.3331,
+      "longitude": -6.2489
+    }
+  },
+  {
+    "id": "israel",
+    "iso2": "il",
+    "name": "Israel",
+    "atlasName": "Israel",
+    "region": "Middle East",
+    "subregion": "Western Asia",
+    "areaKm2": 20770,
+    "spanKm": 166,
+    "landlocked": false,
+    "borderCount": 5,
+    "languages": [
+      "Arabic",
+      "Hebrew"
+    ],
+    "centerLat": 31.47,
+    "centerLng": 35.13,
+    "capital": {
+      "name": "Jerusalem",
+      "latitude": 31.769,
+      "longitude": 35.2163
+    }
+  },
+  {
+    "id": "italy",
+    "iso2": "it",
+    "name": "Italy",
+    "atlasName": "Italy",
+    "region": "Europe",
+    "subregion": "Southern Europe",
+    "areaKm2": 301336,
+    "spanKm": 631,
+    "landlocked": false,
+    "borderCount": 6,
+    "languages": [
+      "Italian"
+    ],
+    "centerLat": 42.833,
+    "centerLng": 12.833,
+    "capital": {
+      "name": "Rome",
+      "latitude": 41.8947,
+      "longitude": 12.4811
+    }
+  },
+  {
+    "id": "ivory_coast",
+    "iso2": "ci",
+    "name": "Ivory Coast",
+    "atlasName": "Côte d'Ivoire",
+    "region": "Africa",
+    "subregion": "Western Africa",
+    "areaKm2": 322463,
+    "spanKm": 653,
+    "landlocked": false,
+    "borderCount": 5,
+    "languages": [
+      "French"
+    ],
+    "centerLat": 8,
+    "centerLng": -5,
+    "capital": {
+      "name": "Yamoussoukro",
+      "latitude": 8,
+      "longitude": -5
+    }
+  },
+  {
+    "id": "jamaica",
+    "iso2": "jm",
+    "name": "Jamaica",
+    "atlasName": "Jamaica",
+    "region": "Americas",
+    "subregion": "Caribbean",
+    "areaKm2": 10991,
+    "spanKm": 121,
+    "landlocked": false,
+    "borderCount": 0,
+    "languages": [
+      "English",
+      "Jamaican Patois"
+    ],
+    "centerLat": 18.25,
+    "centerLng": -77.5,
+    "capital": {
+      "name": "Kingston",
+      "latitude": 17.997,
+      "longitude": -76.7936
+    }
+  },
+  {
+    "id": "japan",
+    "iso2": "jp",
+    "name": "Japan",
+    "atlasName": "Japan",
+    "region": "Asia",
+    "subregion": "Eastern Asia",
+    "areaKm2": 377930,
+    "spanKm": 707,
+    "landlocked": false,
+    "borderCount": 0,
+    "languages": [
+      "Japanese"
+    ],
+    "centerLat": 36,
+    "centerLng": 138,
+    "capital": {
+      "name": "Tokyo",
+      "latitude": 35.6895,
+      "longitude": 139.6917
+    }
+  },
+  {
+    "id": "jordan",
+    "iso2": "jo",
+    "name": "Jordan",
+    "atlasName": "Jordan",
+    "region": "Middle East",
+    "subregion": "Western Asia",
+    "areaKm2": 89342,
+    "spanKm": 344,
+    "landlocked": false,
+    "borderCount": 5,
+    "languages": [
+      "Arabic"
+    ],
+    "centerLat": 31,
+    "centerLng": 36,
+    "capital": {
+      "name": "Amman",
+      "latitude": 31.9552,
+      "longitude": 35.945
+    }
+  },
+  {
+    "id": "kazakhstan",
+    "iso2": "kz",
+    "name": "Kazakhstan",
+    "atlasName": "Kazakhstan",
+    "region": "Asia",
+    "subregion": "Central Asia",
+    "areaKm2": 2724900,
+    "spanKm": 1898,
+    "landlocked": true,
+    "borderCount": 5,
+    "languages": [
+      "Kazakh",
+      "Russian"
+    ],
+    "centerLat": 48,
+    "centerLng": 68,
+    "capital": {
+      "name": "Astana",
+      "latitude": 51.1801,
+      "longitude": 71.446
+    }
+  },
+  {
+    "id": "kenya",
+    "iso2": "ke",
+    "name": "Kenya",
+    "atlasName": "Kenya",
+    "region": "Africa",
+    "subregion": "Eastern Africa",
+    "areaKm2": 580367,
+    "spanKm": 876,
+    "landlocked": false,
+    "borderCount": 5,
+    "languages": [
+      "English",
+      "Swahili"
+    ],
+    "centerLat": 1,
+    "centerLng": 38,
+    "capital": {
+      "name": "Nairobi",
+      "latitude": -1.2833,
+      "longitude": 36.8167
+    }
+  },
+  {
+    "id": "kiribati",
+    "iso2": "ki",
+    "name": "Kiribati",
+    "atlasName": null,
+    "region": "Oceania",
+    "subregion": "Micronesia",
+    "areaKm2": 811,
+    "spanKm": 40,
+    "landlocked": false,
+    "borderCount": 0,
+    "languages": [
+      "English",
+      "Gilbertese"
+    ],
+    "centerLat": 1.417,
+    "centerLng": 173,
+    "capital": {
+      "name": "South Tarawa",
+      "latitude": 1.3272,
+      "longitude": 172.9813
+    }
+  },
+  {
+    "id": "kosovo",
+    "iso2": "xk",
+    "name": "Kosovo",
+    "atlasName": "Kosovo",
+    "region": "Europe",
+    "subregion": "Southeast Europe",
+    "areaKm2": 10908,
+    "spanKm": 120,
+    "landlocked": true,
+    "borderCount": 4,
+    "languages": [
+      "Albanian",
+      "Serbian"
+    ],
+    "centerLat": 42.667,
+    "centerLng": 21.167,
+    "capital": {
+      "name": "Pristina",
+      "latitude": 42.6667,
+      "longitude": 21.1667
+    }
+  },
+  {
+    "id": "kuwait",
+    "iso2": "kw",
+    "name": "Kuwait",
+    "atlasName": "Kuwait",
+    "region": "Middle East",
+    "subregion": "Western Asia",
+    "areaKm2": 17818,
+    "spanKm": 154,
+    "landlocked": false,
+    "borderCount": 2,
+    "languages": [
+      "Arabic"
+    ],
+    "centerLat": 29.5,
+    "centerLng": 45.75,
+    "capital": {
+      "name": "Kuwait City",
+      "latitude": 29.3697,
+      "longitude": 47.9783
+    }
+  },
+  {
+    "id": "kyrgyzstan",
+    "iso2": "kg",
+    "name": "Kyrgyzstan",
+    "atlasName": "Kyrgyzstan",
+    "region": "Asia",
+    "subregion": "Central Asia",
+    "areaKm2": 199951,
+    "spanKm": 514,
+    "landlocked": true,
+    "borderCount": 4,
+    "languages": [
+      "Kyrgyz",
+      "Russian"
+    ],
+    "centerLat": 41,
+    "centerLng": 75,
+    "capital": {
+      "name": "Bishkek",
+      "latitude": 42.87,
+      "longitude": 74.59
+    }
+  },
+  {
+    "id": "laos",
+    "iso2": "la",
+    "name": "Laos",
+    "atlasName": "Laos",
+    "region": "Asia",
+    "subregion": "South-Eastern Asia",
+    "areaKm2": 236800,
+    "spanKm": 560,
+    "landlocked": true,
+    "borderCount": 5,
+    "languages": [
+      "Lao"
+    ],
+    "centerLat": 18,
+    "centerLng": 105,
+    "capital": {
+      "name": "Vientiane",
+      "latitude": 17.9667,
+      "longitude": 102.6
+    }
+  },
+  {
+    "id": "latvia",
+    "iso2": "lv",
+    "name": "Latvia",
+    "atlasName": "Latvia",
+    "region": "Europe",
+    "subregion": "Northern Europe",
+    "areaKm2": 64559,
+    "spanKm": 292,
+    "landlocked": false,
+    "borderCount": 4,
+    "languages": [
+      "Latvian"
+    ],
+    "centerLat": 57,
+    "centerLng": 25,
+    "capital": {
+      "name": "Riga",
+      "latitude": 56.946,
+      "longitude": 24.1059
+    }
+  },
+  {
+    "id": "lebanon",
+    "iso2": "lb",
+    "name": "Lebanon",
+    "atlasName": "Lebanon",
+    "region": "Middle East",
+    "subregion": "Western Asia",
+    "areaKm2": 10452,
+    "spanKm": 118,
+    "landlocked": false,
+    "borderCount": 2,
+    "languages": [
+      "Arabic",
+      "French"
+    ],
+    "centerLat": 33.833,
+    "centerLng": 35.833,
+    "capital": {
+      "name": "Beirut",
+      "latitude": 33.9,
+      "longitude": 35.4833
+    }
+  },
+  {
+    "id": "lesotho",
+    "iso2": "ls",
+    "name": "Lesotho",
+    "atlasName": "Lesotho",
+    "region": "Africa",
+    "subregion": "Southern Africa",
+    "areaKm2": 30355,
+    "spanKm": 200,
+    "landlocked": true,
+    "borderCount": 1,
+    "languages": [
+      "English",
+      "Sotho"
+    ],
+    "centerLat": -29.5,
+    "centerLng": 28.5,
+    "capital": {
+      "name": "Maseru",
+      "latitude": -29.3167,
+      "longitude": 27.4833
+    }
+  },
+  {
+    "id": "liberia",
+    "iso2": "lr",
+    "name": "Liberia",
+    "atlasName": "Liberia",
+    "region": "Africa",
+    "subregion": "Western Africa",
+    "areaKm2": 111369,
+    "spanKm": 384,
+    "landlocked": false,
+    "borderCount": 3,
+    "languages": [
+      "English"
+    ],
+    "centerLat": 6.5,
+    "centerLng": -9.5,
+    "capital": {
+      "name": "Monrovia",
+      "latitude": 6.3005,
+      "longitude": -10.7969
+    }
+  },
+  {
+    "id": "libya",
+    "iso2": "ly",
+    "name": "Libya",
+    "atlasName": "Libya",
+    "region": "Africa",
+    "subregion": "Northern Africa",
+    "areaKm2": 1759540,
+    "spanKm": 1525,
+    "landlocked": false,
+    "borderCount": 6,
+    "languages": [
+      "Arabic"
+    ],
+    "centerLat": 25,
+    "centerLng": 17,
+    "capital": {
+      "name": "Tripoli",
+      "latitude": 32.8752,
+      "longitude": 13.1875
+    }
+  },
+  {
+    "id": "liechtenstein",
+    "iso2": "li",
+    "name": "Liechtenstein",
+    "atlasName": null,
+    "region": "Europe",
+    "subregion": "Western Europe",
+    "areaKm2": 160,
+    "spanKm": 40,
+    "landlocked": true,
+    "borderCount": 2,
+    "languages": [
+      "German"
+    ],
+    "centerLat": 47.267,
+    "centerLng": 9.533,
+    "capital": {
+      "name": "Vaduz",
+      "latitude": 47.1415,
+      "longitude": 9.5215
+    }
+  },
+  {
+    "id": "lithuania",
+    "iso2": "lt",
+    "name": "Lithuania",
+    "atlasName": "Lithuania",
+    "region": "Europe",
+    "subregion": "Northern Europe",
+    "areaKm2": 65300,
+    "spanKm": 294,
+    "landlocked": false,
+    "borderCount": 4,
+    "languages": [
+      "Lithuanian"
+    ],
+    "centerLat": 56,
+    "centerLng": 24,
+    "capital": {
+      "name": "Vilnius",
+      "latitude": 54.6892,
+      "longitude": 25.2798
+    }
+  },
+  {
+    "id": "luxembourg",
+    "iso2": "lu",
+    "name": "Luxembourg",
+    "atlasName": "Luxembourg",
+    "region": "Europe",
+    "subregion": "Western Europe",
+    "areaKm2": 2586,
+    "spanKm": 58,
+    "landlocked": true,
+    "borderCount": 3,
+    "languages": [
+      "German",
+      "French",
+      "Luxembourgish"
+    ],
+    "centerLat": 49.75,
+    "centerLng": 6.167,
+    "capital": {
+      "name": "Luxembourg",
+      "latitude": 49.6117,
+      "longitude": 6.13
+    }
+  },
+  {
+    "id": "madagascar",
+    "iso2": "mg",
+    "name": "Madagascar",
+    "atlasName": "Madagascar",
+    "region": "Africa",
+    "subregion": "Eastern Africa",
+    "areaKm2": 587041,
+    "spanKm": 881,
+    "landlocked": false,
+    "borderCount": 0,
+    "languages": [
+      "French",
+      "Malagasy"
+    ],
+    "centerLat": -20,
+    "centerLng": 47,
+    "capital": {
+      "name": "Antananarivo",
+      "latitude": -18.9137,
+      "longitude": 47.5361
+    }
+  },
+  {
+    "id": "malawi",
+    "iso2": "mw",
+    "name": "Malawi",
+    "atlasName": "Malawi",
+    "region": "Africa",
+    "subregion": "Eastern Africa",
+    "areaKm2": 118484,
+    "spanKm": 396,
+    "landlocked": true,
+    "borderCount": 3,
+    "languages": [
+      "English",
+      "Chewa"
+    ],
+    "centerLat": -13.5,
+    "centerLng": 34,
+    "capital": {
+      "name": "Lilongwe",
+      "latitude": -13.9669,
+      "longitude": 33.7873
+    }
+  },
+  {
+    "id": "malaysia",
+    "iso2": "my",
+    "name": "Malaysia",
+    "atlasName": "Malaysia",
+    "region": "Asia",
+    "subregion": "South-Eastern Asia",
+    "areaKm2": 330803,
+    "spanKm": 661,
+    "landlocked": false,
+    "borderCount": 3,
+    "languages": [
+      "English",
+      "Malay"
+    ],
+    "centerLat": 2.5,
+    "centerLng": 112.5,
+    "capital": {
+      "name": "Kuala Lumpur",
+      "latitude": 3.1412,
+      "longitude": 101.6865
+    }
+  },
+  {
+    "id": "maldives",
+    "iso2": "mv",
+    "name": "Maldives",
+    "atlasName": null,
+    "region": "Asia",
+    "subregion": "Southern Asia",
+    "areaKm2": 300,
+    "spanKm": 40,
+    "landlocked": false,
+    "borderCount": 0,
+    "languages": [
+      "Maldivian"
+    ],
+    "centerLat": 3.25,
+    "centerLng": 73,
+    "capital": {
+      "name": "Malé",
+      "latitude": 4.1748,
+      "longitude": 73.5089
+    }
+  },
+  {
+    "id": "mali",
+    "iso2": "ml",
+    "name": "Mali",
+    "atlasName": "Mali",
+    "region": "Africa",
+    "subregion": "Western Africa",
+    "areaKm2": 1240192,
+    "spanKm": 1281,
+    "landlocked": true,
+    "borderCount": 7,
+    "languages": [
+      "French"
+    ],
+    "centerLat": 17,
+    "centerLng": -4,
+    "capital": {
+      "name": "Bamako",
+      "latitude": 12.65,
+      "longitude": -8
+    }
+  },
+  {
+    "id": "malta",
+    "iso2": "mt",
+    "name": "Malta",
+    "atlasName": null,
+    "region": "Europe",
+    "subregion": "Southern Europe",
+    "areaKm2": 316,
+    "spanKm": 40,
+    "landlocked": false,
+    "borderCount": 0,
+    "languages": [
+      "English",
+      "Maltese"
+    ],
+    "centerLat": 35.833,
+    "centerLng": 14.583,
+    "capital": {
+      "name": "Valletta",
+      "latitude": 35.8997,
+      "longitude": 14.5147
+    }
+  },
+  {
+    "id": "marshall_islands",
+    "iso2": "mh",
+    "name": "Marshall Islands",
+    "atlasName": null,
+    "region": "Oceania",
+    "subregion": "Micronesia",
+    "areaKm2": 181,
+    "spanKm": 40,
+    "landlocked": false,
+    "borderCount": 0,
+    "languages": [
+      "English",
+      "Marshallese"
+    ],
+    "centerLat": 9,
+    "centerLng": 168,
+    "capital": {
+      "name": "Majuro",
+      "latitude": 7.0897,
+      "longitude": 171.3803
+    }
+  },
+  {
+    "id": "mauritania",
+    "iso2": "mr",
+    "name": "Mauritania",
+    "atlasName": "Mauritania",
+    "region": "Africa",
+    "subregion": "Western Africa",
+    "areaKm2": 1030700,
+    "spanKm": 1168,
+    "landlocked": false,
+    "borderCount": 4,
+    "languages": [
+      "Arabic"
+    ],
+    "centerLat": 20,
+    "centerLng": -12,
+    "capital": {
+      "name": "Nouakchott",
+      "latitude": 18.0858,
+      "longitude": -15.9785
+    }
+  },
+  {
+    "id": "mauritius",
+    "iso2": "mu",
+    "name": "Mauritius",
+    "atlasName": null,
+    "region": "Africa",
+    "subregion": "Eastern Africa",
+    "areaKm2": 2040,
+    "spanKm": 52,
+    "landlocked": false,
+    "borderCount": 0,
+    "languages": [
+      "English",
+      "French",
+      "Mauritian Creole"
+    ],
+    "centerLat": -20.283,
+    "centerLng": 57.55,
+    "capital": {
+      "name": "Port Louis",
+      "latitude": -20.1619,
+      "longitude": 57.4989
+    }
+  },
+  {
+    "id": "mexico",
+    "iso2": "mx",
+    "name": "Mexico",
+    "atlasName": "Mexico",
+    "region": "Americas",
+    "subregion": "North America",
+    "areaKm2": 1964375,
+    "spanKm": 1612,
+    "landlocked": false,
+    "borderCount": 3,
+    "languages": [
+      "Spanish"
+    ],
+    "centerLat": 23,
+    "centerLng": -102,
+    "capital": {
+      "name": "Mexico City",
+      "latitude": 19.4273,
+      "longitude": -99.1419
+    }
+  },
+  {
+    "id": "micronesia",
+    "iso2": "fm",
+    "name": "Micronesia",
+    "atlasName": null,
+    "region": "Oceania",
+    "subregion": "Micronesia",
+    "areaKm2": 702,
+    "spanKm": 40,
+    "landlocked": false,
+    "borderCount": 0,
+    "languages": [
+      "English"
+    ],
+    "centerLat": 6.917,
+    "centerLng": 158.25,
+    "capital": {
+      "name": "Palikir",
+      "latitude": 6.9174,
+      "longitude": 158.1588
+    }
+  },
+  {
+    "id": "moldova",
+    "iso2": "md",
+    "name": "Moldova",
+    "atlasName": "Moldova",
+    "region": "Europe",
+    "subregion": "Eastern Europe",
+    "areaKm2": 33846,
+    "spanKm": 212,
+    "landlocked": true,
+    "borderCount": 2,
+    "languages": [
+      "Moldavian"
+    ],
+    "centerLat": 47,
+    "centerLng": 29,
+    "capital": {
+      "name": "Chișinău",
+      "latitude": 47.0056,
+      "longitude": 28.8575
+    }
+  },
+  {
+    "id": "monaco",
+    "iso2": "mc",
+    "name": "Monaco",
+    "atlasName": null,
+    "region": "Europe",
+    "subregion": "Western Europe",
+    "areaKm2": 2,
+    "spanKm": 40,
+    "landlocked": false,
+    "borderCount": 1,
+    "languages": [
+      "French"
+    ],
+    "centerLat": 43.733,
+    "centerLng": 7.4,
+    "capital": {
+      "name": "Monaco",
+      "latitude": 43.7333,
+      "longitude": 7.4167
+    }
+  },
+  {
+    "id": "mongolia",
+    "iso2": "mn",
+    "name": "Mongolia",
+    "atlasName": "Mongolia",
+    "region": "Asia",
+    "subregion": "Eastern Asia",
+    "areaKm2": 1564110,
+    "spanKm": 1438,
+    "landlocked": true,
+    "borderCount": 2,
+    "languages": [
+      "Mongolian"
+    ],
+    "centerLat": 46,
+    "centerLng": 105,
+    "capital": {
+      "name": "Ulan Bator",
+      "latitude": 47.9077,
+      "longitude": 106.8832
+    }
+  },
+  {
+    "id": "montenegro",
+    "iso2": "me",
+    "name": "Montenegro",
+    "atlasName": "Montenegro",
+    "region": "Europe",
+    "subregion": "Southeast Europe",
+    "areaKm2": 13812,
+    "spanKm": 135,
+    "landlocked": false,
+    "borderCount": 5,
+    "languages": [
+      "Montenegrin"
+    ],
+    "centerLat": 42.5,
+    "centerLng": 19.3,
+    "capital": {
+      "name": "Podgorica",
+      "latitude": 42.4411,
+      "longitude": 19.2636
+    }
+  },
+  {
+    "id": "morocco",
+    "iso2": "ma",
+    "name": "Morocco",
+    "atlasName": "Morocco",
+    "region": "Africa",
+    "subregion": "Northern Africa",
+    "areaKm2": 446550,
+    "spanKm": 768,
+    "landlocked": false,
+    "borderCount": 3,
+    "languages": [
+      "Arabic",
+      "Berber"
+    ],
+    "centerLat": 32,
+    "centerLng": -5,
+    "capital": {
+      "name": "Rabat",
+      "latitude": 34.0133,
+      "longitude": -6.8326
+    }
+  },
+  {
+    "id": "mozambique",
+    "iso2": "mz",
+    "name": "Mozambique",
+    "atlasName": "Mozambique",
+    "region": "Africa",
+    "subregion": "Eastern Africa",
+    "areaKm2": 801590,
+    "spanKm": 1030,
+    "landlocked": false,
+    "borderCount": 6,
+    "languages": [
+      "Portuguese"
+    ],
+    "centerLat": -18.25,
+    "centerLng": 35,
+    "capital": {
+      "name": "Maputo",
+      "latitude": -25.9653,
+      "longitude": 32.5892
+    }
+  },
+  {
+    "id": "myanmar",
+    "iso2": "mm",
+    "name": "Myanmar",
+    "atlasName": "Myanmar",
+    "region": "Asia",
+    "subregion": "South-Eastern Asia",
+    "areaKm2": 676578,
+    "spanKm": 946,
+    "landlocked": false,
+    "borderCount": 5,
+    "languages": [
+      "Burmese"
+    ],
+    "centerLat": 22,
+    "centerLng": 98,
+    "capital": {
+      "name": "Naypyidaw",
+      "latitude": 19.745,
+      "longitude": 96.1297
+    }
+  },
+  {
+    "id": "namibia",
+    "iso2": "na",
+    "name": "Namibia",
+    "atlasName": "Namibia",
+    "region": "Africa",
+    "subregion": "Southern Africa",
+    "areaKm2": 825615,
+    "spanKm": 1045,
+    "landlocked": false,
+    "borderCount": 4,
+    "languages": [
+      "Afrikaans",
+      "German",
+      "English"
+    ],
+    "centerLat": -22,
+    "centerLng": 17,
+    "capital": {
+      "name": "Windhoek",
+      "latitude": -22.5594,
+      "longitude": 17.0832
+    }
+  },
+  {
+    "id": "nauru",
+    "iso2": "nr",
+    "name": "Nauru",
+    "atlasName": null,
+    "region": "Oceania",
+    "subregion": "Micronesia",
+    "areaKm2": 21,
+    "spanKm": 40,
+    "landlocked": false,
+    "borderCount": 0,
+    "languages": [
+      "English",
+      "Nauru"
+    ],
+    "centerLat": -0.533,
+    "centerLng": 166.917,
+    "capital": {
+      "name": "Yaren",
+      "latitude": -0.5308,
+      "longitude": 166.9112
+    }
+  },
+  {
+    "id": "nepal",
+    "iso2": "np",
+    "name": "Nepal",
+    "atlasName": "Nepal",
+    "region": "Asia",
+    "subregion": "Southern Asia",
+    "areaKm2": 147181,
+    "spanKm": 441,
+    "landlocked": true,
+    "borderCount": 2,
+    "languages": [
+      "Nepali"
+    ],
+    "centerLat": 28,
+    "centerLng": 84,
+    "capital": {
+      "name": "Kathmandu",
+      "latitude": 27.7017,
+      "longitude": 85.3206
+    }
+  },
+  {
+    "id": "netherlands",
+    "iso2": "nl",
+    "name": "Netherlands",
+    "atlasName": "Netherlands",
+    "region": "Europe",
+    "subregion": "Western Europe",
+    "areaKm2": 41850,
+    "spanKm": 235,
+    "landlocked": false,
+    "borderCount": 2,
+    "languages": [
+      "Dutch"
+    ],
+    "centerLat": 52.5,
+    "centerLng": 5.75,
+    "capital": {
+      "name": "Amsterdam",
+      "latitude": 52.374,
+      "longitude": 4.8897
+    }
+  },
+  {
+    "id": "new_zealand",
+    "iso2": "nz",
+    "name": "New Zealand",
+    "atlasName": "New Zealand",
+    "region": "Oceania",
+    "subregion": "Australia and New Zealand",
+    "areaKm2": 270467,
+    "spanKm": 598,
+    "landlocked": false,
+    "borderCount": 0,
+    "languages": [
+      "English",
+      "Māori",
+      "New Zealand Sign Language"
+    ],
+    "centerLat": -41,
+    "centerLng": 174,
+    "capital": {
+      "name": "Wellington",
+      "latitude": -41.2866,
+      "longitude": 174.7756
+    }
+  },
+  {
+    "id": "nicaragua",
+    "iso2": "ni",
+    "name": "Nicaragua",
+    "atlasName": "Nicaragua",
+    "region": "Americas",
+    "subregion": "Central America",
+    "areaKm2": 130373,
+    "spanKm": 415,
+    "landlocked": false,
+    "borderCount": 2,
+    "languages": [
+      "Spanish"
+    ],
+    "centerLat": 13,
+    "centerLng": -85,
+    "capital": {
+      "name": "Managua",
+      "latitude": 12.1328,
+      "longitude": -86.2504
+    }
+  },
+  {
+    "id": "niger",
+    "iso2": "ne",
+    "name": "Niger",
+    "atlasName": "Niger",
+    "region": "Africa",
+    "subregion": "Western Africa",
+    "areaKm2": 1267000,
+    "spanKm": 1294,
+    "landlocked": true,
+    "borderCount": 7,
+    "languages": [
+      "French"
+    ],
+    "centerLat": 16,
+    "centerLng": 8,
+    "capital": {
+      "name": "Niamey",
+      "latitude": 13.5137,
+      "longitude": 2.1098
+    }
+  },
+  {
+    "id": "nigeria",
+    "iso2": "ng",
+    "name": "Nigeria",
+    "atlasName": "Nigeria",
+    "region": "Africa",
+    "subregion": "Western Africa",
+    "areaKm2": 923768,
+    "spanKm": 1105,
+    "landlocked": false,
+    "borderCount": 4,
+    "languages": [
+      "English"
+    ],
+    "centerLat": 10,
+    "centerLng": 8,
+    "capital": {
+      "name": "Abuja",
+      "latitude": 9.0574,
+      "longitude": 7.4898
+    }
+  },
+  {
+    "id": "north_korea",
+    "iso2": "kp",
+    "name": "North Korea",
+    "atlasName": "North Korea",
+    "region": "Asia",
+    "subregion": "Eastern Asia",
+    "areaKm2": 120538,
+    "spanKm": 399,
+    "landlocked": false,
+    "borderCount": 3,
+    "languages": [
+      "Korean"
+    ],
+    "centerLat": 40,
+    "centerLng": 127,
+    "capital": {
+      "name": "Pyongyang",
+      "latitude": 39.0339,
+      "longitude": 125.7543
+    }
+  },
+  {
+    "id": "north_macedonia",
+    "iso2": "mk",
+    "name": "North Macedonia",
+    "atlasName": "Macedonia",
+    "region": "Europe",
+    "subregion": "Southeast Europe",
+    "areaKm2": 25713,
+    "spanKm": 184,
+    "landlocked": true,
+    "borderCount": 5,
+    "languages": [
+      "Macedonian"
+    ],
+    "centerLat": 41.833,
+    "centerLng": 22,
+    "capital": {
+      "name": "Skopje",
+      "latitude": 42,
+      "longitude": 21.4333
+    }
+  },
+  {
+    "id": "norway",
+    "iso2": "no",
+    "name": "Norway",
+    "atlasName": "Norway",
+    "region": "Europe",
+    "subregion": "Northern Europe",
+    "areaKm2": 323802,
+    "spanKm": 654,
+    "landlocked": false,
+    "borderCount": 3,
+    "languages": [
+      "Norwegian Nynorsk",
+      "Norwegian Bokmål",
+      "Sami"
+    ],
+    "centerLat": 62,
+    "centerLng": 10,
+    "capital": {
+      "name": "Oslo",
+      "latitude": 59.9127,
+      "longitude": 10.7461
+    }
+  },
+  {
+    "id": "oman",
+    "iso2": "om",
+    "name": "Oman",
+    "atlasName": "Oman",
+    "region": "Middle East",
+    "subregion": "Western Asia",
+    "areaKm2": 309500,
+    "spanKm": 640,
+    "landlocked": false,
+    "borderCount": 3,
+    "languages": [
+      "Arabic"
+    ],
+    "centerLat": 21,
+    "centerLng": 57,
+    "capital": {
+      "name": "Muscat",
+      "latitude": 23.6139,
+      "longitude": 58.5922
+    }
+  },
+  {
+    "id": "pakistan",
+    "iso2": "pk",
+    "name": "Pakistan",
+    "atlasName": "Pakistan",
+    "region": "Asia",
+    "subregion": "Southern Asia",
+    "areaKm2": 881912,
+    "spanKm": 1080,
+    "landlocked": false,
+    "borderCount": 4,
+    "languages": [
+      "English",
+      "Urdu"
+    ],
+    "centerLat": 30,
+    "centerLng": 70,
+    "capital": {
+      "name": "Islamabad",
+      "latitude": 33.7035,
+      "longitude": 73.0594
+    }
+  },
+  {
+    "id": "palau",
+    "iso2": "pw",
+    "name": "Palau",
+    "atlasName": null,
+    "region": "Oceania",
+    "subregion": "Micronesia",
+    "areaKm2": 459,
+    "spanKm": 40,
+    "landlocked": false,
+    "borderCount": 0,
+    "languages": [
+      "English",
+      "Palauan"
+    ],
+    "centerLat": 7.5,
+    "centerLng": 134.5,
+    "capital": {
+      "name": "Ngerulmud",
+      "latitude": 7.3426,
+      "longitude": 134.4789
+    }
+  },
+  {
+    "id": "palestine",
+    "iso2": "ps",
+    "name": "Palestine",
+    "atlasName": "Palestine",
+    "region": "Middle East",
+    "subregion": "Western Asia",
+    "areaKm2": 6220,
+    "spanKm": 91,
+    "landlocked": false,
+    "borderCount": 3,
+    "languages": [
+      "Arabic"
+    ],
+    "centerLat": 31.9,
+    "centerLng": 35.2,
+    "capital": {
+      "name": "Ramallah",
+      "latitude": 31.7834,
+      "longitude": 35.2339
+    }
+  },
+  {
+    "id": "panama",
+    "iso2": "pa",
+    "name": "Panama",
+    "atlasName": "Panama",
+    "region": "Americas",
+    "subregion": "Central America",
+    "areaKm2": 75417,
+    "spanKm": 316,
+    "landlocked": false,
+    "borderCount": 2,
+    "languages": [
+      "Spanish"
+    ],
+    "centerLat": 9,
+    "centerLng": -80,
+    "capital": {
+      "name": "Panama City",
+      "latitude": 8.9958,
+      "longitude": -79.5196
+    }
+  },
+  {
+    "id": "papua_new_guinea",
+    "iso2": "pg",
+    "name": "Papua New Guinea",
+    "atlasName": "Papua New Guinea",
+    "region": "Oceania",
+    "subregion": "Melanesia",
+    "areaKm2": 462840,
+    "spanKm": 782,
+    "landlocked": false,
+    "borderCount": 1,
+    "languages": [
+      "English",
+      "Hiri Motu",
+      "Tok Pisin"
+    ],
+    "centerLat": -6,
+    "centerLng": 147,
+    "capital": {
+      "name": "Port Moresby",
+      "latitude": -9.4431,
+      "longitude": 147.1797
+    }
+  },
+  {
+    "id": "paraguay",
+    "iso2": "py",
+    "name": "Paraguay",
+    "atlasName": "Paraguay",
+    "region": "Americas",
+    "subregion": "South America",
+    "areaKm2": 406752,
+    "spanKm": 733,
+    "landlocked": true,
+    "borderCount": 3,
+    "languages": [
+      "Guaraní",
+      "Spanish"
+    ],
+    "centerLat": -23,
+    "centerLng": -58,
+    "capital": {
+      "name": "Asunción",
+      "latitude": -25.3007,
+      "longitude": -57.6359
+    }
+  },
+  {
+    "id": "peru",
+    "iso2": "pe",
+    "name": "Peru",
+    "atlasName": "Peru",
+    "region": "Americas",
+    "subregion": "South America",
+    "areaKm2": 1285216,
+    "spanKm": 1304,
+    "landlocked": false,
+    "borderCount": 5,
+    "languages": [
+      "Aymara",
+      "Quechua",
+      "Spanish"
+    ],
+    "centerLat": -10,
+    "centerLng": -76,
+    "capital": {
+      "name": "Lima",
+      "latitude": -12.0432,
+      "longitude": -77.0282
+    }
+  },
+  {
+    "id": "philippines",
+    "iso2": "ph",
+    "name": "Philippines",
+    "atlasName": "Philippines",
+    "region": "Asia",
+    "subregion": "South-Eastern Asia",
+    "areaKm2": 342353,
+    "spanKm": 673,
+    "landlocked": false,
+    "borderCount": 0,
+    "languages": [
+      "English",
+      "Filipino"
+    ],
+    "centerLat": 13,
+    "centerLng": 122,
+    "capital": {
+      "name": "Manila",
+      "latitude": 14.6042,
+      "longitude": 120.9822
+    }
+  },
+  {
+    "id": "poland",
+    "iso2": "pl",
+    "name": "Poland",
+    "atlasName": "Poland",
+    "region": "Europe",
+    "subregion": "Central Europe",
+    "areaKm2": 312679,
+    "spanKm": 643,
+    "landlocked": false,
+    "borderCount": 7,
+    "languages": [
+      "Polish"
+    ],
+    "centerLat": 52,
+    "centerLng": 20,
+    "capital": {
+      "name": "Warsaw",
+      "latitude": 52.2298,
+      "longitude": 21.0118
+    }
+  },
+  {
+    "id": "portugal",
+    "iso2": "pt",
+    "name": "Portugal",
+    "atlasName": "Portugal",
+    "region": "Europe",
+    "subregion": "Southern Europe",
+    "areaKm2": 92090,
+    "spanKm": 349,
+    "landlocked": false,
+    "borderCount": 1,
+    "languages": [
+      "Portuguese"
+    ],
+    "centerLat": 39.5,
+    "centerLng": -8,
+    "capital": {
+      "name": "Lisbon",
+      "latitude": 38.7169,
+      "longitude": -9.1399
+    }
+  },
+  {
+    "id": "qatar",
+    "iso2": "qa",
+    "name": "Qatar",
+    "atlasName": "Qatar",
+    "region": "Middle East",
+    "subregion": "Western Asia",
+    "areaKm2": 11586,
+    "spanKm": 124,
+    "landlocked": false,
+    "borderCount": 1,
+    "languages": [
+      "Arabic"
+    ],
+    "centerLat": 25.5,
+    "centerLng": 51.25,
+    "capital": {
+      "name": "Doha",
+      "latitude": 25.2747,
+      "longitude": 51.5245
+    }
+  },
+  {
+    "id": "romania",
+    "iso2": "ro",
+    "name": "Romania",
+    "atlasName": "Romania",
+    "region": "Europe",
+    "subregion": "Southeast Europe",
+    "areaKm2": 238391,
+    "spanKm": 561,
+    "landlocked": false,
+    "borderCount": 5,
+    "languages": [
+      "Romanian"
+    ],
+    "centerLat": 46,
+    "centerLng": 25,
+    "capital": {
+      "name": "Bucharest",
+      "latitude": 44.4328,
+      "longitude": 26.1043
+    }
+  },
+  {
+    "id": "russia",
+    "iso2": "ru",
+    "name": "Russia",
+    "atlasName": "Russia",
+    "region": "Europe",
+    "subregion": "Eastern Europe",
+    "areaKm2": 17098242,
+    "spanKm": 4755,
+    "landlocked": false,
+    "borderCount": 14,
+    "languages": [
+      "Russian"
+    ],
+    "centerLat": 60,
+    "centerLng": 100,
+    "capital": {
+      "name": "Moscow",
+      "latitude": 55.755,
+      "longitude": 37.6218
+    }
+  },
+  {
+    "id": "rwanda",
+    "iso2": "rw",
+    "name": "Rwanda",
+    "atlasName": "Rwanda",
+    "region": "Africa",
+    "subregion": "Eastern Africa",
+    "areaKm2": 26338,
+    "spanKm": 187,
+    "landlocked": true,
+    "borderCount": 4,
+    "languages": [
+      "English",
+      "French",
+      "Kinyarwanda"
+    ],
+    "centerLat": -2,
+    "centerLng": 30,
+    "capital": {
+      "name": "Kigali",
+      "latitude": -1.9474,
+      "longitude": 30.0579
+    }
+  },
+  {
+    "id": "saint_kitts_and_nevis",
+    "iso2": "kn",
+    "name": "Saint Kitts and Nevis",
+    "atlasName": null,
+    "region": "Americas",
+    "subregion": "Caribbean",
+    "areaKm2": 261,
+    "spanKm": 40,
+    "landlocked": false,
+    "borderCount": 0,
+    "languages": [
+      "English"
+    ],
+    "centerLat": 17.333,
+    "centerLng": -62.75,
+    "capital": {
+      "name": "Basseterre",
+      "latitude": 17.2948,
+      "longitude": -62.7261
+    }
+  },
+  {
+    "id": "saint_lucia",
+    "iso2": "lc",
+    "name": "Saint Lucia",
+    "atlasName": null,
+    "region": "Americas",
+    "subregion": "Caribbean",
+    "areaKm2": 616,
+    "spanKm": 40,
+    "landlocked": false,
+    "borderCount": 0,
+    "languages": [
+      "English"
+    ],
+    "centerLat": 13.883,
+    "centerLng": -60.967,
+    "capital": {
+      "name": "Castries",
+      "latitude": 14.006,
+      "longitude": -60.991
+    }
+  },
+  {
+    "id": "saint_vincent_and_the_grenadines",
+    "iso2": "vc",
+    "name": "Saint Vincent and the Grenadines",
+    "atlasName": null,
+    "region": "Americas",
+    "subregion": "Caribbean",
+    "areaKm2": 389,
+    "spanKm": 40,
+    "landlocked": false,
+    "borderCount": 0,
+    "languages": [
+      "English"
+    ],
+    "centerLat": 13.25,
+    "centerLng": -61.2,
+    "capital": {
+      "name": "Kingstown",
+      "latitude": 13.1587,
+      "longitude": -61.2248
+    }
+  },
+  {
+    "id": "samoa",
+    "iso2": "ws",
+    "name": "Samoa",
+    "atlasName": null,
+    "region": "Oceania",
+    "subregion": "Polynesia",
+    "areaKm2": 2842,
+    "spanKm": 61,
+    "landlocked": false,
+    "borderCount": 0,
+    "languages": [
+      "English",
+      "Samoan"
+    ],
+    "centerLat": -13.583,
+    "centerLng": -172.333,
+    "capital": {
+      "name": "Apia",
+      "latitude": -13.8333,
+      "longitude": -171.7667
+    }
+  },
+  {
+    "id": "san_marino",
+    "iso2": "sm",
+    "name": "San Marino",
+    "atlasName": null,
+    "region": "Europe",
+    "subregion": "Southern Europe",
+    "areaKm2": 61,
+    "spanKm": 40,
+    "landlocked": true,
+    "borderCount": 1,
+    "languages": [
+      "Italian"
+    ],
+    "centerLat": 43.767,
+    "centerLng": 12.417,
+    "capital": {
+      "name": "City of San Marino",
+      "latitude": 43.9333,
+      "longitude": 12.45
+    }
+  },
+  {
+    "id": "sao_tome_and_principe",
+    "iso2": "st",
+    "name": "São Tomé and Príncipe",
+    "atlasName": null,
+    "region": "Africa",
+    "subregion": "Middle Africa",
+    "areaKm2": 964,
+    "spanKm": 40,
+    "landlocked": false,
+    "borderCount": 0,
+    "languages": [
+      "Portuguese"
+    ],
+    "centerLat": 1,
+    "centerLng": 7,
+    "capital": {
+      "name": "São Tomé",
+      "latitude": 0.3365,
+      "longitude": 6.7273
+    }
+  },
+  {
+    "id": "saudi_arabia",
+    "iso2": "sa",
+    "name": "Saudi Arabia",
+    "atlasName": "Saudi Arabia",
+    "region": "Middle East",
+    "subregion": "Western Asia",
+    "areaKm2": 2149690,
+    "spanKm": 1686,
+    "landlocked": false,
+    "borderCount": 7,
+    "languages": [
+      "Arabic"
+    ],
+    "centerLat": 25,
+    "centerLng": 45,
+    "capital": {
+      "name": "Riyadh",
+      "latitude": 24.6905,
+      "longitude": 46.7096
+    }
+  },
+  {
+    "id": "senegal",
+    "iso2": "sn",
+    "name": "Senegal",
+    "atlasName": "Senegal",
+    "region": "Africa",
+    "subregion": "Western Africa",
+    "areaKm2": 196722,
+    "spanKm": 510,
+    "landlocked": false,
+    "borderCount": 5,
+    "languages": [
+      "French"
+    ],
+    "centerLat": 14,
+    "centerLng": -14,
+    "capital": {
+      "name": "Dakar",
+      "latitude": 14.6937,
+      "longitude": -17.4441
+    }
+  },
+  {
+    "id": "serbia",
+    "iso2": "rs",
+    "name": "Serbia",
+    "atlasName": "Serbia",
+    "region": "Europe",
+    "subregion": "Southeast Europe",
+    "areaKm2": 88361,
+    "spanKm": 342,
+    "landlocked": true,
+    "borderCount": 8,
+    "languages": [
+      "Serbian"
+    ],
+    "centerLat": 44,
+    "centerLng": 21,
+    "capital": {
+      "name": "Belgrade",
+      "latitude": 44.8176,
+      "longitude": 20.4633
+    }
+  },
+  {
+    "id": "seychelles",
+    "iso2": "sc",
+    "name": "Seychelles",
+    "atlasName": null,
+    "region": "Africa",
+    "subregion": "Eastern Africa",
+    "areaKm2": 452,
+    "spanKm": 40,
+    "landlocked": false,
+    "borderCount": 0,
+    "languages": [
+      "Seychellois Creole",
+      "English",
+      "French"
+    ],
+    "centerLat": -4.583,
+    "centerLng": 55.667,
+    "capital": {
+      "name": "Victoria",
+      "latitude": -4.6167,
+      "longitude": 55.45
+    }
+  },
+  {
+    "id": "sierra_leone",
+    "iso2": "sl",
+    "name": "Sierra Leone",
+    "atlasName": "Sierra Leone",
+    "region": "Africa",
+    "subregion": "Western Africa",
+    "areaKm2": 71740,
+    "spanKm": 308,
+    "landlocked": false,
+    "borderCount": 2,
+    "languages": [
+      "English"
+    ],
+    "centerLat": 8.5,
+    "centerLng": -11.5,
+    "capital": {
+      "name": "Freetown",
+      "latitude": 8.484,
+      "longitude": -13.2299
+    }
+  },
+  {
+    "id": "singapore",
+    "iso2": "sg",
+    "name": "Singapore",
+    "atlasName": null,
+    "region": "Asia",
+    "subregion": "South-Eastern Asia",
+    "areaKm2": 710,
+    "spanKm": 40,
+    "landlocked": false,
+    "borderCount": 0,
+    "languages": [
+      "English",
+      "Malay",
+      "Tamil"
+    ],
+    "centerLat": 1.367,
+    "centerLng": 103.8,
+    "capital": {
+      "name": "Singapore",
+      "latitude": 1.2897,
+      "longitude": 103.8501
+    }
+  },
+  {
+    "id": "slovakia",
+    "iso2": "sk",
+    "name": "Slovakia",
+    "atlasName": "Slovakia",
+    "region": "Europe",
+    "subregion": "Central Europe",
+    "areaKm2": 49037,
+    "spanKm": 255,
+    "landlocked": true,
+    "borderCount": 5,
+    "languages": [
+      "Slovak"
+    ],
+    "centerLat": 48.667,
+    "centerLng": 19.5,
+    "capital": {
+      "name": "Bratislava",
+      "latitude": 48.1482,
+      "longitude": 17.1067
+    }
+  },
+  {
+    "id": "slovenia",
+    "iso2": "si",
+    "name": "Slovenia",
+    "atlasName": "Slovenia",
+    "region": "Europe",
+    "subregion": "Central Europe",
+    "areaKm2": 20273,
+    "spanKm": 164,
+    "landlocked": false,
+    "borderCount": 4,
+    "languages": [
+      "Slovene"
+    ],
+    "centerLat": 46.117,
+    "centerLng": 14.817,
+    "capital": {
+      "name": "Ljubljana",
+      "latitude": 46.0511,
+      "longitude": 14.5051
+    }
+  },
+  {
+    "id": "solomon_islands",
+    "iso2": "sb",
+    "name": "Solomon Islands",
+    "atlasName": "Solomon Is.",
+    "region": "Oceania",
+    "subregion": "Melanesia",
+    "areaKm2": 28896,
+    "spanKm": 195,
+    "landlocked": false,
+    "borderCount": 0,
+    "languages": [
+      "English"
+    ],
+    "centerLat": -8,
+    "centerLng": 159,
+    "capital": {
+      "name": "Honiara",
+      "latitude": -9.4333,
+      "longitude": 159.95
+    }
+  },
+  {
+    "id": "somalia",
+    "iso2": "so",
+    "name": "Somalia",
+    "atlasName": "Somalia",
+    "region": "Africa",
+    "subregion": "Eastern Africa",
+    "areaKm2": 637657,
+    "spanKm": 918,
+    "landlocked": false,
+    "borderCount": 3,
+    "languages": [
+      "Arabic",
+      "Somali"
+    ],
+    "centerLat": 10,
+    "centerLng": 49,
+    "capital": {
+      "name": "Mogadishu",
+      "latitude": 2.0416,
+      "longitude": 45.3435
+    }
+  },
+  {
+    "id": "south_africa",
+    "iso2": "za",
+    "name": "South Africa",
+    "atlasName": "South Africa",
+    "region": "Africa",
+    "subregion": "Southern Africa",
+    "areaKm2": 1221037,
+    "spanKm": 1271,
+    "landlocked": false,
+    "borderCount": 6,
+    "languages": [
+      "Afrikaans",
+      "English",
+      "Southern Ndebele"
+    ],
+    "centerLat": -29,
+    "centerLng": 24,
+    "capital": {
+      "name": "Pretoria",
+      "latitude": -33.9258,
+      "longitude": 18.4232
+    }
+  },
+  {
+    "id": "south_korea",
+    "iso2": "kr",
+    "name": "South Korea",
+    "atlasName": "South Korea",
+    "region": "Asia",
+    "subregion": "Eastern Asia",
+    "areaKm2": 100210,
+    "spanKm": 364,
+    "landlocked": false,
+    "borderCount": 1,
+    "languages": [
+      "Korean"
+    ],
+    "centerLat": 37,
+    "centerLng": 127.5,
+    "capital": {
+      "name": "Seoul",
+      "latitude": 37.5683,
+      "longitude": 126.9778
+    }
+  },
+  {
+    "id": "south_sudan",
+    "iso2": "ss",
+    "name": "South Sudan",
+    "atlasName": "S. Sudan",
+    "region": "Africa",
+    "subregion": "Middle Africa",
+    "areaKm2": 619745,
+    "spanKm": 905,
+    "landlocked": true,
+    "borderCount": 6,
+    "languages": [
+      "English"
+    ],
+    "centerLat": 7,
+    "centerLng": 30,
+    "capital": {
+      "name": "Juba",
+      "latitude": 4.8517,
+      "longitude": 31.5825
+    }
+  },
+  {
+    "id": "spain",
+    "iso2": "es",
+    "name": "Spain",
+    "atlasName": "Spain",
+    "region": "Europe",
+    "subregion": "Southern Europe",
+    "areaKm2": 505992,
+    "spanKm": 818,
+    "landlocked": false,
+    "borderCount": 5,
+    "languages": [
+      "Spanish"
+    ],
+    "centerLat": 40,
+    "centerLng": -4,
+    "capital": {
+      "name": "Madrid",
+      "latitude": 40.4165,
+      "longitude": -3.7026
+    }
+  },
+  {
+    "id": "sri_lanka",
+    "iso2": "lk",
+    "name": "Sri Lanka",
+    "atlasName": "Sri Lanka",
+    "region": "Asia",
+    "subregion": "Southern Asia",
+    "areaKm2": 65610,
+    "spanKm": 295,
+    "landlocked": false,
+    "borderCount": 0,
+    "languages": [
+      "Sinhala",
+      "Tamil"
+    ],
+    "centerLat": 7,
+    "centerLng": 81,
+    "capital": {
+      "name": "Colombo",
+      "latitude": 6.9319,
+      "longitude": 79.8478
+    }
+  },
+  {
+    "id": "sudan",
+    "iso2": "sd",
+    "name": "Sudan",
+    "atlasName": "Sudan",
+    "region": "Africa",
+    "subregion": "Northern Africa",
+    "areaKm2": 1886068,
+    "spanKm": 1579,
+    "landlocked": false,
+    "borderCount": 7,
+    "languages": [
+      "Arabic",
+      "English"
+    ],
+    "centerLat": 15,
+    "centerLng": 30,
+    "capital": {
+      "name": "Khartoum",
+      "latitude": 15.5518,
+      "longitude": 32.5324
+    }
+  },
+  {
+    "id": "suriname",
+    "iso2": "sr",
+    "name": "Suriname",
+    "atlasName": "Suriname",
+    "region": "Americas",
+    "subregion": "South America",
+    "areaKm2": 163820,
+    "spanKm": 465,
+    "landlocked": false,
+    "borderCount": 3,
+    "languages": [
+      "Dutch"
+    ],
+    "centerLat": 4,
+    "centerLng": -56,
+    "capital": {
+      "name": "Paramaribo",
+      "latitude": 5.8664,
+      "longitude": -55.1668
+    }
+  },
+  {
+    "id": "sweden",
+    "iso2": "se",
+    "name": "Sweden",
+    "atlasName": "Sweden",
+    "region": "Europe",
+    "subregion": "Northern Europe",
+    "areaKm2": 450295,
+    "spanKm": 772,
+    "landlocked": false,
+    "borderCount": 2,
+    "languages": [
+      "Swedish"
+    ],
+    "centerLat": 62,
+    "centerLng": 15,
+    "capital": {
+      "name": "Stockholm",
+      "latitude": 59.3326,
+      "longitude": 18.0649
+    }
+  },
+  {
+    "id": "switzerland",
+    "iso2": "ch",
+    "name": "Switzerland",
+    "atlasName": "Switzerland",
+    "region": "Europe",
+    "subregion": "Western Europe",
+    "areaKm2": 41284,
+    "spanKm": 234,
+    "landlocked": true,
+    "borderCount": 5,
+    "languages": [
+      "French",
+      "Swiss German",
+      "Italian"
+    ],
+    "centerLat": 47,
+    "centerLng": 8,
+    "capital": {
+      "name": "Bern",
+      "latitude": 46.9481,
+      "longitude": 7.4474
+    }
+  },
+  {
+    "id": "syria",
+    "iso2": "sy",
+    "name": "Syria",
+    "atlasName": "Syria",
+    "region": "Middle East",
+    "subregion": "Western Asia",
+    "areaKm2": 185180,
+    "spanKm": 495,
+    "landlocked": false,
+    "borderCount": 5,
+    "languages": [
+      "Arabic"
+    ],
+    "centerLat": 35,
+    "centerLng": 38,
+    "capital": {
+      "name": "Damascus",
+      "latitude": 33.5086,
+      "longitude": 36.3084
+    }
+  },
+  {
+    "id": "taiwan",
+    "iso2": "tw",
+    "name": "Taiwan",
+    "atlasName": "Taiwan",
+    "region": "Asia",
+    "subregion": "Eastern Asia",
+    "areaKm2": 36193,
+    "spanKm": 219,
+    "landlocked": false,
+    "borderCount": 0,
+    "languages": [
+      "Chinese"
+    ],
+    "centerLat": 23.5,
+    "centerLng": 121,
+    "capital": {
+      "name": "Taipei",
+      "latitude": 23.5,
+      "longitude": 121
+    }
+  },
+  {
+    "id": "tajikistan",
+    "iso2": "tj",
+    "name": "Tajikistan",
+    "atlasName": "Tajikistan",
+    "region": "Asia",
+    "subregion": "Central Asia",
+    "areaKm2": 143100,
+    "spanKm": 435,
+    "landlocked": true,
+    "borderCount": 4,
+    "languages": [
+      "Russian",
+      "Tajik"
+    ],
+    "centerLat": 39,
+    "centerLng": 71,
+    "capital": {
+      "name": "Dushanbe",
+      "latitude": 38.5358,
+      "longitude": 68.7791
+    }
+  },
+  {
+    "id": "tanzania",
+    "iso2": "tz",
+    "name": "Tanzania",
+    "atlasName": "Tanzania",
+    "region": "Africa",
+    "subregion": "Eastern Africa",
+    "areaKm2": 945087,
+    "spanKm": 1118,
+    "landlocked": false,
+    "borderCount": 8,
+    "languages": [
+      "English",
+      "Swahili"
+    ],
+    "centerLat": -6,
+    "centerLng": 35,
+    "capital": {
+      "name": "Dodoma",
+      "latitude": -6.1722,
+      "longitude": 35.7395
+    }
+  },
+  {
+    "id": "thailand",
+    "iso2": "th",
+    "name": "Thailand",
+    "atlasName": "Thailand",
+    "region": "Asia",
+    "subregion": "South-Eastern Asia",
+    "areaKm2": 513120,
+    "spanKm": 824,
+    "landlocked": false,
+    "borderCount": 4,
+    "languages": [
+      "Thai"
+    ],
+    "centerLat": 15,
+    "centerLng": 100,
+    "capital": {
+      "name": "Bangkok",
+      "latitude": 13.722,
+      "longitude": 100.5252
+    }
+  },
+  {
+    "id": "timor_leste",
+    "iso2": "tl",
+    "name": "Timor-Leste",
+    "atlasName": "Timor-Leste",
+    "region": "Asia",
+    "subregion": "South-Eastern Asia",
+    "areaKm2": 14874,
+    "spanKm": 140,
+    "landlocked": false,
+    "borderCount": 1,
+    "languages": [
+      "Portuguese",
+      "Tetum"
+    ],
+    "centerLat": -8.833,
+    "centerLng": 125.917,
+    "capital": {
+      "name": "Dili",
+      "latitude": -8.5601,
+      "longitude": 125.5668
+    }
+  },
+  {
+    "id": "togo",
+    "iso2": "tg",
+    "name": "Togo",
+    "atlasName": "Togo",
+    "region": "Africa",
+    "subregion": "Western Africa",
+    "areaKm2": 56785,
+    "spanKm": 274,
+    "landlocked": false,
+    "borderCount": 3,
+    "languages": [
+      "French"
+    ],
+    "centerLat": 8,
+    "centerLng": 1.167,
+    "capital": {
+      "name": "Lomé",
+      "latitude": 6.1375,
+      "longitude": 1.2123
+    }
+  },
+  {
+    "id": "tonga",
+    "iso2": "to",
+    "name": "Tonga",
+    "atlasName": null,
+    "region": "Oceania",
+    "subregion": "Polynesia",
+    "areaKm2": 747,
+    "spanKm": 40,
+    "landlocked": false,
+    "borderCount": 0,
+    "languages": [
+      "English",
+      "Tongan"
+    ],
+    "centerLat": -20,
+    "centerLng": -175,
+    "capital": {
+      "name": "Nuku'alofa",
+      "latitude": -21.1394,
+      "longitude": -175.2032
+    }
+  },
+  {
+    "id": "trinidad_and_tobago",
+    "iso2": "tt",
+    "name": "Trinidad and Tobago",
+    "atlasName": "Trinidad and Tobago",
+    "region": "Americas",
+    "subregion": "Caribbean",
+    "areaKm2": 5130,
+    "spanKm": 82,
+    "landlocked": false,
+    "borderCount": 0,
+    "languages": [
+      "English"
+    ],
+    "centerLat": 11,
+    "centerLng": -61,
+    "capital": {
+      "name": "Port of Spain",
+      "latitude": 10.6662,
+      "longitude": -61.5166
+    }
+  },
+  {
+    "id": "tunisia",
+    "iso2": "tn",
+    "name": "Tunisia",
+    "atlasName": "Tunisia",
+    "region": "Africa",
+    "subregion": "Northern Africa",
+    "areaKm2": 163610,
+    "spanKm": 465,
+    "landlocked": false,
+    "borderCount": 2,
+    "languages": [
+      "Arabic"
+    ],
+    "centerLat": 34,
+    "centerLng": 9,
+    "capital": {
+      "name": "Tunis",
+      "latitude": 36.819,
+      "longitude": 10.1658
+    }
+  },
+  {
+    "id": "turkey",
+    "iso2": "tr",
+    "name": "Turkey (Türkiye)",
+    "atlasName": "Turkey",
+    "region": "Middle East",
+    "subregion": "Western Asia",
+    "areaKm2": 783562,
+    "spanKm": 1018,
+    "landlocked": false,
+    "borderCount": 8,
+    "languages": [
+      "Turkish"
+    ],
+    "centerLat": 39,
+    "centerLng": 35,
+    "capital": {
+      "name": "Ankara",
+      "latitude": 39.9199,
+      "longitude": 32.8543
+    }
+  },
+  {
+    "id": "turkmenistan",
+    "iso2": "tm",
+    "name": "Turkmenistan",
+    "atlasName": "Turkmenistan",
+    "region": "Asia",
+    "subregion": "Central Asia",
+    "areaKm2": 488100,
+    "spanKm": 803,
+    "landlocked": true,
+    "borderCount": 4,
+    "languages": [
+      "Russian",
+      "Turkmen"
+    ],
+    "centerLat": 40,
+    "centerLng": 60,
+    "capital": {
+      "name": "Ashgabat",
+      "latitude": 37.95,
+      "longitude": 58.3833
+    }
+  },
+  {
+    "id": "tuvalu",
+    "iso2": "tv",
+    "name": "Tuvalu",
+    "atlasName": null,
+    "region": "Oceania",
+    "subregion": "Polynesia",
+    "areaKm2": 26,
+    "spanKm": 40,
+    "landlocked": false,
+    "borderCount": 0,
+    "languages": [
+      "English",
+      "Tuvaluan"
+    ],
+    "centerLat": -8,
+    "centerLng": 178,
+    "capital": {
+      "name": "Funafuti",
+      "latitude": -8.5189,
+      "longitude": 179.1991
+    }
+  },
+  {
+    "id": "uganda",
+    "iso2": "ug",
+    "name": "Uganda",
+    "atlasName": "Uganda",
+    "region": "Africa",
+    "subregion": "Eastern Africa",
+    "areaKm2": 241550,
+    "spanKm": 565,
+    "landlocked": true,
+    "borderCount": 5,
+    "languages": [
+      "English",
+      "Swahili"
+    ],
+    "centerLat": 1,
+    "centerLng": 32,
+    "capital": {
+      "name": "Kampala",
+      "latitude": 0.3163,
+      "longitude": 32.5822
+    }
+  },
+  {
+    "id": "ukraine",
+    "iso2": "ua",
+    "name": "Ukraine",
+    "atlasName": "Ukraine",
+    "region": "Europe",
+    "subregion": "Eastern Europe",
+    "areaKm2": 603500,
+    "spanKm": 893,
+    "landlocked": false,
+    "borderCount": 7,
+    "languages": [
+      "Ukrainian"
+    ],
+    "centerLat": 49,
+    "centerLng": 32,
+    "capital": {
+      "name": "Kyiv",
+      "latitude": 50.4454,
+      "longitude": 30.5186
+    }
+  },
+  {
+    "id": "united_arab_emirates",
+    "iso2": "ae",
+    "name": "United Arab Emirates",
+    "atlasName": "United Arab Emirates",
+    "region": "Middle East",
+    "subregion": "Western Asia",
+    "areaKm2": 83600,
+    "spanKm": 333,
+    "landlocked": false,
+    "borderCount": 2,
+    "languages": [
+      "Arabic"
+    ],
+    "centerLat": 24,
+    "centerLng": 54,
+    "capital": {
+      "name": "Abu Dhabi",
+      "latitude": 24.4648,
+      "longitude": 54.3618
+    }
+  },
+  {
+    "id": "uk",
+    "iso2": "gb",
+    "name": "United Kingdom",
+    "atlasName": "United Kingdom",
+    "region": "Europe",
+    "subregion": "Northern Europe",
+    "areaKm2": 242900,
+    "spanKm": 567,
+    "landlocked": false,
+    "borderCount": 1,
+    "languages": [
+      "English"
+    ],
+    "centerLat": 54,
+    "centerLng": -2,
+    "capital": {
+      "name": "London",
+      "latitude": 51.5085,
+      "longitude": -0.1257
+    }
+  },
+  {
+    "id": "usa",
+    "iso2": "us",
+    "name": "United States",
+    "atlasName": "United States of America",
+    "region": "Americas",
+    "subregion": "North America",
+    "areaKm2": 9372610,
+    "spanKm": 3521,
+    "landlocked": false,
+    "borderCount": 2,
+    "languages": [
+      "English"
+    ],
+    "centerLat": 38,
+    "centerLng": -97,
+    "capital": {
+      "name": "Washington D.C.",
+      "latitude": 38.8951,
+      "longitude": -77.0364
+    }
+  },
+  {
+    "id": "uruguay",
+    "iso2": "uy",
+    "name": "Uruguay",
+    "atlasName": "Uruguay",
+    "region": "Americas",
+    "subregion": "South America",
+    "areaKm2": 181034,
+    "spanKm": 489,
+    "landlocked": false,
+    "borderCount": 2,
+    "languages": [
+      "Spanish"
+    ],
+    "centerLat": -33,
+    "centerLng": -56,
+    "capital": {
+      "name": "Montevideo",
+      "latitude": -34.8335,
+      "longitude": -56.1674
+    }
+  },
+  {
+    "id": "uzbekistan",
+    "iso2": "uz",
+    "name": "Uzbekistan",
+    "atlasName": "Uzbekistan",
+    "region": "Asia",
+    "subregion": "Central Asia",
+    "areaKm2": 447400,
+    "spanKm": 769,
+    "landlocked": true,
+    "borderCount": 5,
+    "languages": [
+      "Russian",
+      "Uzbek"
+    ],
+    "centerLat": 41,
+    "centerLng": 64,
+    "capital": {
+      "name": "Tashkent",
+      "latitude": 41.2647,
+      "longitude": 69.2163
+    }
+  },
+  {
+    "id": "vanuatu",
+    "iso2": "vu",
+    "name": "Vanuatu",
+    "atlasName": "Vanuatu",
+    "region": "Oceania",
+    "subregion": "Melanesia",
+    "areaKm2": 12189,
+    "spanKm": 127,
+    "landlocked": false,
+    "borderCount": 0,
+    "languages": [
+      "Bislama",
+      "English",
+      "French"
+    ],
+    "centerLat": -16,
+    "centerLng": 167,
+    "capital": {
+      "name": "Port Vila",
+      "latitude": -17.7338,
+      "longitude": 168.3219
+    }
+  },
+  {
+    "id": "vatican_city",
+    "iso2": "va",
+    "name": "Vatican City",
+    "atlasName": null,
+    "region": "Europe",
+    "subregion": "Southern Europe",
+    "areaKm2": 1,
+    "spanKm": 40,
+    "landlocked": true,
+    "borderCount": 1,
+    "languages": [
+      "Italian",
+      "Latin"
+    ],
+    "centerLat": 41.9,
+    "centerLng": 12.45,
+    "capital": {
+      "name": "Vatican City",
+      "latitude": 41.9024,
+      "longitude": 12.4533
+    }
+  },
+  {
+    "id": "venezuela",
+    "iso2": "ve",
+    "name": "Venezuela",
+    "atlasName": "Venezuela",
+    "region": "Americas",
+    "subregion": "South America",
+    "areaKm2": 916445,
+    "spanKm": 1101,
+    "landlocked": false,
+    "borderCount": 3,
+    "languages": [
+      "Spanish"
+    ],
+    "centerLat": 8,
+    "centerLng": -66,
+    "capital": {
+      "name": "Caracas",
+      "latitude": 10.488,
+      "longitude": -66.8792
+    }
+  },
+  {
+    "id": "vietnam",
+    "iso2": "vn",
+    "name": "Vietnam",
+    "atlasName": "Vietnam",
+    "region": "Asia",
+    "subregion": "South-Eastern Asia",
+    "areaKm2": 331212,
+    "spanKm": 662,
+    "landlocked": false,
+    "borderCount": 3,
+    "languages": [
+      "Vietnamese"
+    ],
+    "centerLat": 16.167,
+    "centerLng": 107.833,
+    "capital": {
+      "name": "Hanoi",
+      "latitude": 21.0245,
+      "longitude": 105.8412
+    }
+  },
+  {
+    "id": "yemen",
+    "iso2": "ye",
+    "name": "Yemen",
+    "atlasName": "Yemen",
+    "region": "Middle East",
+    "subregion": "Western Asia",
+    "areaKm2": 527968,
+    "spanKm": 836,
+    "landlocked": false,
+    "borderCount": 2,
+    "languages": [
+      "Arabic"
+    ],
+    "centerLat": 15,
+    "centerLng": 48,
+    "capital": {
+      "name": "Sana'a",
+      "latitude": 15.3531,
+      "longitude": 44.2078
+    }
+  },
+  {
+    "id": "zambia",
+    "iso2": "zm",
+    "name": "Zambia",
+    "atlasName": "Zambia",
+    "region": "Africa",
+    "subregion": "Eastern Africa",
+    "areaKm2": 752612,
+    "spanKm": 998,
+    "landlocked": true,
+    "borderCount": 8,
+    "languages": [
+      "English"
+    ],
+    "centerLat": -15,
+    "centerLng": 30,
+    "capital": {
+      "name": "Lusaka",
+      "latitude": -15.4134,
+      "longitude": 28.2771
+    }
+  },
+  {
+    "id": "zimbabwe",
+    "iso2": "zw",
+    "name": "Zimbabwe",
+    "atlasName": "Zimbabwe",
+    "region": "Africa",
+    "subregion": "Eastern Africa",
+    "areaKm2": 390757,
+    "spanKm": 719,
+    "landlocked": true,
+    "borderCount": 4,
+    "languages": [
+      "Chibarwe",
+      "English",
+      "Kalanga"
+    ],
+    "centerLat": -20,
+    "centerLng": 30,
+    "capital": {
+      "name": "Harare",
+      "latitude": -17.8294,
+      "longitude": 31.0539
+    }
+  }
+]

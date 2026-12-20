@@ -1,4 +1,8 @@
 import {
+  buildExclusionTokensForStory,
+  normalizeDedupText,
+} from "@/lib/dedup";
+import {
   applyInterestSignal,
   createEmptyInterestProfile,
   type InterestSignal,
@@ -232,12 +236,17 @@ export function recordStoryOpened(
   const withStreak = touchDailyStreak(progress);
   const storyKey = normalizeKey(story.title);
 
-  const alreadySeen = withStreak.seenTitles.some(
-    (t) => normalizeKey(t) === storyKey
+  const newTokens = buildExclusionTokensForStory(story);
+  const existingNorm = new Set(
+    withStreak.seenTitles.map((t) => normalizeDedupText(t))
   );
-  const seenTitles = alreadySeen
-    ? withStreak.seenTitles
-    : [...withStreak.seenTitles, story.title].slice(-80);
+  const additions = newTokens.filter(
+    (tok) => !existingNorm.has(normalizeDedupText(tok))
+  );
+  const seenTitles =
+    additions.length === 0
+      ? withStreak.seenTitles
+      : [...withStreak.seenTitles, ...additions].slice(-500);
 
   const savedStories = withStreak.savedStories.some(
     (s) => normalizeKey(s.title) === storyKey
@@ -840,6 +849,52 @@ export function recordOriginsRippleExplored(
       exploredRippleIds,
       lastChapterId: chapterId ?? existing.lastChapterId,
     },
+  };
+}
+
+export function recordStoryKnownAndSkipped(
+  progress: PlayerProgress,
+  story: StoryCard,
+  region?: string
+): PlayerProgress {
+  const storyKey = normalizeKey(story.title);
+  const newTokens = buildExclusionTokensForStory(story);
+  const existingNorm = new Set(
+    progress.seenTitles.map((t) => normalizeDedupText(t))
+  );
+  const additions = newTokens.filter(
+    (tok) => !existingNorm.has(normalizeDedupText(tok))
+  );
+  const seenTitles =
+    additions.length === 0
+      ? progress.seenTitles
+      : [...progress.seenTitles, ...additions].slice(-500);
+
+  // If this story was never actually completed or pin-dropped before, remove it from savedStories
+  // so skipping it via "I know this already" won't surface it in Memory Quiz either.
+  const wasCompleted = progress.xpLedger.completedStoryKeys.includes(storyKey);
+  const wasPinDropped = progress.xpLedger.pinDropAwardedKeys.includes(storyKey);
+  const savedStories =
+    wasCompleted || wasPinDropped
+      ? progress.savedStories
+      : progress.savedStories.filter((s) => normalizeKey(s.title) !== storyKey);
+  const passportStamps =
+    wasCompleted || wasPinDropped
+      ? progress.passportStamps
+      : progress.passportStamps.filter(
+          (s) => normalizeKey(s.title) !== storyKey || s.bestDistanceKm !== null
+        );
+
+  return {
+    ...progress,
+    seenTitles,
+    savedStories,
+    passportStamps,
+    interestProfile: applyInterestSignal(progress.interestProfile, {
+      type: "story_skipped",
+      story,
+      region,
+    }),
   };
 }
 

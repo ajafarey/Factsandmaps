@@ -1,3 +1,4 @@
+import { isDuplicateStory } from "@/lib/dedup";
 import type { StoryCard, TierId } from "@/types/game";
 
 export const CURATED_STORIES: StoryCard[] = [
@@ -932,10 +933,19 @@ export function pickCuratedStory(
   excludeTitles: string[] = [],
   preferredSubject?: string
 ): StoryCard {
-  const pool = CURATED_STORIES.filter((s) => s.tier === tier);
-  const normalizedExclude = new Set(excludeTitles.map((t) => t.toLowerCase()));
-  const unseen = pool.filter((s) => !normalizedExclude.has(s.title.toLowerCase()));
-  const candidates = unseen.length > 0 ? unseen : pool;
+  const tierPool = CURATED_STORIES.filter((s) => s.tier === tier);
+  const unseenInTier = tierPool.filter(
+    (s) => !isDuplicateStory(s.title, s.image_search_query, excludeTitles)
+  );
+  // If every curated story in this tier was already seen, pull an unseen curated story from another tier
+  // (re-tagged to the active tier) before ever repeating a seen fact!
+  const unseenGlobal =
+    unseenInTier.length > 0
+      ? unseenInTier
+      : CURATED_STORIES.filter(
+          (s) => !isDuplicateStory(s.title, s.image_search_query, excludeTitles)
+        ).map((s) => ({ ...s, tier }));
+  const candidates = unseenGlobal.length > 0 ? unseenGlobal : tierPool;
 
   const subjectMatches = preferredSubject
     ? candidates.filter((s) =>
@@ -953,7 +963,7 @@ export function pickCuratedStory(
   // Return a clone with a fresh instance ID if replayed so React keys stay clean
   return {
     ...chosen,
-    id: unseen.length > 0 ? chosen.id : `${chosen.id}-${Date.now()}`,
+    id: unseenGlobal.length > 0 ? chosen.id : `${chosen.id}-${Date.now()}`,
   };
 }
 
