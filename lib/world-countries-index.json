@@ -21,7 +21,8 @@
       "name": "Kabul",
       "latitude": 34.5289,
       "longitude": 69.1725
-    }
+    },
+    "population": 37172386
   },
   {
     "id": "albania",
@@ -43,7 +44,8 @@
       "name": "Tirana",
       "latitude": 41.3275,
       "longitude": 19.8189
-    }
+    },
+    "population": 2866376
   },
   {
     "id": "algeria",
@@ -65,7 +67,8 @@
       "name": "Algiers",
       "latitude": 36.7525,
       "longitude": 3.042
-    }
+    },
+    "population": 42228429
   },
   {
     "id": "andorra",
@@ -87,7 +90,8 @@
       "name": "Andorra la Vella",
       "latitude": 42.5078,
       "longitude": 1.5211
-    }
+    },
+    "population": 77006
   },
   {
     "id": "angola",
@@ -109,7 +113,8 @@
       "name": "Luanda",
       "latitude": -8.8368,
       "longitude": 13.2343
-    }
+    },
+    "population": 30809762
   },
   {
     "id": "antigua_and_barbuda",
@@ -131,7 +136,8 @@
       "name": "Saint John's",
       "latitude": 17.1172,
       "longitude": -61.8457
-    }
+    },
+    "population": 96286
   },
   {
     "id": "argentina",
@@ -154,7 +160,8 @@
       "name": "Buenos Aires",
       "latitude": -34.6051,
       "longitude": -58.4004
-    }
+    },
+    "population": 44494502
   },
   {
     "id": "armenia",
@@ -176,7 +183,8 @@
       "name": "Yerevan",
       "latitude": 40.182,
       "longitude": 44.5146
-    }
+    },
+    "population": 2951776
   },
   {
     "id": "australia",
@@ -198,7 +206,8 @@
       "name": "Canberra",
       "latitude": -35.2835,
       "longitude": 149.1281
-    }
+    },
+    "population": 24982688
   },
   {
     "id": "austria",
@@ -220,7 +229,8 @@
       "name": "Vienna",
       "latitude": 48.2064,
       "longitude": 16.3707
-    }
+    },
+    "population": 8840521
   },
   {
     "id": "azerbaijan",
@@ -243,7 +253,8 @@
       "name": "Baku",
       "latitude": 40.3777,
       "longitude": 49.892
-    }
+    },
+    "population": 9939800
   },
   {
     "id": "bahamas",
@@ -265,7 +276,8 @@
       "name": "Nassau",
       "latitude": 25.0582,
       "longitude": -77.3431
-    }
+    },
+    "population": 412000
   },
   {
     "id": "bahrain",
@@ -287,7 +299,8 @@
       "name": "Manama",
       "latitude": 26.2154,
       "longitude": 50.5832
-    }
+    },
+    "population": 1569439
   },
   {
     "id": "bangladesh",
@@ -309,7 +322,8 @@
       "name": "Dhaka",
       "latitude": 23.7104,
       "longitude": 90.4074
-    }
+    },
+    "population": 161356039
   },
   {
     "id": "barbados",
@@ -331,7 +345,8 @@
       "name": "Bridgetown",
       "latitude": 13.1,
       "longitude": -59.6167
-    }
+    },
+    "population": 286641
   },
   {
     "id": "belarus",
@@ -354,7 +369,8 @@
       "name": "Minsk",
       "latitude": 53.9,
       "longitude": 27.5667
-    }
+    },
+    "population": 9483499
   },
   {
     "id": "belgium",
@@ -378,7 +394,8 @@
       "name": "Brussels",
       "latitude": 50.8467,
       "longitude": 4.3499
-    }
+    },
+    "population": 11433256
   },
   {
     "id": "belize",
@@ -402,7 +419,8 @@
       "name": "Belmopan",
       "latitude": 17.25,
       "longitude": -88.7667
-    }
+    },
+    "population": 383071
   },
   {
     "id": "benin",
@@ -424,7 +442,8 @@
       "name": "Porto-Novo",
       "latitude": 6.3654,
       "longitude": 2.4183
-    }
+    },
+    "population": 11485048
   },
   {
     "id": "bhutan",
@@ -446,7 +465,8 @@
       "name": "Thimphu",
       "latitude": 27.4661,
       "longitude": 89.6419
-    }
+    },
+    "population": 754394
   },
   {
     "id": "bolivia",
@@ -470,7 +490,8 @@
       "name": "Sucre",
       "latitude": -17,
       "longitude": -65
-    }
+    },
+    "population": 12400000
   },
   {
     "id": "bosnia_and_herzegovina",
@@ -494,7 +515,8 @@
       "name": "Sarajevo",
       "latitude": 43.8486,
       "longitude": 18.3564
-    }
+    },
+    "population": 3323929
   },
   {
     "id": "botswana",
@@ -517,7 +539,8 @@
       "name": "Gaborone",
       "latitude": -24.6545,
       "longitude": 25.9086
-    }
+    },
+    "population": 2254126
   },
   {
     "id": "brazil",
@@ -539,7 +562,8 @@
       "name": "Brasília",
       "latitude": -15.7797,
       "longitude": -47.9297
-    }
+    },
+    "population": 209469333
   },
   {
     "id": "brunei",
@@ -561,7 +585,8 @@
       "name": "Bandar Seri Begawan",
       "latitude": 4.9403,
       "longitude": 114.9481
-    }
+    },
+    "population": 450000
   },
   {
     "id": "bulgaria",
@@ -583,7 +608,8 @@
       "name": "Sofia",
       "latitude": 42.6975,
       "longitude": 23.3242
-    }
+    },
+    "population": 7025037
   },
   {
     "id": "burkina_faso",
@@ -605,7 +631,8 @@
       "name": "Ouagadougou",
       "latitude": 12.3642,
       "longitude": -1.5383
-    }
+    },
+    "population": 19751535
   },
   {
     "id": "burundi",
@@ -628,7 +655,8 @@
       "name": "Gitega",
       "latitude": -3.3822,
       "longitude": 29.3644
-    }
+    },
+    "population": 11175378
   },
   {
     "id": "cambodia",
@@ -650,7 +678,8 @@
       "name": "Phnom Penh",
       "latitude": 11.5625,
       "longitude": 104.916
-    }
+    },
+    "population": 16249798
   },
   {
     "id": "cameroon",
@@ -673,7 +702,8 @@
       "name": "Yaoundé",
       "latitude": 3.8667,
       "longitude": 11.5167
-    }
+    },
+    "population": 25216237
   },
   {
     "id": "canada",
@@ -696,7 +726,8 @@
       "name": "Ottawa",
       "latitude": 45.4166,
       "longitude": -75.698
-    }
+    },
+    "population": 37057765
   },
   {
     "id": "cape_verde",
@@ -718,7 +749,8 @@
       "name": "Praia",
       "latitude": 14.9215,
       "longitude": -23.5087
-    }
+    },
+    "population": 590000
   },
   {
     "id": "central_african_republic",
@@ -741,7 +773,8 @@
       "name": "Bangui",
       "latitude": 4.3612,
       "longitude": 18.555
-    }
+    },
+    "population": 4666377
   },
   {
     "id": "chad",
@@ -764,7 +797,8 @@
       "name": "N'Djamena",
       "latitude": 12.1067,
       "longitude": 15.0444
-    }
+    },
+    "population": 15477751
   },
   {
     "id": "chile",
@@ -786,7 +820,8 @@
       "name": "Santiago",
       "latitude": -33.4569,
       "longitude": -70.6483
-    }
+    },
+    "population": 18729160
   },
   {
     "id": "china",
@@ -808,7 +843,8 @@
       "name": "Beijing",
       "latitude": 39.9075,
       "longitude": 116.3972
-    }
+    },
+    "population": 1392730000
   },
   {
     "id": "colombia",
@@ -830,7 +866,8 @@
       "name": "Bogotá",
       "latitude": 4.6097,
       "longitude": -74.0818
-    }
+    },
+    "population": 49648685
   },
   {
     "id": "comoros",
@@ -854,7 +891,8 @@
       "name": "Moroni",
       "latitude": -11.7022,
       "longitude": 43.2551
-    }
+    },
+    "population": 832322
   },
   {
     "id": "congo",
@@ -878,7 +916,8 @@
       "name": "Brazzaville",
       "latitude": -4.2658,
       "longitude": 15.2832
-    }
+    },
+    "population": 5244363
   },
   {
     "id": "costa_rica",
@@ -900,7 +939,8 @@
       "name": "San José",
       "latitude": 9.9278,
       "longitude": -84.0807
-    }
+    },
+    "population": 4999441
   },
   {
     "id": "croatia",
@@ -922,7 +962,8 @@
       "name": "Zagreb",
       "latitude": 45.8144,
       "longitude": 15.978
-    }
+    },
+    "population": 4087843
   },
   {
     "id": "cuba",
@@ -944,7 +985,8 @@
       "name": "Havana",
       "latitude": 23.1195,
       "longitude": -82.3785
-    }
+    },
+    "population": 11338138
   },
   {
     "id": "cyprus",
@@ -967,7 +1009,8 @@
       "name": "Nicosia",
       "latitude": 35.1595,
       "longitude": 33.3669
-    }
+    },
+    "population": 1189265
   },
   {
     "id": "czechia",
@@ -990,7 +1033,8 @@
       "name": "Prague",
       "latitude": 50.088,
       "longitude": 14.4208
-    }
+    },
+    "population": 10900000
   },
   {
     "id": "denmark",
@@ -1012,7 +1056,8 @@
       "name": "Copenhagen",
       "latitude": 55.6759,
       "longitude": 12.5655
-    }
+    },
+    "population": 5793636
   },
   {
     "id": "djibouti",
@@ -1035,7 +1080,8 @@
       "name": "Djibouti",
       "latitude": 11.5877,
       "longitude": 43.1447
-    }
+    },
+    "population": 958920
   },
   {
     "id": "dominica",
@@ -1057,7 +1103,8 @@
       "name": "Roseau",
       "latitude": 15.3017,
       "longitude": -61.3881
-    }
+    },
+    "population": 71625
   },
   {
     "id": "dominican_republic",
@@ -1079,7 +1126,8 @@
       "name": "Santo Domingo",
       "latitude": 18.4896,
       "longitude": -69.9018
-    }
+    },
+    "population": 10627165
   },
   {
     "id": "dr_congo",
@@ -1103,7 +1151,8 @@
       "name": "Kinshasa",
       "latitude": -4.3276,
       "longitude": 15.3136
-    }
+    },
+    "population": 102000000
   },
   {
     "id": "ecuador",
@@ -1125,7 +1174,8 @@
       "name": "Quito",
       "latitude": -0.2299,
       "longitude": -78.525
-    }
+    },
+    "population": 17084357
   },
   {
     "id": "egypt",
@@ -1147,7 +1197,8 @@
       "name": "Cairo",
       "latitude": 30.0392,
       "longitude": 31.2394
-    }
+    },
+    "population": 98423595
   },
   {
     "id": "el_salvador",
@@ -1169,7 +1220,8 @@
       "name": "San Salvador",
       "latitude": 13.6894,
       "longitude": -89.1872
-    }
+    },
+    "population": 6420744
   },
   {
     "id": "equatorial_guinea",
@@ -1193,7 +1245,8 @@
       "name": "Ciudad de la Paz",
       "latitude": 3.75,
       "longitude": 8.7833
-    }
+    },
+    "population": 1308974
   },
   {
     "id": "eritrea",
@@ -1217,7 +1270,8 @@
       "name": "Asmara",
       "latitude": 15.3333,
       "longitude": 38.9333
-    }
+    },
+    "population": 6213972
   },
   {
     "id": "estonia",
@@ -1239,7 +1293,8 @@
       "name": "Tallinn",
       "latitude": 59.437,
       "longitude": 24.7535
-    }
+    },
+    "population": 1321977
   },
   {
     "id": "eswatini",
@@ -1262,7 +1317,8 @@
       "name": "Lobamba",
       "latitude": -26.5,
       "longitude": 31.5
-    }
+    },
+    "population": 1200000
   },
   {
     "id": "ethiopia",
@@ -1284,7 +1340,8 @@
       "name": "Addis Ababa",
       "latitude": 9.025,
       "longitude": 38.7469
-    }
+    },
+    "population": 109224559
   },
   {
     "id": "fiji",
@@ -1308,7 +1365,8 @@
       "name": "Suva",
       "latitude": -18.1416,
       "longitude": 178.4415
-    }
+    },
+    "population": 936000
   },
   {
     "id": "finland",
@@ -1331,7 +1389,8 @@
       "name": "Helsinki",
       "latitude": 60.1692,
       "longitude": 24.9402
-    }
+    },
+    "population": 5515525
   },
   {
     "id": "france",
@@ -1353,7 +1412,8 @@
       "name": "Paris",
       "latitude": 48.8534,
       "longitude": 2.3488
-    }
+    },
+    "population": 66977107
   },
   {
     "id": "gabon",
@@ -1375,7 +1435,8 @@
       "name": "Libreville",
       "latitude": 0.3925,
       "longitude": 9.4537
-    }
+    },
+    "population": 2119275
   },
   {
     "id": "gambia",
@@ -1397,7 +1458,8 @@
       "name": "Banjul",
       "latitude": 13.4531,
       "longitude": -16.6794
-    }
+    },
+    "population": 2770000
   },
   {
     "id": "georgia",
@@ -1419,7 +1481,8 @@
       "name": "Tbilisi",
       "latitude": 41.6941,
       "longitude": 44.8337
-    }
+    },
+    "population": 3726549
   },
   {
     "id": "germany",
@@ -1441,7 +1504,8 @@
       "name": "Berlin",
       "latitude": 52.5244,
       "longitude": 13.4105
-    }
+    },
+    "population": 82905782
   },
   {
     "id": "ghana",
@@ -1463,7 +1527,8 @@
       "name": "Accra",
       "latitude": 5.556,
       "longitude": -0.1969
-    }
+    },
+    "population": 29767108
   },
   {
     "id": "greece",
@@ -1485,7 +1550,8 @@
       "name": "Athens",
       "latitude": 37.9534,
       "longitude": 23.749
-    }
+    },
+    "population": 10731726
   },
   {
     "id": "grenada",
@@ -1507,7 +1573,8 @@
       "name": "St. George's",
       "latitude": 12.0564,
       "longitude": -61.7485
-    }
+    },
+    "population": 111454
   },
   {
     "id": "guatemala",
@@ -1529,7 +1596,8 @@
       "name": "Guatemala City",
       "latitude": 14.6127,
       "longitude": -90.5307
-    }
+    },
+    "population": 17247807
   },
   {
     "id": "guinea",
@@ -1551,7 +1619,8 @@
       "name": "Conakry",
       "latitude": 9.5716,
       "longitude": -13.6476
-    }
+    },
+    "population": 12414318
   },
   {
     "id": "guinea_bissau",
@@ -1574,7 +1643,8 @@
       "name": "Bissau",
       "latitude": 11.8636,
       "longitude": -15.5977
-    }
+    },
+    "population": 2150000
   },
   {
     "id": "guyana",
@@ -1596,7 +1666,8 @@
       "name": "Georgetown",
       "latitude": 6.8045,
       "longitude": -58.1553
-    }
+    },
+    "population": 779004
   },
   {
     "id": "haiti",
@@ -1619,7 +1690,8 @@
       "name": "Port-au-Prince",
       "latitude": 18.5392,
       "longitude": -72.335
-    }
+    },
+    "population": 11123176
   },
   {
     "id": "honduras",
@@ -1641,7 +1713,8 @@
       "name": "Tegucigalpa",
       "latitude": 14.0818,
       "longitude": -87.2068
-    }
+    },
+    "population": 9587522
   },
   {
     "id": "hungary",
@@ -1663,7 +1736,8 @@
       "name": "Budapest",
       "latitude": 47.498,
       "longitude": 19.0399
-    }
+    },
+    "population": 9775564
   },
   {
     "id": "iceland",
@@ -1685,7 +1759,8 @@
       "name": "Reykjavik",
       "latitude": 64.1355,
       "longitude": -21.8954
-    }
+    },
+    "population": 352721
   },
   {
     "id": "india",
@@ -1709,7 +1784,8 @@
       "name": "New Delhi",
       "latitude": 28.6667,
       "longitude": 77.2167
-    }
+    },
+    "population": 1352617328
   },
   {
     "id": "indonesia",
@@ -1731,7 +1807,8 @@
       "name": "Jakarta",
       "latitude": -6.2118,
       "longitude": 106.8416
-    }
+    },
+    "population": 267663435
   },
   {
     "id": "iran",
@@ -1753,7 +1830,8 @@
       "name": "Tehran",
       "latitude": 35.6944,
       "longitude": 51.4215
-    }
+    },
+    "population": 89000000
   },
   {
     "id": "iraq",
@@ -1777,7 +1855,8 @@
       "name": "Baghdad",
       "latitude": 33.3406,
       "longitude": 44.4009
-    }
+    },
+    "population": 38433600
   },
   {
     "id": "ireland",
@@ -1800,7 +1879,8 @@
       "name": "Dublin",
       "latitude": 53.3331,
       "longitude": -6.2489
-    }
+    },
+    "population": 4867309
   },
   {
     "id": "israel",
@@ -1823,7 +1903,8 @@
       "name": "Jerusalem",
       "latitude": 31.769,
       "longitude": 35.2163
-    }
+    },
+    "population": 8882800
   },
   {
     "id": "italy",
@@ -1845,7 +1926,8 @@
       "name": "Rome",
       "latitude": 41.8947,
       "longitude": 12.4811
-    }
+    },
+    "population": 60421760
   },
   {
     "id": "ivory_coast",
@@ -1867,7 +1949,8 @@
       "name": "Yamoussoukro",
       "latitude": 8,
       "longitude": -5
-    }
+    },
+    "population": 28900000
   },
   {
     "id": "jamaica",
@@ -1890,7 +1973,8 @@
       "name": "Kingston",
       "latitude": 17.997,
       "longitude": -76.7936
-    }
+    },
+    "population": 2934855
   },
   {
     "id": "japan",
@@ -1912,7 +1996,8 @@
       "name": "Tokyo",
       "latitude": 35.6895,
       "longitude": 139.6917
-    }
+    },
+    "population": 126529100
   },
   {
     "id": "jordan",
@@ -1934,7 +2019,8 @@
       "name": "Amman",
       "latitude": 31.9552,
       "longitude": 35.945
-    }
+    },
+    "population": 9956011
   },
   {
     "id": "kazakhstan",
@@ -1957,7 +2043,8 @@
       "name": "Astana",
       "latitude": 51.1801,
       "longitude": 71.446
-    }
+    },
+    "population": 18272430
   },
   {
     "id": "kenya",
@@ -1980,7 +2067,8 @@
       "name": "Nairobi",
       "latitude": -1.2833,
       "longitude": 36.8167
-    }
+    },
+    "population": 51393010
   },
   {
     "id": "kiribati",
@@ -2003,7 +2091,8 @@
       "name": "South Tarawa",
       "latitude": 1.3272,
       "longitude": 172.9813
-    }
+    },
+    "population": 115847
   },
   {
     "id": "kosovo",
@@ -2026,7 +2115,8 @@
       "name": "Pristina",
       "latitude": 42.6667,
       "longitude": 21.1667
-    }
+    },
+    "population": 1760000
   },
   {
     "id": "kuwait",
@@ -2048,7 +2138,8 @@
       "name": "Kuwait City",
       "latitude": 29.3697,
       "longitude": 47.9783
-    }
+    },
+    "population": 4137309
   },
   {
     "id": "kyrgyzstan",
@@ -2071,7 +2162,8 @@
       "name": "Bishkek",
       "latitude": 42.87,
       "longitude": 74.59
-    }
+    },
+    "population": 6322800
   },
   {
     "id": "laos",
@@ -2093,7 +2185,8 @@
       "name": "Vientiane",
       "latitude": 17.9667,
       "longitude": 102.6
-    }
+    },
+    "population": 7600000
   },
   {
     "id": "latvia",
@@ -2115,7 +2208,8 @@
       "name": "Riga",
       "latitude": 56.946,
       "longitude": 24.1059
-    }
+    },
+    "population": 1927174
   },
   {
     "id": "lebanon",
@@ -2138,7 +2232,8 @@
       "name": "Beirut",
       "latitude": 33.9,
       "longitude": 35.4833
-    }
+    },
+    "population": 6848925
   },
   {
     "id": "lesotho",
@@ -2161,7 +2256,8 @@
       "name": "Maseru",
       "latitude": -29.3167,
       "longitude": 27.4833
-    }
+    },
+    "population": 2108132
   },
   {
     "id": "liberia",
@@ -2183,7 +2279,8 @@
       "name": "Monrovia",
       "latitude": 6.3005,
       "longitude": -10.7969
-    }
+    },
+    "population": 4818977
   },
   {
     "id": "libya",
@@ -2205,7 +2302,8 @@
       "name": "Tripoli",
       "latitude": 32.8752,
       "longitude": 13.1875
-    }
+    },
+    "population": 6678567
   },
   {
     "id": "liechtenstein",
@@ -2227,7 +2325,8 @@
       "name": "Vaduz",
       "latitude": 47.1415,
       "longitude": 9.5215
-    }
+    },
+    "population": 37910
   },
   {
     "id": "lithuania",
@@ -2249,7 +2348,8 @@
       "name": "Vilnius",
       "latitude": 54.6892,
       "longitude": 25.2798
-    }
+    },
+    "population": 2801543
   },
   {
     "id": "luxembourg",
@@ -2273,7 +2373,8 @@
       "name": "Luxembourg",
       "latitude": 49.6117,
       "longitude": 6.13
-    }
+    },
+    "population": 607950
   },
   {
     "id": "madagascar",
@@ -2296,7 +2397,8 @@
       "name": "Antananarivo",
       "latitude": -18.9137,
       "longitude": 47.5361
-    }
+    },
+    "population": 26262368
   },
   {
     "id": "malawi",
@@ -2319,7 +2421,8 @@
       "name": "Lilongwe",
       "latitude": -13.9669,
       "longitude": 33.7873
-    }
+    },
+    "population": 18143315
   },
   {
     "id": "malaysia",
@@ -2342,7 +2445,8 @@
       "name": "Kuala Lumpur",
       "latitude": 3.1412,
       "longitude": 101.6865
-    }
+    },
+    "population": 31528585
   },
   {
     "id": "maldives",
@@ -2364,7 +2468,8 @@
       "name": "Malé",
       "latitude": 4.1748,
       "longitude": 73.5089
-    }
+    },
+    "population": 515696
   },
   {
     "id": "mali",
@@ -2386,7 +2491,8 @@
       "name": "Bamako",
       "latitude": 12.65,
       "longitude": -8
-    }
+    },
+    "population": 19077690
   },
   {
     "id": "malta",
@@ -2409,7 +2515,8 @@
       "name": "Valletta",
       "latitude": 35.8997,
       "longitude": 14.5147
-    }
+    },
+    "population": 484630
   },
   {
     "id": "marshall_islands",
@@ -2432,7 +2539,8 @@
       "name": "Majuro",
       "latitude": 7.0897,
       "longitude": 171.3803
-    }
+    },
+    "population": 58413
   },
   {
     "id": "mauritania",
@@ -2454,7 +2562,8 @@
       "name": "Nouakchott",
       "latitude": 18.0858,
       "longitude": -15.9785
-    }
+    },
+    "population": 4403319
   },
   {
     "id": "mauritius",
@@ -2478,7 +2587,8 @@
       "name": "Port Louis",
       "latitude": -20.1619,
       "longitude": 57.4989
-    }
+    },
+    "population": 1265303
   },
   {
     "id": "mexico",
@@ -2500,7 +2610,8 @@
       "name": "Mexico City",
       "latitude": 19.4273,
       "longitude": -99.1419
-    }
+    },
+    "population": 126190788
   },
   {
     "id": "micronesia",
@@ -2522,7 +2633,8 @@
       "name": "Palikir",
       "latitude": 6.9174,
       "longitude": 158.1588
-    }
+    },
+    "population": 115000
   },
   {
     "id": "moldova",
@@ -2544,7 +2656,8 @@
       "name": "Chișinău",
       "latitude": 47.0056,
       "longitude": 28.8575
-    }
+    },
+    "population": 2500000
   },
   {
     "id": "monaco",
@@ -2566,7 +2679,8 @@
       "name": "Monaco",
       "latitude": 43.7333,
       "longitude": 7.4167
-    }
+    },
+    "population": 38682
   },
   {
     "id": "mongolia",
@@ -2588,7 +2702,8 @@
       "name": "Ulan Bator",
       "latitude": 47.9077,
       "longitude": 106.8832
-    }
+    },
+    "population": 3170208
   },
   {
     "id": "montenegro",
@@ -2610,7 +2725,8 @@
       "name": "Podgorica",
       "latitude": 42.4411,
       "longitude": 19.2636
-    }
+    },
+    "population": 631219
   },
   {
     "id": "morocco",
@@ -2633,7 +2749,8 @@
       "name": "Rabat",
       "latitude": 34.0133,
       "longitude": -6.8326
-    }
+    },
+    "population": 36029138
   },
   {
     "id": "mozambique",
@@ -2655,7 +2772,8 @@
       "name": "Maputo",
       "latitude": -25.9653,
       "longitude": 32.5892
-    }
+    },
+    "population": 29495962
   },
   {
     "id": "myanmar",
@@ -2677,7 +2795,8 @@
       "name": "Naypyidaw",
       "latitude": 19.745,
       "longitude": 96.1297
-    }
+    },
+    "population": 53708395
   },
   {
     "id": "namibia",
@@ -2701,7 +2820,8 @@
       "name": "Windhoek",
       "latitude": -22.5594,
       "longitude": 17.0832
-    }
+    },
+    "population": 2448255
   },
   {
     "id": "nauru",
@@ -2724,7 +2844,8 @@
       "name": "Yaren",
       "latitude": -0.5308,
       "longitude": 166.9112
-    }
+    },
+    "population": 12704
   },
   {
     "id": "nepal",
@@ -2746,7 +2867,8 @@
       "name": "Kathmandu",
       "latitude": 27.7017,
       "longitude": 85.3206
-    }
+    },
+    "population": 28087871
   },
   {
     "id": "netherlands",
@@ -2768,7 +2890,8 @@
       "name": "Amsterdam",
       "latitude": 52.374,
       "longitude": 4.8897
-    }
+    },
+    "population": 17231624
   },
   {
     "id": "new_zealand",
@@ -2792,7 +2915,8 @@
       "name": "Wellington",
       "latitude": -41.2866,
       "longitude": 174.7756
-    }
+    },
+    "population": 4841000
   },
   {
     "id": "nicaragua",
@@ -2814,7 +2938,8 @@
       "name": "Managua",
       "latitude": 12.1328,
       "longitude": -86.2504
-    }
+    },
+    "population": 6465513
   },
   {
     "id": "niger",
@@ -2836,7 +2961,8 @@
       "name": "Niamey",
       "latitude": 13.5137,
       "longitude": 2.1098
-    }
+    },
+    "population": 22442948
   },
   {
     "id": "nigeria",
@@ -2858,7 +2984,8 @@
       "name": "Abuja",
       "latitude": 9.0574,
       "longitude": 7.4898
-    }
+    },
+    "population": 195874740
   },
   {
     "id": "north_korea",
@@ -2880,7 +3007,8 @@
       "name": "Pyongyang",
       "latitude": 39.0339,
       "longitude": 125.7543
-    }
+    },
+    "population": 26100000
   },
   {
     "id": "north_macedonia",
@@ -2902,7 +3030,8 @@
       "name": "Skopje",
       "latitude": 42,
       "longitude": 21.4333
-    }
+    },
+    "population": 1830000
   },
   {
     "id": "norway",
@@ -2926,7 +3055,8 @@
       "name": "Oslo",
       "latitude": 59.9127,
       "longitude": 10.7461
-    }
+    },
+    "population": 5311916
   },
   {
     "id": "oman",
@@ -2948,7 +3078,8 @@
       "name": "Muscat",
       "latitude": 23.6139,
       "longitude": 58.5922
-    }
+    },
+    "population": 4829483
   },
   {
     "id": "pakistan",
@@ -2971,7 +3102,8 @@
       "name": "Islamabad",
       "latitude": 33.7035,
       "longitude": 73.0594
-    }
+    },
+    "population": 212215030
   },
   {
     "id": "palau",
@@ -2994,7 +3126,8 @@
       "name": "Ngerulmud",
       "latitude": 7.3426,
       "longitude": 134.4789
-    }
+    },
+    "population": 17907
   },
   {
     "id": "palestine",
@@ -3016,7 +3149,8 @@
       "name": "Ramallah",
       "latitude": 31.7834,
       "longitude": 35.2339
-    }
+    },
+    "population": 5400000
   },
   {
     "id": "panama",
@@ -3038,7 +3172,8 @@
       "name": "Panama City",
       "latitude": 8.9958,
       "longitude": -79.5196
-    }
+    },
+    "population": 4176873
   },
   {
     "id": "papua_new_guinea",
@@ -3062,7 +3197,8 @@
       "name": "Port Moresby",
       "latitude": -9.4431,
       "longitude": 147.1797
-    }
+    },
+    "population": 8606316
   },
   {
     "id": "paraguay",
@@ -3085,7 +3221,8 @@
       "name": "Asunción",
       "latitude": -25.3007,
       "longitude": -57.6359
-    }
+    },
+    "population": 6956071
   },
   {
     "id": "peru",
@@ -3109,7 +3246,8 @@
       "name": "Lima",
       "latitude": -12.0432,
       "longitude": -77.0282
-    }
+    },
+    "population": 31989256
   },
   {
     "id": "philippines",
@@ -3132,7 +3270,8 @@
       "name": "Manila",
       "latitude": 14.6042,
       "longitude": 120.9822
-    }
+    },
+    "population": 106651922
   },
   {
     "id": "poland",
@@ -3154,7 +3293,8 @@
       "name": "Warsaw",
       "latitude": 52.2298,
       "longitude": 21.0118
-    }
+    },
+    "population": 37974750
   },
   {
     "id": "portugal",
@@ -3176,7 +3316,8 @@
       "name": "Lisbon",
       "latitude": 38.7169,
       "longitude": -9.1399
-    }
+    },
+    "population": 10283822
   },
   {
     "id": "qatar",
@@ -3198,7 +3339,8 @@
       "name": "Doha",
       "latitude": 25.2747,
       "longitude": 51.5245
-    }
+    },
+    "population": 2781677
   },
   {
     "id": "romania",
@@ -3220,7 +3362,8 @@
       "name": "Bucharest",
       "latitude": 44.4328,
       "longitude": 26.1043
-    }
+    },
+    "population": 19466145
   },
   {
     "id": "russia",
@@ -3242,7 +3385,8 @@
       "name": "Moscow",
       "latitude": 55.755,
       "longitude": 37.6218
-    }
+    },
+    "population": 144000000
   },
   {
     "id": "rwanda",
@@ -3266,7 +3410,8 @@
       "name": "Kigali",
       "latitude": -1.9474,
       "longitude": 30.0579
-    }
+    },
+    "population": 12301939
   },
   {
     "id": "saint_kitts_and_nevis",
@@ -3288,7 +3433,8 @@
       "name": "Basseterre",
       "latitude": 17.2948,
       "longitude": -62.7261
-    }
+    },
+    "population": 47700
   },
   {
     "id": "saint_lucia",
@@ -3310,7 +3456,8 @@
       "name": "Castries",
       "latitude": 14.006,
       "longitude": -60.991
-    }
+    },
+    "population": 180000
   },
   {
     "id": "saint_vincent_and_the_grenadines",
@@ -3332,7 +3479,8 @@
       "name": "Kingstown",
       "latitude": 13.1587,
       "longitude": -61.2248
-    }
+    },
+    "population": 104000
   },
   {
     "id": "samoa",
@@ -3355,7 +3503,8 @@
       "name": "Apia",
       "latitude": -13.8333,
       "longitude": -171.7667
-    }
+    },
+    "population": 196130
   },
   {
     "id": "san_marino",
@@ -3377,7 +3526,8 @@
       "name": "City of San Marino",
       "latitude": 43.9333,
       "longitude": 12.45
-    }
+    },
+    "population": 33785
   },
   {
     "id": "sao_tome_and_principe",
@@ -3399,7 +3549,8 @@
       "name": "São Tomé",
       "latitude": 0.3365,
       "longitude": 6.7273
-    }
+    },
+    "population": 232000
   },
   {
     "id": "saudi_arabia",
@@ -3421,7 +3572,8 @@
       "name": "Riyadh",
       "latitude": 24.6905,
       "longitude": 46.7096
-    }
+    },
+    "population": 33699947
   },
   {
     "id": "senegal",
@@ -3443,7 +3595,8 @@
       "name": "Dakar",
       "latitude": 14.6937,
       "longitude": -17.4441
-    }
+    },
+    "population": 15854360
   },
   {
     "id": "serbia",
@@ -3465,7 +3618,8 @@
       "name": "Belgrade",
       "latitude": 44.8176,
       "longitude": 20.4633
-    }
+    },
+    "population": 6963764
   },
   {
     "id": "seychelles",
@@ -3489,7 +3643,8 @@
       "name": "Victoria",
       "latitude": -4.6167,
       "longitude": 55.45
-    }
+    },
+    "population": 96762
   },
   {
     "id": "sierra_leone",
@@ -3511,7 +3666,8 @@
       "name": "Freetown",
       "latitude": 8.484,
       "longitude": -13.2299
-    }
+    },
+    "population": 7650154
   },
   {
     "id": "singapore",
@@ -3535,7 +3691,8 @@
       "name": "Singapore",
       "latitude": 1.2897,
       "longitude": 103.8501
-    }
+    },
+    "population": 5638676
   },
   {
     "id": "slovakia",
@@ -3557,7 +3714,8 @@
       "name": "Bratislava",
       "latitude": 48.1482,
       "longitude": 17.1067
-    }
+    },
+    "population": 5446771
   },
   {
     "id": "slovenia",
@@ -3579,7 +3737,8 @@
       "name": "Ljubljana",
       "latitude": 46.0511,
       "longitude": 14.5051
-    }
+    },
+    "population": 2073894
   },
   {
     "id": "solomon_islands",
@@ -3601,7 +3760,8 @@
       "name": "Honiara",
       "latitude": -9.4333,
       "longitude": 159.95
-    }
+    },
+    "population": 652858
   },
   {
     "id": "somalia",
@@ -3624,7 +3784,8 @@
       "name": "Mogadishu",
       "latitude": 2.0416,
       "longitude": 45.3435
-    }
+    },
+    "population": 15008154
   },
   {
     "id": "south_africa",
@@ -3648,7 +3809,8 @@
       "name": "Pretoria",
       "latitude": -33.9258,
       "longitude": 18.4232
-    }
+    },
+    "population": 57779622
   },
   {
     "id": "south_korea",
@@ -3670,7 +3832,8 @@
       "name": "Seoul",
       "latitude": 37.5683,
       "longitude": 126.9778
-    }
+    },
+    "population": 51700000
   },
   {
     "id": "south_sudan",
@@ -3692,7 +3855,8 @@
       "name": "Juba",
       "latitude": 4.8517,
       "longitude": 31.5825
-    }
+    },
+    "population": 11100000
   },
   {
     "id": "spain",
@@ -3714,7 +3878,8 @@
       "name": "Madrid",
       "latitude": 40.4165,
       "longitude": -3.7026
-    }
+    },
+    "population": 46796540
   },
   {
     "id": "sri_lanka",
@@ -3737,7 +3902,8 @@
       "name": "Colombo",
       "latitude": 6.9319,
       "longitude": 79.8478
-    }
+    },
+    "population": 21670000
   },
   {
     "id": "sudan",
@@ -3760,7 +3926,8 @@
       "name": "Khartoum",
       "latitude": 15.5518,
       "longitude": 32.5324
-    }
+    },
+    "population": 41801533
   },
   {
     "id": "suriname",
@@ -3782,7 +3949,8 @@
       "name": "Paramaribo",
       "latitude": 5.8664,
       "longitude": -55.1668
-    }
+    },
+    "population": 575991
   },
   {
     "id": "sweden",
@@ -3804,7 +3972,8 @@
       "name": "Stockholm",
       "latitude": 59.3326,
       "longitude": 18.0649
-    }
+    },
+    "population": 10175214
   },
   {
     "id": "switzerland",
@@ -3828,7 +3997,8 @@
       "name": "Bern",
       "latitude": 46.9481,
       "longitude": 7.4474
-    }
+    },
+    "population": 8513227
   },
   {
     "id": "syria",
@@ -3850,7 +4020,8 @@
       "name": "Damascus",
       "latitude": 33.5086,
       "longitude": 36.3084
-    }
+    },
+    "population": 23200000
   },
   {
     "id": "taiwan",
@@ -3872,7 +4043,8 @@
       "name": "Taipei",
       "latitude": 23.5,
       "longitude": 121
-    }
+    },
+    "population": 23400000
   },
   {
     "id": "tajikistan",
@@ -3895,7 +4067,8 @@
       "name": "Dushanbe",
       "latitude": 38.5358,
       "longitude": 68.7791
-    }
+    },
+    "population": 9100837
   },
   {
     "id": "tanzania",
@@ -3918,7 +4091,8 @@
       "name": "Dodoma",
       "latitude": -6.1722,
       "longitude": 35.7395
-    }
+    },
+    "population": 67400000
   },
   {
     "id": "thailand",
@@ -3940,7 +4114,8 @@
       "name": "Bangkok",
       "latitude": 13.722,
       "longitude": 100.5252
-    }
+    },
+    "population": 69428524
   },
   {
     "id": "timor_leste",
@@ -3963,7 +4138,8 @@
       "name": "Dili",
       "latitude": -8.5601,
       "longitude": 125.5668
-    }
+    },
+    "population": 1360000
   },
   {
     "id": "togo",
@@ -3985,7 +4161,8 @@
       "name": "Lomé",
       "latitude": 6.1375,
       "longitude": 1.2123
-    }
+    },
+    "population": 7889094
   },
   {
     "id": "tonga",
@@ -4008,7 +4185,8 @@
       "name": "Nuku'alofa",
       "latitude": -21.1394,
       "longitude": -175.2032
-    }
+    },
+    "population": 103197
   },
   {
     "id": "trinidad_and_tobago",
@@ -4030,7 +4208,8 @@
       "name": "Port of Spain",
       "latitude": 10.6662,
       "longitude": -61.5166
-    }
+    },
+    "population": 1389858
   },
   {
     "id": "tunisia",
@@ -4052,7 +4231,8 @@
       "name": "Tunis",
       "latitude": 36.819,
       "longitude": 10.1658
-    }
+    },
+    "population": 11565204
   },
   {
     "id": "turkey",
@@ -4074,7 +4254,8 @@
       "name": "Ankara",
       "latitude": 39.9199,
       "longitude": 32.8543
-    }
+    },
+    "population": 85300000
   },
   {
     "id": "turkmenistan",
@@ -4097,7 +4278,8 @@
       "name": "Ashgabat",
       "latitude": 37.95,
       "longitude": 58.3833
-    }
+    },
+    "population": 5850908
   },
   {
     "id": "tuvalu",
@@ -4120,7 +4302,8 @@
       "name": "Funafuti",
       "latitude": -8.5189,
       "longitude": 179.1991
-    }
+    },
+    "population": 11508
   },
   {
     "id": "uganda",
@@ -4143,7 +4326,8 @@
       "name": "Kampala",
       "latitude": 0.3163,
       "longitude": 32.5822
-    }
+    },
+    "population": 42723139
   },
   {
     "id": "ukraine",
@@ -4165,7 +4349,8 @@
       "name": "Kyiv",
       "latitude": 50.4454,
       "longitude": 30.5186
-    }
+    },
+    "population": 44622516
   },
   {
     "id": "united_arab_emirates",
@@ -4187,7 +4372,8 @@
       "name": "Abu Dhabi",
       "latitude": 24.4648,
       "longitude": 54.3618
-    }
+    },
+    "population": 9630959
   },
   {
     "id": "uk",
@@ -4209,7 +4395,8 @@
       "name": "London",
       "latitude": 51.5085,
       "longitude": -0.1257
-    }
+    },
+    "population": 68000000
   },
   {
     "id": "usa",
@@ -4231,7 +4418,8 @@
       "name": "Washington D.C.",
       "latitude": 38.8951,
       "longitude": -77.0364
-    }
+    },
+    "population": 335000000
   },
   {
     "id": "uruguay",
@@ -4253,7 +4441,8 @@
       "name": "Montevideo",
       "latitude": -34.8335,
       "longitude": -56.1674
-    }
+    },
+    "population": 3449299
   },
   {
     "id": "uzbekistan",
@@ -4276,7 +4465,8 @@
       "name": "Tashkent",
       "latitude": 41.2647,
       "longitude": 69.2163
-    }
+    },
+    "population": 32955400
   },
   {
     "id": "vanuatu",
@@ -4300,7 +4490,8 @@
       "name": "Port Vila",
       "latitude": -17.7338,
       "longitude": 168.3219
-    }
+    },
+    "population": 292680
   },
   {
     "id": "vatican_city",
@@ -4323,7 +4514,8 @@
       "name": "Vatican City",
       "latitude": 41.9024,
       "longitude": 12.4533
-    }
+    },
+    "population": 800
   },
   {
     "id": "venezuela",
@@ -4345,7 +4537,8 @@
       "name": "Caracas",
       "latitude": 10.488,
       "longitude": -66.8792
-    }
+    },
+    "population": 28800000
   },
   {
     "id": "vietnam",
@@ -4367,7 +4560,8 @@
       "name": "Hanoi",
       "latitude": 21.0245,
       "longitude": 105.8412
-    }
+    },
+    "population": 99000000
   },
   {
     "id": "yemen",
@@ -4389,7 +4583,8 @@
       "name": "Sana'a",
       "latitude": 15.3531,
       "longitude": 44.2078
-    }
+    },
+    "population": 28498687
   },
   {
     "id": "zambia",
@@ -4411,7 +4606,8 @@
       "name": "Lusaka",
       "latitude": -15.4134,
       "longitude": 28.2771
-    }
+    },
+    "population": 17351822
   },
   {
     "id": "zimbabwe",
@@ -4435,6 +4631,7 @@
       "name": "Harare",
       "latitude": -17.8294,
       "longitude": 31.0539
-    }
+    },
+    "population": 14439018
   }
 ]

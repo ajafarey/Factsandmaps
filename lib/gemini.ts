@@ -648,7 +648,7 @@ const COUNTRY_ENRICHMENT_SCHEMA: Schema = {
     cities: {
       type: Type.ARRAY,
       description:
-        "3 real, well-known NON-capital cities or towns inside this country (or 1-2 if a tiny city-state/island) with accurate coordinates.",
+        "3 real, well-known NON-capital cities or towns inside this country (or 2-3 famous districts if a tiny city-state) with accurate coordinates.",
       items: {
         type: Type.OBJECT,
         properties: {
@@ -664,11 +664,39 @@ const COUNTRY_ENRICHMENT_SCHEMA: Schema = {
         required: ["name", "latitude", "longitude", "clue"],
       },
     },
+    almanac: {
+      type: Type.OBJECT,
+      description:
+        "Rich, concise country almanac highlights covering wildlife, sports, famous people, resources, and food & culture.",
+      properties: {
+        wildlife: {
+          type: Type.STRING,
+          description: "1-2 vivid sentences on iconic native animals and ecosystems.",
+        },
+        sports: {
+          type: Type.STRING,
+          description: "1 sentence on popular national sports, Olympic strengths, or traditional games.",
+        },
+        famousPeople: {
+          type: Type.STRING,
+          description: "1 sentence naming 2-4 notable scientists, artists, writers, athletes, or historical leaders from this country.",
+        },
+        resources: {
+          type: Type.STRING,
+          description: "1 sentence on key natural resources, agriculture, energy, or industries.",
+        },
+        foodAndCulture: {
+          type: Type.STRING,
+          description: "1 sentence on signature dishes, festivals, music, or cultural traditions.",
+        },
+      },
+      required: ["wildlife", "sports", "famousPeople", "resources", "foodAndCulture"],
+    },
     facts: {
       type: Type.ARRAY,
       items: { type: Type.STRING },
       description:
-        "3 engaging, verifiable, tier-appropriate facts about this country's geography, culture, nature, or history.",
+        "3-4 engaging, verifiable, tier-appropriate facts about this country's geography, culture, nature, or history.",
     },
     factQuiz: {
       type: Type.OBJECT,
@@ -690,8 +718,39 @@ const COUNTRY_ENRICHMENT_SCHEMA: Schema = {
       },
       required: ["question", "options", "correctIndex", "rationale"],
     },
+    extraQuestions: {
+      type: Type.ARRAY,
+      description:
+        "3 additional multiple-choice questions for Deep Diver quizzes testing Wildlife, Sports, Famous People, or Resources directly from the almanac above.",
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          category: {
+            type: Type.STRING,
+            enum: ["Resources", "Famous People", "Wildlife", "Sports", "Population & Geography"],
+          },
+          question: { type: Type.STRING },
+          options: {
+            type: Type.ARRAY,
+            items: { type: Type.STRING },
+            description: "Exactly 4 answer choices.",
+          },
+          correctIndex: { type: Type.INTEGER },
+          rationale: { type: Type.STRING },
+        },
+        required: ["category", "question", "options", "correctIndex", "rationale"],
+      },
+    },
   },
-  required: ["flagSummary", "capitalClue", "cities", "facts", "factQuiz"],
+  required: [
+    "flagSummary",
+    "capitalClue",
+    "cities",
+    "almanac",
+    "facts",
+    "factQuiz",
+    "extraQuestions",
+  ],
 };
 
 export interface CountryEnrichmentPayload {
@@ -703,6 +762,13 @@ export interface CountryEnrichmentPayload {
     longitude: number;
     clue: string;
   }>;
+  almanac: {
+    wildlife: string;
+    sports: string;
+    famousPeople: string;
+    resources: string;
+    foodAndCulture: string;
+  };
   facts: string[];
   factQuiz: {
     question: string;
@@ -710,6 +776,13 @@ export interface CountryEnrichmentPayload {
     correctIndex: number;
     rationale: string;
   };
+  extraQuestions: Array<{
+    category: "Resources" | "Famous People" | "Wildlife" | "Sports" | "Population & Geography";
+    question: string;
+    options: string[];
+    correctIndex: number;
+    rationale: string;
+  }>;
 }
 
 export async function generateCountryProfileWithGemini(params: {
@@ -722,17 +795,18 @@ export async function generateCountryProfileWithGemini(params: {
   if (!ai) return null;
 
   const tierCfg = TIERS[params.tier];
-  const prompt = `You are a world geography and flag storyteller for Facts&Maps.
-Create a verified, engaging country profile for "${params.countryName}" (Capital: ${params.capitalName}, Subregion: ${params.subregion}).
+  const prompt = `You are a world geography, wildlife, culture, and flag storyteller for Facts&Maps.
+Create a rich, verified country profile for "${params.countryName}" (Capital: ${params.capitalName}, Subregion: ${params.subregion}).
 
-Tailor the tone and vocabulary to: ${tierCfg.name} (${tierCfg.ageRange}) — ${tierCfg.tone}.
+Tailor the tone, depth, and vocabulary to: ${tierCfg.name} (${tierCfg.ageRange}) — ${tierCfg.tone}.
 
 Rules:
 1. flagSummary: Accurately describe the real visual design and symbolism of ${params.countryName}'s national flag.
 2. capitalClue: Explain where ${params.capitalName} sits geographically inside ${params.countryName} plus a memorable landmark or detail.
-3. cities: Provide 3 real, distinct NON-capital cities or towns located INSIDE ${params.countryName} (if it is a tiny microstate like Vatican City, Monaco, or Singapore, provide 2-3 famous districts/towns inside it) with accurate WGS84 latitude/longitude coordinates and clear directional clues (north/south/east/west/coast/mountains).
-4. facts: Provide 3 fascinating, accurate facts tailored to ${tierCfg.ageRange}.
-5. factQuiz: Write 1 clear multiple-choice question directly testable from your facts or cities, with 4 distinct options and valid correctIndex (0-3).`;
+3. cities: Provide 3 real, distinct NON-capital cities or towns located INSIDE ${params.countryName} (if a tiny microstate like Vatican City, Monaco, or Singapore, provide 2-3 famous districts/towns inside it) with accurate WGS84 latitude/longitude coordinates and clear directional clues (north/south/east/west/coast/mountains).
+4. almanac: Fill wildlife, sports, famousPeople, resources, and foodAndCulture with specific, verifiable, engaging details tailored to ${tierCfg.ageRange}.
+5. facts: Provide ${params.tier === "deep_diver" ? "4 deep analytical" : params.tier === "kindergarten" ? "2 short playful" : "3 fascinating"} verifiable facts tailored to ${tierCfg.ageRange}.
+6. factQuiz + extraQuestions: Write 1 primary factQuiz question PLUS 3 extraQuestions (covering Wildlife, Sports, Famous People, and Resources/Geography directly from your almanac so players can answer from what they read!). Every question MUST have 4 distinct options and a valid correctIndex (0-3).`;
 
   const runModel = async (model: string) =>
     withTimeout(
@@ -760,11 +834,9 @@ Rules:
   if (!rawText) return null;
 
   const parsed = JSON.parse(rawText) as CountryEnrichmentPayload;
-  const safeCorrect =
-    Number.isInteger(parsed.factQuiz?.correctIndex) &&
-    parsed.factQuiz.correctIndex >= 0 &&
-    parsed.factQuiz.correctIndex < (parsed.factQuiz?.options?.length ?? 0)
-      ? parsed.factQuiz.correctIndex
+  const safeIdx = (idx: number | undefined, len: number) =>
+    Number.isInteger(idx) && (idx as number) >= 0 && (idx as number) < len
+      ? (idx as number)
       : 0;
 
   return {
@@ -779,12 +851,29 @@ Rules:
           Number.isFinite(c.longitude)
       )
       .slice(0, 3),
+    almanac: {
+      wildlife: parsed.almanac?.wildlife?.trim() || "",
+      sports: parsed.almanac?.sports?.trim() || "",
+      famousPeople: parsed.almanac?.famousPeople?.trim() || "",
+      resources: parsed.almanac?.resources?.trim() || "",
+      foodAndCulture: parsed.almanac?.foodAndCulture?.trim() || "",
+    },
     facts: (parsed.facts ?? []).slice(0, 4),
     factQuiz: {
       question: parsed.factQuiz?.question || "",
       options: (parsed.factQuiz?.options ?? []).slice(0, 4),
-      correctIndex: safeCorrect,
+      correctIndex: safeIdx(
+        parsed.factQuiz?.correctIndex,
+        parsed.factQuiz?.options?.length ?? 0
+      ),
       rationale: parsed.factQuiz?.rationale || "",
     },
+    extraQuestions: (parsed.extraQuestions ?? [])
+      .filter((q) => q.question && Array.isArray(q.options) && q.options.length === 4)
+      .slice(0, 3)
+      .map((q) => ({
+        ...q,
+        correctIndex: safeIdx(q.correctIndex, q.options.length),
+      })),
   };
 }

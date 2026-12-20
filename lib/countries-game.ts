@@ -1,6 +1,15 @@
+import {
+  FLAGSHIP_ALMANAC,
+  formatPopulationLabel,
+  type AlmanacQuizQuestion,
+  type CountryAlmanacData,
+} from "@/lib/country-almanac";
 import { calculateDistanceKm } from "@/lib/geo";
 import worldCountriesRaw from "@/lib/world-countries-index.json";
 import type { TierId } from "@/types/game";
+
+export type { AlmanacQuizQuestion, CountryAlmanacData };
+export { formatPopulationLabel };
 
 export interface WorldCountryIndexEntry {
   id: string;
@@ -10,6 +19,7 @@ export interface WorldCountryIndexEntry {
   region: "Africa" | "Americas" | "Asia" | "Europe" | "Middle East" | "Oceania";
   subregion: string;
   areaKm2: number;
+  population?: number;
   spanKm: number;
   landlocked: boolean;
   borderCount: number;
@@ -48,6 +58,7 @@ export interface CountryProfile {
   region: "Africa" | "Americas" | "Asia" | "Europe" | "Middle East" | "Oceania";
   subregion?: string;
   areaKm2?: number;
+  population?: number;
   languages?: string[];
   landlocked?: boolean;
   borderCount?: number;
@@ -64,6 +75,8 @@ export interface CountryProfile {
   flagSummary: string;
   capital: CountryCity;
   cities: CountryCity[]; // 1-3 major non-capital cities (enriched to 3 via /api/country-profile)
+  almanac?: CountryAlmanacData;
+  extraQuizQuestions?: AlmanacQuizQuestion[];
   factsByTier: {
     kindergarten: string[];
     explorer: string[];
@@ -1771,6 +1784,44 @@ function buildBaselineCountryProfile(
     "Central Asia",
   ].filter((r) => r.toLowerCase() !== entry.subregion.toLowerCase());
 
+  const popLabel = formatPopulationLabel(entry.population);
+  const popOptions = Array.from(
+    new Set([
+      popLabel,
+      entry.population && entry.population > 50_000_000
+        ? "~2.5 million"
+        : "~180 million",
+      entry.population && entry.population < 5_000_000
+        ? "~45 million"
+        : "~650 thousand",
+      "~1.4 billion",
+    ])
+  ).slice(0, 4);
+
+  const primaryLang = entry.languages[0] ?? "Local national language";
+  const langDistractors = [
+    "Icelandic",
+    "Maori",
+    "Basque",
+    "Swahili",
+    "Japanese",
+    "Portuguese",
+  ].filter(
+    (l) => !entry.languages.some((el) => el.toLowerCase() === l.toLowerCase())
+  );
+
+  const borderAnswer = entry.landlocked
+    ? `Landlocked (${entry.borderCount} bordering countries)`
+    : entry.borderCount === 0
+      ? "Island nation with no land borders"
+      : `Coastal nation bordering ${entry.borderCount} neighbor${entry.borderCount === 1 ? "" : "s"}`;
+  const borderDistractors = [
+    "Landlocked in Central Asia with 14 borders",
+    "Located entirely on Antarctica",
+    "Island nation in the Arctic Circle",
+    "Coastal nation with 0 neighbors",
+  ].filter((d) => d !== borderAnswer);
+
   return {
     id: entry.id,
     iso2: entry.iso2,
@@ -1779,6 +1830,7 @@ function buildBaselineCountryProfile(
     region: entry.region,
     subregion: entry.subregion,
     areaKm2: entry.areaKm2,
+    population: entry.population,
     languages: entry.languages,
     landlocked: entry.landlocked,
     borderCount: entry.borderCount,
@@ -1798,6 +1850,36 @@ function buildBaselineCountryProfile(
       clue: `The capital city of ${entry.name}, located in ${entry.subregion}.`,
     },
     cities: [],
+    almanac: {
+      wildlife: `Diverse native ecosystems and regional wildlife thriving across ${entry.name}'s landscapes in ${entry.subregion}.`,
+      sports: `Popular international and local community sports celebrated across ${entry.name}.`,
+      famousPeople: `Notable historical figures, artists, scientists, and athletes from ${entry.name}.`,
+      resources: `Local agriculture, regional trade, and natural resources spanning ${areaStr} km².`,
+      foodAndCulture: `Distinctive culinary and cultural traditions shared in ${langList}.`,
+    },
+    extraQuizQuestions: [
+      {
+        category: "Population & Geography",
+        question: `Roughly how many people live in ${entry.name}?`,
+        options: popOptions,
+        correctIndex: 0,
+        rationale: `${entry.name} has an estimated population of ${popLabel}.`,
+      },
+      {
+        category: "Population & Geography",
+        question: `Which of these languages is officially or widely spoken in ${entry.name}?`,
+        options: [primaryLang, ...langDistractors.slice(0, 3)],
+        correctIndex: 0,
+        rationale: `Languages spoken in ${entry.name} include ${langList}.`,
+      },
+      {
+        category: "Resources",
+        question: `Which geographic statement best describes ${entry.name}'s borders?`,
+        options: [borderAnswer, ...borderDistractors.slice(0, 3)],
+        correctIndex: 0,
+        rationale: coastFact,
+      },
+    ],
     factsByTier: {
       kindergarten: [
         `${entry.name} is a country in ${entry.subregion}, and its capital city is ${entry.capital.name}!`,
@@ -1835,14 +1917,18 @@ const WORLD_INDEX = worldCountriesRaw as WorldCountryIndexEntry[];
 export const COUNTRY_PROFILES: CountryProfile[] = WORLD_INDEX.map((entry) => {
   const flagship = FLAGSHIP_BY_ID.get(entry.id);
   if (flagship) {
+    const almanacEntry = FLAGSHIP_ALMANAC[entry.id];
     return {
       ...flagship,
       iso2: entry.iso2,
       subregion: entry.subregion,
       areaKm2: entry.areaKm2,
+      population: entry.population,
       languages: entry.languages,
       landlocked: entry.landlocked,
       borderCount: entry.borderCount,
+      almanac: almanacEntry?.almanac,
+      extraQuizQuestions: almanacEntry?.extraQuestions,
       hasCuratedDeepProfile: true,
     };
   }

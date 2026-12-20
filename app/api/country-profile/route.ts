@@ -84,6 +84,24 @@ export async function POST(request: NextRequest) {
                     clue: c.clue,
                   }))
                 : baseCountry.cities,
+            almanac: {
+              wildlife:
+                extra.almanac?.wildlife || baseCountry.almanac?.wildlife || "",
+              sports:
+                extra.almanac?.sports || baseCountry.almanac?.sports || "",
+              famousPeople:
+                extra.almanac?.famousPeople ||
+                baseCountry.almanac?.famousPeople ||
+                "",
+              resources:
+                extra.almanac?.resources ||
+                baseCountry.almanac?.resources ||
+                "",
+              foodAndCulture:
+                extra.almanac?.foodAndCulture ||
+                baseCountry.almanac?.foodAndCulture ||
+                "",
+            },
             factsByTier: {
               ...baseCountry.factsByTier,
               [tier]: extra.facts,
@@ -92,6 +110,10 @@ export async function POST(request: NextRequest) {
               extra.factQuiz.question && extra.factQuiz.options.length === 4
                 ? extra.factQuiz
                 : baseCountry.factQuiz,
+            extraQuizQuestions:
+              extra.extraQuestions && extra.extraQuestions.length >= 2
+                ? extra.extraQuestions
+                : baseCountry.extraQuizQuestions,
           };
 
           if (countryProfileCache.size > 400) {

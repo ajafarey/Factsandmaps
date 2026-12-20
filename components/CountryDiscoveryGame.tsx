@@ -1,22 +1,27 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   ArrowLeft,
   ArrowRight,
+  Award,
   CheckCircle2,
   Compass,
+  Factory,
   Flag,
   Globe2,
   Loader2,
   MapPin,
+  PawPrint,
   Search,
   Shuffle,
   Sparkles,
   Star,
   Target,
   Trophy,
+  Users,
+  Utensils,
   Volume2,
   VolumeX,
   X,
@@ -34,6 +39,7 @@ import {
   COUNTRY_PROFILES,
   COUNTRY_REGIONS,
   evaluateCountryCityPinDrop,
+  formatPopulationLabel,
   pickFlagQuizChoices,
   type CountryCity,
   type CountryProfile,
@@ -58,8 +64,27 @@ interface CountryDiscoveryGameProps {
 
 type GamePhase = "tiles" | "study" | "quiz" | "summary";
 
+type CountryQuizStep =
+  | { kind: "flag"; label: string }
+  | { kind: "capital"; label: string }
+  | {
+      kind: "mc";
+      label: string;
+      category: string;
+      question: string;
+      options: Array<{ text: string; isCorrect: boolean }>;
+      rationale: string;
+    }
+  | {
+      kind: "pin";
+      label: string;
+      city: CountryCity;
+      isCapitalRound: boolean;
+    };
+
 interface PinRoundOutcome {
   cityName: string;
+  isCapital: boolean;
   distanceKm: number;
   distanceMiles: number;
   xpEarned: number;
@@ -83,6 +108,86 @@ function shuffleDeterministic<T>(items: T[], seedStr: string): T[] {
   return arr;
 }
 
+function buildQuizStepsForTier(
+  country: CountryProfile,
+  tier: TierId,
+  pickedCity: CountryCity | null
+): CountryQuizStep[] {
+  const steps: CountryQuizStep[] = [
+    { kind: "flag", label: "Flag" },
+    { kind: "capital", label: "Capital" },
+  ];
+
+  // Little Explorer (5-7): Simple & joyful — Flag, Capital, and friendly Capital Pin Drop!
+  if (tier === "kindergarten") {
+    steps.push({
+      kind: "pin",
+      label: "Find Capital",
+      city: country.capital,
+      isCapitalRound: true,
+    });
+    return steps;
+  }
+
+  // Primary country fact question (Adventurer, Curious, Deep Diver)
+  const primaryOpts = shuffleDeterministic(
+    country.factQuiz.options.map((text, idx) => ({
+      text,
+      isCorrect: idx === country.factQuiz.correctIndex,
+    })),
+    `${country.id}-primary-fact`
+  );
+  steps.push({
+    kind: "mc",
+    label: "Country Fact",
+    category: "Country Fact",
+    question: country.factQuiz.question,
+    options: primaryOpts,
+    rationale: country.factQuiz.rationale,
+  });
+
+  // Deep Diver: 6 multiple-choice questions total (Flag + Capital + Fact + 3 Almanac questions!)
+  if (tier === "deep_diver") {
+    const extras = (country.extraQuizQuestions ?? []).slice(0, 3);
+    extras.forEach((eq, idx) => {
+      const shuffled = shuffleDeterministic(
+        eq.options.map((text, oIdx) => ({
+          text,
+          isCorrect: oIdx === eq.correctIndex,
+        })),
+        `${country.id}-extra-${idx}`
+      );
+      steps.push({
+        kind: "mc",
+        label: eq.category,
+        category: eq.category,
+        question: eq.question,
+        options: shuffled,
+        rationale: eq.rationale,
+      });
+    });
+  }
+
+  // Border Map Pin Drop rounds
+  steps.push({
+    kind: "pin",
+    label: "Capital Map",
+    city: country.capital,
+    isCapitalRound: true,
+  });
+
+  if (pickedCity) {
+    steps.push({
+      kind: "pin",
+      label: "City Map",
+      city: pickedCity,
+      isCapitalRound: false,
+    });
+  }
+
+  return steps;
+}
+
 export function CountryDiscoveryGame({
   progress,
   onChangeTier,
@@ -98,16 +203,14 @@ export function CountryDiscoveryGame({
   const enrichedCacheRef = useRef<Map<string, CountryProfile>>(new Map());
   const enrichAbortRef = useRef<AbortController | null>(null);
 
-  // 5-step spoiler-free quiz state
-  // Step 0: Flag pick | Step 1: Capital name | Step 2: Fact recall | Step 3: Capital Pin Drop | Step 4: Major City Pin Drop
-  const [quizStep, setQuizStep] = useState(0);
+  // Dynamic tier-calibrated quiz state
+  const [quizSteps, setQuizSteps] = useState<CountryQuizStep[]>([]);
+  const [quizStepIndex, setQuizStepIndex] = useState(0);
   const [selectedFlagId, setSelectedFlagId] = useState<string | null>(null);
   const [selectedCapitalName, setSelectedCapitalName] = useState<string | null>(
     null
   );
-  const [selectedFactOption, setSelectedFactOption] = useState<number | null>(
-    null
-  );
+  const [selectedMcOption, setSelectedMcOption] = useState<number | null>(null);
   const [guessPin, setGuessPin] = useState<MapCoordinate | null>(null);
   const [pinRevealed, setPinRevealed] = useState(false);
   const [pinStepOutcome, setPinStepOutcome] = useState<PinRoundOutcome | null>(
@@ -116,13 +219,8 @@ export function CountryDiscoveryGame({
 
   // Round accumulators
   const [mcCorrectCount, setMcCorrectCount] = useState(0);
-  const [capitalPinOutcome, setCapitalPinOutcome] =
-    useState<PinRoundOutcome | null>(null);
-  const [cityPinOutcome, setCityPinOutcome] = useState<PinRoundOutcome | null>(
-    null
-  );
+  const [pinOutcomes, setPinOutcomes] = useState<PinRoundOutcome[]>([]);
   const [totalXpAwarded, setTotalXpAwarded] = useState(0);
-  const [quizTargetCity, setQuizTargetCity] = useState<CountryCity | null>(null);
 
   // Narration audio state for Study Card
   const [audioState, setAudioState] = useState<"idle" | "loading" | "playing">(
@@ -136,6 +234,9 @@ export function CountryDiscoveryGame({
   const activeTier = progress.activeTier;
   const activeTierCfg = TIERS[activeTier];
   const isLittleExplorer = activeTier === "kindergarten";
+  const isAdventurer = activeTier === "explorer";
+  const isDeepDiver = activeTier === "deep_diver";
+
   const masteredSet = useMemo(
     () => new Set(progress.countriesMastered ?? []),
     [progress.countriesMastered]
@@ -195,7 +296,6 @@ export function CountryDiscoveryGame({
         return;
       }
 
-      // Immediately open the verified baseline country card, then enrich cities & facts seamlessly
       setSelectedCountry(country);
       setPhase("study");
       setEnrichingCountry(true);
@@ -213,7 +313,7 @@ export function CountryDiscoveryGame({
         enrichedCacheRef.current.set(cacheKey, enriched);
         setSelectedCountry(enriched);
       } catch {
-        // Baseline country card remains fully playable offline
+        // Baseline verified country card remains fully playable offline
       } finally {
         if (!controller.signal.aborted) {
           setEnrichingCountry(false);
@@ -223,12 +323,15 @@ export function CountryDiscoveryGame({
     [stopAudio]
   );
 
-  // Recalibrate non-curated countries cleanly if the player switches Discovery Tier while studying
   const prevTierRef = useRef<TierId>(activeTier);
   useEffect(() => {
     if (prevTierRef.current !== activeTier) {
       prevTierRef.current = activeTier;
-      if (phase === "study" && selectedCountry && !selectedCountry.hasCuratedDeepProfile) {
+      if (
+        phase === "study" &&
+        selectedCountry &&
+        !selectedCountry.hasCuratedDeepProfile
+      ) {
         void loadCountryForStudy(selectedCountry, activeTier);
       }
     }
@@ -247,22 +350,23 @@ export function CountryDiscoveryGame({
 
   const startCountryQuiz = (country: CountryProfile) => {
     stopAudio();
-    // Pick one of the non-capital major cities for Step 5's inside-border City Pin Drop (if available)
     const cityIdx =
       country.cities.length > 0
         ? Math.floor(Math.random() * country.cities.length)
         : -1;
-    setQuizTargetCity(cityIdx >= 0 ? country.cities[cityIdx] : null);
-    setQuizStep(0);
+    const pickedCity = cityIdx >= 0 ? country.cities[cityIdx] : null;
+    const steps = buildQuizStepsForTier(country, activeTier, pickedCity);
+
+    setQuizSteps(steps);
+    setQuizStepIndex(0);
     setSelectedFlagId(null);
     setSelectedCapitalName(null);
-    setSelectedFactOption(null);
+    setSelectedMcOption(null);
     setGuessPin(null);
     setPinRevealed(false);
     setPinStepOutcome(null);
     setMcCorrectCount(0);
-    setCapitalPinOutcome(null);
-    setCityPinOutcome(null);
+    setPinOutcomes([]);
     setTotalXpAwarded(0);
     setPhase("quiz");
     scrollTop();
@@ -275,7 +379,6 @@ export function CountryDiscoveryGame({
       return;
     }
 
-    // Unlock Web Audio inside user gesture
     try {
       const AudioCtx =
         window.AudioContext ||
@@ -292,13 +395,29 @@ export function CountryDiscoveryGame({
     }
 
     const facts = selectedCountry.factsByTier[activeTier];
-    const narrationText = [
-      `${selectedCountry.name}, in ${selectedCountry.region}.`,
+    const parts = [
+      `${selectedCountry.name}, in ${selectedCountry.subregion ?? selectedCountry.region}.`,
       `Its capital city is ${selectedCountry.capital.name}. ${selectedCountry.capital.clue}`,
-      `Other major cities include ${selectedCountry.cities.map((c) => c.name).join(", ")}.`,
-      `About its flag: ${selectedCountry.flagSummary}`,
-      ...facts,
-    ].join(" ");
+    ];
+    if (selectedCountry.cities.length > 0) {
+      parts.push(
+        `Other cities to know include ${selectedCountry.cities.map((c) => c.name).join(", ")}.`
+      );
+    }
+    parts.push(`About its flag: ${selectedCountry.flagSummary}`);
+    if (!isLittleExplorer && selectedCountry.almanac) {
+      parts.push(
+        `Population: ${formatPopulationLabel(selectedCountry.population)}.`,
+        `Wildlife: ${selectedCountry.almanac.wildlife}`,
+        `Sports: ${selectedCountry.almanac.sports}`,
+        `Famous people: ${selectedCountry.almanac.famousPeople}`
+      );
+      if (isDeepDiver) {
+        parts.push(`Resources and economy: ${selectedCountry.almanac.resources}`);
+      }
+    }
+    parts.push(...(isLittleExplorer ? facts.slice(0, 2) : facts));
+    const narrationText = parts.join(" ");
 
     const controller = new AbortController();
     audioAbortRef.current = controller;
@@ -320,9 +439,7 @@ export function CountryDiscoveryGame({
         const source = ctx.createBufferSource();
         source.buffer = decoded;
         source.connect(ctx.destination);
-        source.onended = () => {
-          setAudioState("idle");
-        };
+        source.onended = () => setAudioState("idle");
         audioSourceRef.current = source;
         setAudioState("playing");
         source.start(0);
@@ -331,7 +448,6 @@ export function CountryDiscoveryGame({
       }
     } catch {
       if (controller.signal.aborted) return;
-      // Graceful browser speech fallback
       if (typeof window !== "undefined" && "speechSynthesis" in window) {
         const utter = new SpeechSynthesisUtterance(narrationText);
         utter.onend = () => setAudioState("idle");
@@ -355,7 +471,6 @@ export function CountryDiscoveryGame({
     for (const c of selectedCountry.cities) {
       if (uniqueNames.size < 4) uniqueNames.add(c.name);
     }
-    // If an offline microstate/baseline country has fewer than 3 extra cities, pad with regional capitals
     if (uniqueNames.size < 4) {
       const regionalCaps = COUNTRY_PROFILES.filter(
         (p) =>
@@ -373,15 +488,6 @@ export function CountryDiscoveryGame({
       Array.from(uniqueNames),
       `${selectedCountry.id}-cap`
     );
-  }, [selectedCountry]);
-
-  const factOptionsShuffled = useMemo(() => {
-    if (!selectedCountry) return [];
-    const raw = selectedCountry.factQuiz.options.map((text, idx) => ({
-      text,
-      isCorrect: idx === selectedCountry.factQuiz.correctIndex,
-    }));
-    return shuffleDeterministic(raw, `${selectedCountry.id}-fact`);
   }, [selectedCountry]);
 
   const regionCounts = useMemo(() => {
@@ -405,7 +511,7 @@ export function CountryDiscoveryGame({
     });
   }, [regionFilter, searchQuery]);
 
-  const handleLockInPinDrop = (targetCity: CountryCity) => {
+  const handleLockInPinDrop = (targetCity: CountryCity, isCapitalRound: boolean) => {
     if (!selectedCountry || !guessPin || pinRevealed) return;
     const evalResult = evaluateCountryCityPinDrop({
       guessLat: guessPin.latitude,
@@ -417,24 +523,22 @@ export function CountryDiscoveryGame({
     });
     const outcome: PinRoundOutcome = {
       cityName: targetCity.name,
+      isCapital: isCapitalRound,
       ...evalResult,
     };
     setPinStepOutcome(outcome);
     setPinRevealed(true);
-    if (quizStep === 3) {
-      setCapitalPinOutcome(outcome);
-    } else {
-      setCityPinOutcome(outcome);
-    }
+    setPinOutcomes((prev) => [...prev, outcome]);
     void triggerHaptic(evalResult.xpEarned >= 36 ? "success" : "medium");
   };
 
   const handleAdvanceQuizStep = () => {
     if (!selectedCountry) return;
-    const hasSecondCityStep = Boolean(quizTargetCity);
-    const lastStepIndex = hasSecondCityStep ? 4 : 3;
-    if (quizStep < lastStepIndex) {
-      setQuizStep((s) => s + 1);
+    if (quizStepIndex + 1 < quizSteps.length) {
+      setQuizStepIndex((idx) => idx + 1);
+      setSelectedFlagId(null);
+      setSelectedCapitalName(null);
+      setSelectedMcOption(null);
       setGuessPin(null);
       setPinRevealed(false);
       setPinStepOutcome(null);
@@ -443,16 +547,14 @@ export function CountryDiscoveryGame({
     }
 
     // Complete Country Quiz!
-    const capXp = capitalPinOutcome?.xpEarned ?? 10;
-    const cityXp = hasSecondCityStep ? (cityPinOutcome?.xpEarned ?? 10) : 0;
+    const totalMcSteps = quizSteps.filter((s) => s.kind !== "pin").length;
+    const pinXpSum = pinOutcomes.reduce((acc, p) => acc + p.xpEarned, 0);
     const mcXp = mcCorrectCount * 20;
+    const allPinsSharp =
+      pinOutcomes.length > 0 && pinOutcomes.every((p) => p.xpEarned >= 36);
     const flawlessBonus =
-      mcCorrectCount === 3 &&
-      capXp >= 36 &&
-      (!hasSecondCityStep || cityXp >= 36)
-        ? 50
-        : 0;
-    const recallXpEarned = mcXp + capXp + cityXp + flawlessBonus;
+      mcCorrectCount === totalMcSteps && allPinsSharp ? 50 : 0;
+    const recallXpEarned = mcXp + pinXpSum + flawlessBonus;
     const discoveryXpEarned = 10;
 
     const awarded = onCountryQuizCompleted({
@@ -460,8 +562,8 @@ export function CountryDiscoveryGame({
       countryName: selectedCountry.name,
       recallXpEarned,
       discoveryXpEarned,
-      correctCount: mcCorrectCount + (hasSecondCityStep ? 2 : 1),
-      totalCount: hasSecondCityStep ? 5 : 4,
+      correctCount: mcCorrectCount + pinOutcomes.length,
+      totalCount: quizSteps.length,
     });
     setTotalXpAwarded(awarded);
     setPhase("summary");
@@ -472,6 +574,10 @@ export function CountryDiscoveryGame({
   // PHASE 4: COUNTRY MASTERY SUMMARY
   // =========================================================================
   if (phase === "summary" && selectedCountry) {
+    const totalMcSteps = quizSteps.filter((s) => s.kind !== "pin").length;
+    const capitalPinOutcome = pinOutcomes.find((p) => p.isCapital);
+    const cityPinOutcome = pinOutcomes.find((p) => !p.isCapital);
+
     return (
       <div ref={topRef} className="space-y-5">
         <motion.div
@@ -488,23 +594,26 @@ export function CountryDiscoveryGame({
             />
           </div>
           <div className="text-xs font-extrabold uppercase tracking-widest text-atlas-700">
-            Country Challenge Complete
+            {activeTierCfg.name} Challenge Complete
           </div>
           <h2 className="mt-1 font-serif text-3xl font-extrabold text-ink-900">
             {selectedCountry.name} Mastered!
           </h2>
           <p className="mx-auto mt-2 max-w-md text-sm text-ink-600">
-            You tested its flag, capital, facts, and pinpointed cities inside{" "}
-            {selectedCountry.name}&apos;s borders.
+            {isLittleExplorer
+              ? `Awesome job learning ${selectedCountry.name}'s flag, capital, and map!`
+              : isDeepDiver
+                ? `You completed the full 6-question Deep Diver dossier quiz and precision border map challenge for ${selectedCountry.name}.`
+                : `You tested its flag, capital, facts, and pinpointed cities inside ${selectedCountry.name}'s borders.`}
           </p>
 
           <div className="mx-auto mt-6 grid max-w-xl gap-3 sm:grid-cols-3">
             <div className="rounded-2xl border border-parchment-300 bg-parchment-100 p-3.5">
               <div className="text-[11px] font-bold uppercase tracking-wider text-ink-500">
-                Flag, Capital &amp; Fact
+                Quiz Questions
               </div>
               <div className="mt-1 font-serif text-2xl font-extrabold text-ink-900">
-                {mcCorrectCount}/3
+                {mcCorrectCount}/{totalMcSteps}
               </div>
             </div>
             <div className="rounded-2xl border border-parchment-300 bg-parchment-100 p-3.5">
@@ -571,21 +680,16 @@ export function CountryDiscoveryGame({
   }
 
   // =========================================================================
-  // PHASE 3: SPOILER-FREE 5-STEP COUNTRY QUIZ (Flag, Capital, Fact, 2 Border Pin Drops)
+  // PHASE 3: SPOILER-FREE TIER-ADAPTED COUNTRY QUIZ
+  // - Little Explorer: 2 questions (Flag + Capital) + 1 Capital Map Pin
+  // - Adventurer & Curious: 3 questions (Flag + Capital + Fact) + 2 Map Pins
+  // - Deep Diver: 6 questions (Flag + Capital + Fact + 3 Almanac) + 2 Map Pins
   // =========================================================================
-  if (phase === "quiz" && selectedCountry) {
-    const activePinCity =
-      quizStep === 3
-        ? selectedCountry.capital
-        : (quizTargetCity ?? selectedCountry.cities[0]);
-
-    const stepLabels = [
-      "Flag Match",
-      "Capital Name",
-      "Country Fact",
-      `Locate Capital`,
-      `Locate City`,
-    ];
+  if (phase === "quiz" && selectedCountry && quizSteps[quizStepIndex]) {
+    const currentStep = quizSteps[quizStepIndex];
+    const totalSteps = quizSteps.length;
+    const isLastStep = quizStepIndex + 1 >= totalSteps;
+    const nextStepLabel = quizSteps[quizStepIndex + 1]?.label ?? "Final Score";
 
     return (
       <div ref={topRef} className="space-y-5">
@@ -597,10 +701,11 @@ export function CountryDiscoveryGame({
             </div>
             <div>
               <div className="text-xs font-extrabold uppercase tracking-wider text-gold-400">
-                Country Quiz • {selectedCountry.name} ({quizStep + 1} of 5)
+                {activeTierCfg.name} Quiz • {selectedCountry.name} (
+                {quizStepIndex + 1} of {totalSteps})
               </div>
               <div className="text-xs text-parchment-200">
-                {stepLabels[quizStep]} — Study card hidden while you answer!
+                {currentStep.label} — Study card stays hidden while you answer!
               </div>
             </div>
           </div>
@@ -616,37 +721,42 @@ export function CountryDiscoveryGame({
           </button>
         </div>
 
-        {/* 5-Step Progress Indicator */}
-        <div className="grid grid-cols-5 gap-1.5">
-          {stepLabels.map((lbl, idx) => (
-            <div key={lbl} className="space-y-1">
+        {/* Dynamic Multi-Step Progress Bar */}
+        <div
+          className="grid gap-1.5"
+          style={{
+            gridTemplateColumns: `repeat(${totalSteps}, minmax(0, 1fr))`,
+          }}
+        >
+          {quizSteps.map((st, idx) => (
+            <div key={`${st.label}-${idx}`} className="space-y-1">
               <div
                 className={`h-2 rounded-full transition-colors ${
-                  idx < quizStep
+                  idx < quizStepIndex
                     ? "bg-emerald-500"
-                    : idx === quizStep
+                    : idx === quizStepIndex
                       ? "bg-terracotta-500"
                       : "bg-parchment-300"
                 }`}
               />
-              <div className="hidden text-center text-[10px] font-bold text-ink-500 sm:block">
-                {lbl}
+              <div className="hidden truncate text-center text-[10px] font-bold text-ink-500 sm:block">
+                {st.label}
               </div>
             </div>
           ))}
         </div>
 
-        {/* STEP 0: FLAG QUIZ */}
-        {quizStep === 0 && (
+        {/* STEP KIND: FLAG MATCH */}
+        {currentStep.kind === "flag" && (
           <motion.div
-            key="step-flag"
+            key={`step-${quizStepIndex}`}
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             className="rounded-3xl border border-parchment-300 bg-parchment-50 p-6 shadow-card sm:p-8"
           >
             <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-amber-900">
               <Flag className="h-3.5 w-3.5" />
-              Round 1 of 5 • Flag Challenge
+              Round {quizStepIndex + 1} of {totalSteps} • Flag Challenge
             </span>
             <h2 className="mt-3 font-serif text-2xl font-extrabold text-ink-900">
               Which flag belongs to {selectedCountry.name}?
@@ -719,7 +829,7 @@ export function CountryDiscoveryGame({
                   onClick={handleAdvanceQuizStep}
                   className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-2xl bg-ink-900 px-5 py-3 text-sm font-bold text-parchment-50 transition hover:bg-ink-700"
                 >
-                  Next: Capital Quiz
+                  Next: {nextStepLabel}
                   <ArrowRight className="h-4 w-4" />
                 </button>
               </div>
@@ -727,17 +837,17 @@ export function CountryDiscoveryGame({
           </motion.div>
         )}
 
-        {/* STEP 1: CAPITAL NAME QUIZ */}
-        {quizStep === 1 && (
+        {/* STEP KIND: CAPITAL NAME */}
+        {currentStep.kind === "capital" && (
           <motion.div
-            key="step-capital"
+            key={`step-${quizStepIndex}`}
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             className="rounded-3xl border border-parchment-300 bg-parchment-50 p-6 shadow-card sm:p-8"
           >
             <span className="inline-flex items-center gap-1 rounded-full bg-atlas-100 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-atlas-800">
               <Star className="h-3.5 w-3.5" />
-              Round 2 of 5 • Capital City
+              Round {quizStepIndex + 1} of {totalSteps} • Capital City
             </span>
             <h2 className="mt-3 font-serif text-2xl font-extrabold text-ink-900">
               What is the capital city of {selectedCountry.name}?
@@ -802,7 +912,7 @@ export function CountryDiscoveryGame({
                   onClick={handleAdvanceQuizStep}
                   className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-2xl bg-ink-900 px-5 py-3 text-sm font-bold text-parchment-50 transition hover:bg-ink-700"
                 >
-                  Next: Country Fact
+                  Next: {nextStepLabel}
                   <ArrowRight className="h-4 w-4" />
                 </button>
               </div>
@@ -810,26 +920,26 @@ export function CountryDiscoveryGame({
           </motion.div>
         )}
 
-        {/* STEP 2: COUNTRY FACT QUIZ */}
-        {quizStep === 2 && (
+        {/* STEP KIND: FACT / ALMANAC MULTIPLE CHOICE (1 in Adventurer/Curious, 4 in Deep Diver!) */}
+        {currentStep.kind === "mc" && (
           <motion.div
-            key="step-fact"
+            key={`step-${quizStepIndex}`}
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             className="rounded-3xl border border-parchment-300 bg-parchment-50 p-6 shadow-card sm:p-8"
           >
             <span className="inline-flex items-center gap-1 rounded-full bg-orange-100 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-terracotta-700">
               <Sparkles className="h-3.5 w-3.5" />
-              Round 3 of 5 • Country Fact Recall
+              Round {quizStepIndex + 1} of {totalSteps} • {currentStep.category}
             </span>
             <h2 className="mt-3 font-serif text-xl font-extrabold text-ink-900 sm:text-2xl">
-              {selectedCountry.factQuiz.question}
+              {currentStep.question}
             </h2>
 
             <div className="mt-5 space-y-2.5">
-              {factOptionsShuffled.map((opt, idx) => {
-                const isPicked = selectedFactOption === idx;
-                const answered = selectedFactOption !== null;
+              {currentStep.options.map((opt, idx) => {
+                const isPicked = selectedMcOption === idx;
+                const answered = selectedMcOption !== null;
 
                 return (
                   <button
@@ -837,7 +947,7 @@ export function CountryDiscoveryGame({
                     type="button"
                     disabled={answered}
                     onClick={() => {
-                      setSelectedFactOption(idx);
+                      setSelectedMcOption(idx);
                       if (opt.isCorrect) {
                         setMcCorrectCount((c) => c + 1);
                         void triggerHaptic("success");
@@ -867,22 +977,22 @@ export function CountryDiscoveryGame({
               })}
             </div>
 
-            {selectedFactOption !== null && (
+            {selectedMcOption !== null && (
               <div className="mt-5 flex flex-col justify-between gap-3 rounded-2xl border border-parchment-300 bg-parchment-100 p-4 sm:flex-row sm:items-center">
                 <p className="text-sm text-ink-700">
                   <strong className="text-ink-900">
-                    {factOptionsShuffled[selectedFactOption]?.isCorrect
+                    {currentStep.options[selectedMcOption]?.isCorrect
                       ? "Nice recall! (+20 XP) "
                       : "Good to know: "}
                   </strong>
-                  {selectedCountry.factQuiz.rationale}
+                  {currentStep.rationale}
                 </p>
                 <button
                   type="button"
                   onClick={handleAdvanceQuizStep}
                   className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-2xl bg-terracotta-500 px-5 py-3 text-sm font-bold text-white transition hover:bg-terracotta-600"
                 >
-                  Next: Map Challenge!
+                  Next: {nextStepLabel}
                   <ArrowRight className="h-4 w-4" />
                 </button>
               </div>
@@ -890,10 +1000,10 @@ export function CountryDiscoveryGame({
           </motion.div>
         )}
 
-        {/* STEPS 3 & 4: BORDER-ZOOMED MAP PIN DROP (Capital Location & Major City Location) */}
-        {(quizStep === 3 || quizStep === 4) && activePinCity && (
+        {/* STEP KIND: BORDER-ZOOMED MAP PIN DROP */}
+        {currentStep.kind === "pin" && (
           <motion.div
-            key={`step-map-${quizStep}`}
+            key={`step-${quizStepIndex}`}
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             className="space-y-4 rounded-3xl border border-parchment-300 bg-parchment-50 p-5 shadow-card sm:p-6"
@@ -902,15 +1012,15 @@ export function CountryDiscoveryGame({
               <div>
                 <span className="inline-flex items-center gap-1 rounded-full bg-atlas-100 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-atlas-800">
                   <MapPin className="h-3.5 w-3.5" />
-                  Round {quizStep + 1} of 5 •{" "}
-                  {quizStep === 3
-                    ? "Capital Location Challenge"
-                    : "City Inside Borders Challenge"}
+                  Round {quizStepIndex + 1} of {totalSteps} •{" "}
+                  {currentStep.isCapitalRound
+                    ? "Capital Location Map"
+                    : "City Inside Borders Map"}
                 </span>
                 <h2 className="mt-2 font-serif text-xl font-extrabold text-ink-900 sm:text-2xl">
-                  {quizStep === 3
-                    ? `Where is the capital ${activePinCity.name} inside ${selectedCountry.name}?`
-                    : `Drop your pin on ${activePinCity.name} inside ${selectedCountry.name}!`}
+                  {currentStep.isCapitalRound
+                    ? `Where is the capital ${currentStep.city.name} inside ${selectedCountry.name}?`
+                    : `Drop your pin on ${currentStep.city.name} inside ${selectedCountry.name}!`}
                 </h2>
               </div>
               <CountryFlag
@@ -925,7 +1035,7 @@ export function CountryDiscoveryGame({
               <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-gold-600" />
               <div>
                 <span className="font-semibold text-ink-900">Clue: </span>
-                {activePinCity.clue}
+                {currentStep.city.clue}
               </div>
             </div>
 
@@ -938,11 +1048,11 @@ export function CountryDiscoveryGame({
               targetPin={
                 pinRevealed
                   ? {
-                      latitude: activePinCity.latitude,
-                      longitude: activePinCity.longitude,
-                      label: activePinCity.isCapital
-                        ? `★ ${activePinCity.name} (Capital)`
-                        : activePinCity.name,
+                      latitude: currentStep.city.latitude,
+                      longitude: currentStep.city.longitude,
+                      label: currentStep.city.isCapital
+                        ? `★ ${currentStep.city.name} (Capital)`
+                        : currentStep.city.name,
                     }
                   : null
               }
@@ -975,7 +1085,12 @@ export function CountryDiscoveryGame({
                 <button
                   type="button"
                   disabled={!guessPin}
-                  onClick={() => handleLockInPinDrop(activePinCity)}
+                  onClick={() =>
+                    handleLockInPinDrop(
+                      currentStep.city,
+                      currentStep.isCapitalRound
+                    )
+                  }
                   className={`inline-flex items-center justify-center gap-2 rounded-2xl bg-terracotta-500 font-bold text-white shadow-sm transition hover:bg-terracotta-600 disabled:cursor-not-allowed disabled:bg-parchment-300 disabled:text-ink-500 ${
                     isLittleExplorer ? "px-7 py-4 text-base" : "px-6 py-3 text-sm"
                   }`}
@@ -1013,9 +1128,7 @@ export function CountryDiscoveryGame({
                     onClick={handleAdvanceQuizStep}
                     className="inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl bg-ink-900 px-5 py-3 text-sm font-bold text-parchment-50 transition hover:bg-ink-700"
                   >
-                    {quizStep === 3 && quizTargetCity
-                      ? "Next: Locate Another City"
-                      : "See Final Score"}
+                    {isLastStep ? "See Final Score" : `Next: ${nextStepLabel}`}
                     <ArrowRight className="h-4 w-4" />
                   </button>
                 </div>
@@ -1028,11 +1141,27 @@ export function CountryDiscoveryGame({
   }
 
   // =========================================================================
-  // PHASE 2: COUNTRY STUDY CARD (Learn Flag, Cities Inside Borders & Facts)
+  // PHASE 2: COUNTRY STUDY CARD (Adapted to Discovery Tier!)
+  // - Little Explorer: Big Flag, Zoomed Cities & Capital Map, 2 short playful facts
+  // - Adventurer: + Population, Wildlife, Sports, Famous People cards
+  // - Curious: + Resources & Economy card
+  // - Deep Diver: Full 6-category Dossier (Population/Area/Borders/Languages, Resources,
+  //   Famous People, Wildlife, Sports, Food & Culture) + 6-Question Deep Dive Quiz!
   // =========================================================================
   if (phase === "study" && selectedCountry) {
     const facts = selectedCountry.factsByTier[activeTier];
+    const displayedFacts = isLittleExplorer ? facts.slice(0, 2) : facts;
     const allCities = [selectedCountry.capital, ...selectedCountry.cities];
+    const displayedCities = isLittleExplorer
+      ? allCities.slice(0, 3)
+      : allCities;
+    const almanac = selectedCountry.almanac;
+    const popLabel = formatPopulationLabel(selectedCountry.population);
+    const quizPreviewCount = isLittleExplorer
+      ? "Flag, Capital & Map (3 Rounds)"
+      : isDeepDiver
+        ? "Deep Dive Quiz: 6 Questions + 2 Map Pins"
+        : "Country Quiz: 3 Questions + 2 Map Pins";
 
     return (
       <div ref={topRef} className="space-y-5">
@@ -1055,7 +1184,9 @@ export function CountryDiscoveryGame({
           <button
             type="button"
             onClick={() => void handleToggleListen()}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+            className={`inline-flex items-center gap-1.5 rounded-full font-bold transition ${
+              isLittleExplorer ? "px-4 py-2 text-sm" : "px-3.5 py-1.5 text-xs"
+            } ${
               audioState === "playing"
                 ? "bg-terracotta-500 text-white"
                 : "border border-parchment-300 bg-parchment-100 text-ink-800 hover:bg-parchment-200"
@@ -1077,7 +1208,17 @@ export function CountryDiscoveryGame({
         </div>
 
         {/* Tier Selector */}
-        <TierSelector activeTier={activeTier} onChangeTier={onChangeTier} />
+        <section aria-label="Adapt country study depth" className="space-y-1">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-ink-500">
+            Learning Tier: {activeTierCfg.name} ({activeTierCfg.ageRange}) —{" "}
+            {isLittleExplorer
+              ? "Flags, cities & capital"
+              : isDeepDiver
+                ? "Full Country Dossier & 6-question quiz"
+                : "Cities, almanac & 3-question quiz"}
+          </div>
+          <TierSelector activeTier={activeTier} onChangeTier={onChangeTier} />
+        </section>
 
         {/* Country Study Editorial Card */}
         <article className="space-y-6 rounded-3xl border border-parchment-300 bg-parchment-50 p-5 shadow-card sm:p-8">
@@ -1088,17 +1229,27 @@ export function CountryDiscoveryGame({
                 countryId={selectedCountry.id}
                 iso2={selectedCountry.iso2}
                 countryName={selectedCountry.name}
-                className="h-16 w-24 shrink-0 sm:h-20 sm:w-[120px]"
+                className={
+                  isLittleExplorer
+                    ? "h-20 w-[120px] shrink-0 sm:h-24 sm:w-[144px]"
+                    : "h-16 w-24 shrink-0 sm:h-20 sm:w-[120px]"
+                }
               />
               <div>
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="inline-flex items-center gap-1 rounded-full bg-atlas-100 px-2.5 py-0.5 text-[11px] font-bold text-atlas-800">
                     {selectedCountry.subregion ?? selectedCountry.region}
                   </span>
+                  {!isLittleExplorer && selectedCountry.population ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-parchment-200 px-2.5 py-0.5 text-[11px] font-bold text-ink-700">
+                      <Users className="h-3 w-3" />
+                      {popLabel}
+                    </span>
+                  ) : null}
                   {enrichingCountry && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
                       <Loader2 className="h-3 w-3 animate-spin" />
-                      Loading local cities &amp; flag story...
+                      Loading cities, wildlife &amp; almanac...
                     </span>
                   )}
                 </div>
@@ -1123,7 +1274,9 @@ export function CountryDiscoveryGame({
           <div className="rounded-2xl border border-amber-300/60 bg-amber-50/70 p-4">
             <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-amber-900">
               <Flag className="h-3.5 w-3.5" />
-              About the Flag (Remember for the Quiz!)
+              {isLittleExplorer
+                ? "Look at the Flag!"
+                : "About the Flag (Remember for the Quiz!)"}
             </div>
             <p className="mt-1 text-sm leading-relaxed text-ink-800">
               {selectedCountry.flagSummary}
@@ -1134,10 +1287,12 @@ export function CountryDiscoveryGame({
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-serif text-lg font-extrabold text-ink-900">
-                Map of {selectedCountry.name}: Capital &amp; Major Cities
+                Map of {selectedCountry.name}: Capital &amp; Cities
               </h2>
               <span className="text-xs text-ink-500">
-                Study where each city sits inside the borders
+                {isLittleExplorer
+                  ? "Spot the red star for the capital!"
+                  : "Study where each city sits inside the borders"}
               </span>
             </div>
 
@@ -1145,17 +1300,17 @@ export function CountryDiscoveryGame({
               mode="country_study"
               focusCountryName={selectedCountry.atlasName}
               focusCountryViewport={selectedCountry.focusOverride ?? null}
-              countryCities={allCities}
+              countryCities={displayedCities}
             />
           </div>
 
           {/* Cities to Know */}
           <div className="space-y-2.5">
             <h2 className="font-serif text-lg font-extrabold text-ink-900">
-              Cities to Know
+              {isLittleExplorer ? "Capital & Big Cities" : "Cities to Know"}
             </h2>
             <div className="grid gap-3 sm:grid-cols-2">
-              {allCities.map((city) => (
+              {displayedCities.map((city) => (
                 <div
                   key={city.name}
                   className={`rounded-2xl border p-3.5 ${
@@ -1175,7 +1330,7 @@ export function CountryDiscoveryGame({
                           : "bg-atlas-100 text-atlas-800"
                       }`}
                     >
-                      {city.isCapital ? "Capital" : "Major City"}
+                      {city.isCapital ? "Capital" : "City"}
                     </span>
                   </div>
                   <p className="mt-1.5 text-xs leading-relaxed text-ink-700">
@@ -1186,18 +1341,128 @@ export function CountryDiscoveryGame({
             </div>
           </div>
 
+          {/* RICH COUNTRY ALMANAC (Hidden for Little Explorer to keep it simple; progressively richer for Adventurer -> Curious -> Deep Diver!) */}
+          {!isLittleExplorer && almanac && (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-serif text-lg font-extrabold text-ink-900">
+                  {isDeepDiver
+                    ? `Deep Dive Country Dossier: ${selectedCountry.name}`
+                    : `${selectedCountry.name} Country Almanac`}
+                </h2>
+                <span className="text-[11px] font-semibold text-ink-500">
+                  {isDeepDiver
+                    ? "Study all 6 sections — tested in your 6-question quiz!"
+                    : isAdventurer
+                      ? "Population, wildlife, sports & famous people"
+                      : "Population, wildlife, sports, people & resources"}
+                </span>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                {/* Population & Geography */}
+                <div className="rounded-2xl border border-parchment-300 bg-parchment-100/70 p-3.5">
+                  <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-atlas-800">
+                    <Users className="h-3.5 w-3.5" />
+                    Population &amp; Geography
+                  </div>
+                  <p className="mt-1.5 text-xs leading-relaxed text-ink-800">
+                    <strong>Population:</strong> {popLabel}
+                    {selectedCountry.areaKm2
+                      ? ` • Area: ${selectedCountry.areaKm2.toLocaleString("en-US")} km²`
+                      : ""}
+                    {selectedCountry.languages &&
+                    selectedCountry.languages.length > 0
+                      ? ` • Languages: ${selectedCountry.languages.join(", ")}`
+                      : ""}
+                    {isDeepDiver && selectedCountry.borderCount !== undefined
+                      ? selectedCountry.landlocked
+                        ? ` • Landlocked (${selectedCountry.borderCount} land borders)`
+                        : selectedCountry.borderCount === 0
+                          ? " • Island nation (0 land borders)"
+                          : ` • Coastal (${selectedCountry.borderCount} land border${selectedCountry.borderCount === 1 ? "" : "s"})`
+                      : ""}
+                  </p>
+                </div>
+
+                {/* Wildlife */}
+                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-3.5">
+                  <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-emerald-900">
+                    <PawPrint className="h-3.5 w-3.5" />
+                    Wildlife &amp; Nature
+                  </div>
+                  <p className="mt-1.5 text-xs leading-relaxed text-ink-800">
+                    {almanac.wildlife}
+                  </p>
+                </div>
+
+                {/* Sports */}
+                <div className="rounded-2xl border border-sky-200 bg-sky-50/60 p-3.5">
+                  <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-sky-900">
+                    <Trophy className="h-3.5 w-3.5" />
+                    Sports &amp; Games
+                  </div>
+                  <p className="mt-1.5 text-xs leading-relaxed text-ink-800">
+                    {almanac.sports}
+                  </p>
+                </div>
+
+                {/* Famous People */}
+                <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-3.5">
+                  <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-amber-900">
+                    <Award className="h-3.5 w-3.5" />
+                    Famous People
+                  </div>
+                  <p className="mt-1.5 text-xs leading-relaxed text-ink-800">
+                    {almanac.famousPeople}
+                  </p>
+                </div>
+
+                {/* Resources & Economy (Curious & Deep Diver) */}
+                {!isAdventurer && (
+                  <div className="rounded-2xl border border-orange-200 bg-orange-50/60 p-3.5">
+                    <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-terracotta-700">
+                      <Factory className="h-3.5 w-3.5" />
+                      Resources &amp; Economy
+                    </div>
+                    <p className="mt-1.5 text-xs leading-relaxed text-ink-800">
+                      {almanac.resources}
+                    </p>
+                  </div>
+                )}
+
+                {/* Food & Culture (Deep Diver + Curious) */}
+                {isDeepDiver && (
+                  <div className="rounded-2xl border border-indigo-200 bg-indigo-50/60 p-3.5">
+                    <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-indigo-900">
+                      <Utensils className="h-3.5 w-3.5" />
+                      Food, Culture &amp; Heritage
+                    </div>
+                    <p className="mt-1.5 text-xs leading-relaxed text-ink-800">
+                      {almanac.foodAndCulture}
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Tier-Adapted Country Facts */}
           <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-serif text-lg font-extrabold text-ink-900">
-                Fascinating Facts
+                {isLittleExplorer
+                  ? "Fun Country Facts!"
+                  : isDeepDiver
+                    ? "Historical & Geopolitical Insights"
+                    : "Fascinating Facts"}
               </h2>
               <span className="text-[11px] font-semibold text-ink-500">
                 Tailored for {activeTierCfg.name}
               </span>
             </div>
             <ul className="space-y-2">
-              {facts.map((fact, idx) => (
+              {displayedFacts.map((fact, idx) => (
                 <li
                   key={idx}
                   className="flex items-start gap-2.5 rounded-2xl border border-parchment-200 bg-parchment-100/60 px-4 py-3 text-sm leading-relaxed text-ink-800"
@@ -1209,12 +1474,17 @@ export function CountryDiscoveryGame({
             </ul>
           </div>
 
-          {/* Launch 5-Step Country Quiz & Border Map Challenge */}
+          {/* Launch Tier-Calibrated Country Quiz & Border Map Challenge */}
           <div className="flex flex-col items-stretch justify-between gap-3 border-t border-parchment-200 pt-5 sm:flex-row sm:items-center">
             <div className="text-xs text-ink-600">
-              <strong className="text-ink-900">Ready to test yourself?</strong>{" "}
-              Match the flag, name the capital, recall a fact, and pinpoint
-              cities inside {selectedCountry.name}&apos;s borders!
+              <strong className="text-ink-900">{quizPreviewCount}</strong>
+              <div className="mt-0.5">
+                {isLittleExplorer
+                  ? `Match ${selectedCountry.name}'s flag, pick its capital, and tap it on the map!`
+                  : isDeepDiver
+                    ? "Test your recall on the flag, capital, resources, famous figures, wildlife, sports & exact city borders."
+                    : `Match the flag, name the capital, recall a fact, and pinpoint cities inside ${selectedCountry.name}'s borders!`}
+              </div>
             </div>
             <button
               type="button"
@@ -1224,7 +1494,11 @@ export function CountryDiscoveryGame({
               }`}
             >
               <Trophy className="h-4 w-4" />
-              Start Country Quiz &amp; Map
+              {isLittleExplorer
+                ? "Play Country Quiz!"
+                : isDeepDiver
+                  ? "Start 6-Question Deep Dive Quiz"
+                  : "Start Country Quiz & Map"}
               <ArrowRight className="h-4 w-4" />
             </button>
           </div>
@@ -1234,7 +1508,7 @@ export function CountryDiscoveryGame({
   }
 
   // =========================================================================
-  // PHASE 1: COUNTRY TILE GALLERY
+  // PHASE 1: COUNTRY TILE GALLERY (ALL 197 COUNTRIES)
   // =========================================================================
   const masteredCount = masteredSet.size;
   const pctMastered = Math.round(
@@ -1249,15 +1523,17 @@ export function CountryDiscoveryGame({
           <div className="max-w-2xl space-y-2">
             <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-gold-400">
               <Flag className="h-3.5 w-3.5" />
-              All {COUNTRY_PROFILES.length} Countries • Flags, Capitals, Facts &amp; Border Maps
+              All {COUNTRY_PROFILES.length} Countries • Flags, Cities, Almanac &amp; Border Maps
             </div>
             <h1 className="font-serif text-2xl font-extrabold leading-tight sm:text-4xl">
               Discover Countries: Cities, Facts, &amp; Flags
             </h1>
             <p className="text-sm leading-relaxed text-parchment-200">
-              Pick any country tile below to explore its flag, capital, major
-              cities, and standout facts—then test yourself by matching its flag
-              and pinpointing its capital and cities right inside its borders!
+              {isLittleExplorer
+                ? "Tap any country flag to see its big cities, capital star, and fun facts — then play a playful flag & map game!"
+                : isDeepDiver
+                  ? "Explore full country dossiers covering population, resources, famous figures, wildlife, sports, and cities — then face a 6-question Deep Dive Quiz plus precision border Pin Drops."
+                  : "Pick any country tile below to explore its flag, capital, cities, population, wildlife, sports, famous people, and resources — then test yourself on the quiz and border map!"}
             </p>
           </div>
 
@@ -1295,8 +1571,17 @@ export function CountryDiscoveryGame({
 
       {/* Discovery Tier Selector */}
       <section aria-label="Difficulty tier selection" className="space-y-1.5">
-        <div className="text-xs font-bold uppercase tracking-wider text-ink-500">
-          Facts &amp; Map Difficulty ({activeTierCfg.name})
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-bold uppercase tracking-wider text-ink-500">
+            Learning Tier &amp; Quiz Depth ({activeTierCfg.name})
+          </span>
+          <span className="text-xs text-ink-500">
+            {isLittleExplorer
+              ? "Simple: Flags, cities & capital"
+              : isDeepDiver
+                ? "Deep Dive: Full dossier + 6-question quiz + 2 map pins"
+                : "Standard: Almanac + 3-question quiz + 2 map pins"}
+          </span>
         </div>
         <TierSelector activeTier={activeTier} onChangeTier={onChangeTier} />
       </section>
@@ -1401,16 +1686,22 @@ export function CountryDiscoveryGame({
                   </h2>
                   <div className="mt-1 truncate text-xs text-ink-600">
                     ★ {country.capital.name}
-                    {country.cities.length > 0
-                      ? ` • ${country.cities.map((c) => c.name).join(", ")}`
-                      : ` • ${country.subregion ?? country.region}`}
+                    {!isLittleExplorer && country.population
+                      ? ` • ${formatPopulationLabel(country.population)}`
+                      : country.cities.length > 0
+                        ? ` • ${country.cities.slice(0, 2).map((c) => c.name).join(", ")}`
+                        : ` • ${country.subregion ?? country.region}`}
                   </div>
                 </div>
 
                 <div className="mt-3.5 flex items-center justify-between border-t border-parchment-200 pt-2.5 text-xs font-bold text-atlas-700">
                   <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-ink-500">
                     <Compass className="h-3.5 w-3.5" />
-                    Study &amp; Quiz
+                    {isLittleExplorer
+                      ? "Flag & Map"
+                      : isDeepDiver
+                        ? "Dossier & 6-Q Quiz"
+                        : "Almanac & Quiz"}
                   </span>
                   <span className="inline-flex items-center gap-1 transition-transform group-hover:translate-x-0.5">
                     Explore
