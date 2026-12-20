@@ -70,6 +70,7 @@ export function createInitialProgress(): PlayerProgress {
     questionMemory: {},
     interestProfile: createEmptyInterestProfile(),
     originsSeries: createEmptyOriginsSeriesProgress(),
+    countriesMastered: [],
     xpLedger: createEmptyXpLedger(),
     passportStamps: [],
     savedStories: [],
@@ -133,6 +134,9 @@ class LocalStorageAdapter implements StorageAdapter {
           ...createEmptyOriginsSeriesProgress(),
           ...(parsed.originsSeries ?? {}),
         },
+        countriesMastered: Array.isArray(parsed.countriesMastered)
+          ? parsed.countriesMastered
+          : [],
         xpLedger: {
           ...createEmptyXpLedger(),
           ...(parsed.xpLedger ?? {}),
@@ -835,6 +839,47 @@ export function recordOriginsRippleExplored(
       ...existing,
       exploredRippleIds,
       lastChapterId: chapterId ?? existing.lastChapterId,
+    },
+  };
+}
+
+export function recordCountryQuizCompleted(
+  progress: PlayerProgress,
+  payload: {
+    countryId: string;
+    countryName: string;
+    recallXpEarned: number;
+    discoveryXpEarned: number;
+    correctCount: number;
+    totalCount: number;
+  }
+): { progress: PlayerProgress; xpAwarded: number } {
+  const touched = touchDailyStreak(progress);
+  const existingMastered = touched.countriesMastered ?? [];
+  const alreadyMastered = existingMastered.includes(payload.countryId);
+
+  // Prevent repeated farming: full XP on first mastery; modest practice credit if replaying
+  const discXp = alreadyMastered ? 0 : Math.max(0, payload.discoveryXpEarned);
+  const recXp = alreadyMastered
+    ? Math.min(20, Math.round(payload.recallXpEarned * 0.25))
+    : Math.max(0, payload.recallXpEarned);
+  const totalXpAwarded = discXp + recXp;
+
+  const countriesMastered = alreadyMastered
+    ? existingMastered
+    : [...existingMastered, payload.countryId];
+
+  return {
+    xpAwarded: totalXpAwarded,
+    progress: {
+      ...touched,
+      xp: touched.xp + totalXpAwarded,
+      discoveryXp: touched.discoveryXp + discXp,
+      recallXp: touched.recallXp + recXp,
+      totalQuizzesCompleted: touched.totalQuizzesCompleted + 1,
+      totalCorrectAnswers: touched.totalCorrectAnswers + payload.correctCount,
+      totalQuestionsAnswered: touched.totalQuestionsAnswered + payload.totalCount,
+      countriesMastered,
     },
   };
 }

@@ -135,6 +135,17 @@ export interface PinDropResult {
   tierCalibrationNote: string;
 }
 
+export function calculateDistanceKm(
+  lat1: number,
+  lng1: number,
+  lat2: number,
+  lng2: number
+): number {
+  return turfDistance(point([lng1, lat1]), point([lng2, lat2]), {
+    units: "kilometers",
+  });
+}
+
 /**
  * Computes exact Haversine distance via @turf/distance and scores 10–50 Recall XP
  * based on accuracy calibrated to the player's difficulty tier.

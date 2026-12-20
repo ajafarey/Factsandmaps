@@ -10,6 +10,7 @@ import {
   Search,
   Sparkles,
 } from "lucide-react";
+import { CountryDiscoveryGame } from "@/components/CountryDiscoveryGame";
 import { LeftNavSidebar, type NavScreen } from "@/components/LeftNavSidebar";
 import { MeanwhileDrawer } from "@/components/MeanwhileDrawer";
 import {
@@ -28,6 +29,7 @@ import { chooseRecommendationDirective } from "@/lib/interests";
 import {
   createInitialProgress,
   normalizeKey,
+  recordCountryQuizCompleted,
   recordFollowUpAsked,
   recordInterestSignal,
   recordOriginsChapterCompleted,
@@ -379,14 +381,42 @@ export function FactsMapsApp() {
       setShowTopicBar(false);
     }
     updateProgress((prev) => ({ ...prev, activeTier: tier }));
-    if (activeScreen !== "series") {
+    if (activeScreen !== "series" && activeScreen !== "countries") {
       setActiveScreen("discover");
       void loadStory(tier, { resetBatch: true });
     } else {
-      // Keep user in "How the World Came to Be" while refreshing Discover prefetch in background
+      // Keep user in Series or Countries while refreshing Discover prefetch in background
       prefetchNextStory(tier);
     }
   };
+
+  const handleCountryQuizCompleted = useCallback(
+    (payload: {
+      countryId: string;
+      countryName: string;
+      recallXpEarned: number;
+      discoveryXpEarned: number;
+      correctCount: number;
+      totalCount: number;
+    }): number => {
+      const { progress: next, xpAwarded } = recordCountryQuizCompleted(
+        progressRef.current,
+        payload
+      );
+      progressRef.current = next;
+      setProgress(next);
+      void storageAdapter.saveProgress(next);
+      if (xpAwarded > 0) {
+        showXpNotification(
+          xpAwarded,
+          "Recall XP",
+          `${payload.countryName} Country Challenge`
+        );
+      }
+      return xpAwarded;
+    },
+    [showXpNotification]
+  );
 
   const handleSeriesStoryOpened = useCallback(
     (story: StoryCard) => {
@@ -893,6 +923,13 @@ export function FactsMapsApp() {
             onOpenMemoryHub={() => setActiveScreen("memory")}
             onOpenPassport={handleOpenPassportFromQuiz}
             onAbandonQuiz={() => setActiveScreen(quizReturnScreen)}
+          />
+        ) : activeScreen === "countries" ? (
+          /* GAME 2: DISCOVER COUNTRIES: CITIES, FACTS, & FLAGS */
+          <CountryDiscoveryGame
+            progress={progress}
+            onChangeTier={handleTierChange}
+            onCountryQuizCompleted={handleCountryQuizCompleted}
           />
         ) : activeScreen === "series" ? (
           /* GUIDED CHRONOLOGICAL SERIES: "HOW THE WORLD CAME TO BE" */

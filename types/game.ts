@@ -165,6 +165,7 @@ export interface PlayerProgress {
   questionMemory: Record<string, QuestionMemoryRecord>;
   interestProfile: InterestProfile;
   originsSeries: OriginsSeriesProgress;
+  countriesMastered: string[];
   xpLedger: XpLedger;
   passportStamps: PassportStamp[];
   savedStories: StoryCard[];

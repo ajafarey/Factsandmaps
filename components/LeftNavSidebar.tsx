@@ -7,6 +7,7 @@ import {
   Brain,
   Clock,
   Compass,
+  Flag,
   Flame,
   Globe2,
   Menu,
@@ -16,17 +17,19 @@ import {
   X,
 } from "lucide-react";
 import { AnimatedCounter } from "@/components/AnimatedCounter";
+import { COUNTRY_PROFILES } from "@/lib/countries-game";
 import { ORIGINS_CHAPTERS } from "@/lib/origins-series";
 import { TIERS, getExplorerLevel } from "@/lib/tiers";
 import type { PlayerProgress } from "@/types/game";
 
 export type NavScreen =
   | "discover"
+  | "countries"
+  | "series"
   | "timeline"
   | "quiz"
   | "memory"
-  | "passport"
-  | "series";
+  | "passport";
 
 interface LeftNavSidebarProps {
   activeScreen: NavScreen;
@@ -57,6 +60,8 @@ export function LeftNavSidebar({
     progress.originsSeries?.completedChapterIds.length ?? 0;
   const totalChapters = ORIGINS_CHAPTERS.length;
   const seriesPct = Math.round((completedChapters / totalChapters) * 100);
+  const masteredCountries = progress.countriesMastered?.length ?? 0;
+  const totalCountries = COUNTRY_PROFILES.length;
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -75,47 +80,77 @@ export function LeftNavSidebar({
   const isDiscoverActive =
     activeScreen === "discover" ||
     (activeScreen === "quiz" && activeQuizMode === "batch");
-  const isMemoryActive =
-    activeScreen === "memory" ||
-    (activeScreen === "quiz" && activeQuizMode === "memory");
+  const isCountriesActive = activeScreen === "countries";
   const isSeriesActive =
     activeScreen === "series" ||
     (activeScreen === "quiz" && activeQuizMode === "series");
+  const isMemoryActive =
+    activeScreen === "memory" ||
+    (activeScreen === "quiz" && activeQuizMode === "memory");
 
-  const regularItems: Array<{
-    id: Exclude<NavScreen, "quiz" | "series">;
+  // Primary 3 Games in the exact requested order:
+  // 1. Discover
+  // 2. Discover: Cities, Facts, & Flags
+  // 3. How The World Came To Be
+  const gameItems: Array<{
+    id: "discover" | "countries" | "series";
     label: string;
     subtitle: string;
     icon: React.ReactNode;
     active: boolean;
-    badge?: string | number;
+    badge?: string;
+    progressPct?: number;
   }> = [
     {
       id: "discover",
       label: "Discover",
-      subtitle: "Stories & Discovery Quiz",
+      subtitle: "Stories & Quizzes",
       icon: <Compass className="h-4 w-4" />,
       active: isDiscoverActive,
     },
     {
+      id: "countries",
+      label: "Discover: Cities, Facts, & Flags",
+      subtitle: "Countries, capitals & border maps",
+      icon: <Flag className="h-4 w-4" />,
+      active: isCountriesActive,
+      badge: `${masteredCountries}/${totalCountries}`,
+    },
+    {
+      id: "series",
+      label: "How The World Came To Be",
+      subtitle: "5 Epochs • 100 chronological stories",
+      icon: <BookMarked className="h-4 w-4" />,
+      active: isSeriesActive,
+      badge: `${completedChapters}/${totalChapters}`,
+      progressPct: seriesPct,
+    },
+  ];
+
+  // Compact secondary tools so existing progress & screens stay 1 click away without crowding the 3 games
+  const secondaryItems: Array<{
+    id: "timeline" | "memory" | "passport";
+    label: string;
+    icon: React.ReactNode;
+    active: boolean;
+    badge?: number;
+  }> = [
+    {
       id: "timeline",
       label: "History Timeline",
-      subtitle: "Move through eras & maps",
-      icon: <Clock className="h-4 w-4" />,
+      icon: <Clock className="h-3.5 w-3.5" />,
       active: activeScreen === "timeline",
     },
     {
       id: "memory",
       label: "Memory Quiz",
-      subtitle: "Recall past stories",
-      icon: <Brain className="h-4 w-4" />,
+      icon: <Brain className="h-3.5 w-3.5" />,
       active: isMemoryActive,
     },
     {
       id: "passport",
       label: "Passport",
-      subtitle: "Stamps, XP & interests",
-      icon: <Globe2 className="h-4 w-4" />,
+      icon: <Globe2 className="h-3.5 w-3.5" />,
       active: activeScreen === "passport",
       badge:
         progress.passportStamps.length > 0
@@ -123,6 +158,18 @@ export function LeftNavSidebar({
           : undefined,
     },
   ];
+
+  const activeMobileLabel = isCountriesActive
+    ? "Discover: Cities, Facts, & Flags"
+    : isSeriesActive
+      ? "How The World Came To Be"
+      : activeScreen === "timeline"
+        ? "History Timeline"
+        : isMemoryActive
+          ? "Memory Quiz"
+          : activeScreen === "passport"
+            ? "Passport"
+            : "Discover";
 
   const renderFullNavContent = (isDesktopRail: boolean) => (
     <div className="flex h-full flex-col justify-between bg-parchment-50 text-ink-900">
@@ -198,129 +245,107 @@ export function LeftNavSidebar({
           </div>
         </div>
 
-        {/* Section 1: Regular Game */}
-        <nav aria-label="Regular Game navigation" className="space-y-1.5">
+        {/* Primary 3 Games — Simple Starting Point */}
+        <nav aria-label="Games navigation" className="space-y-2">
           <div className="px-2 text-[10px] font-extrabold uppercase tracking-widest text-ink-500">
-            Regular Game
+            Games
           </div>
-          {regularItems.map((item) => (
+          {gameItems.map((game) => (
             <button
-              key={item.id}
+              key={game.id}
               type="button"
-              onClick={() => handleNavigate(item.id)}
-              aria-current={item.active ? "page" : undefined}
-              className={`group flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition ${
-                item.active
-                  ? "bg-ink-900 text-parchment-50 shadow-sm"
-                  : "text-ink-700 hover:bg-parchment-200/70 hover:text-ink-900"
+              onClick={() => handleNavigate(game.id)}
+              aria-current={game.active ? "page" : undefined}
+              className={`group w-full rounded-2xl border p-3 text-left transition ${
+                game.active
+                  ? "border-ink-900 bg-ink-900 text-parchment-50 shadow-sm"
+                  : "border-parchment-300/80 bg-parchment-100/50 text-ink-900 hover:border-terracotta-500/60 hover:bg-white"
               }`}
             >
-              <span
-                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition ${
-                  item.active
-                    ? "bg-white/15 text-gold-400"
-                    : "bg-parchment-200/80 text-ink-700 group-hover:bg-parchment-300/70"
-                }`}
-              >
-                {item.icon}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-bold leading-tight">
-                  {item.label}
-                </span>
+              <div className="flex items-start gap-2.5">
                 <span
-                  className={`block truncate text-[11px] ${
-                    item.active ? "text-parchment-300" : "text-ink-500"
+                  className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition ${
+                    game.active
+                      ? "bg-terracotta-500 text-white"
+                      : "bg-parchment-200/90 text-ink-800 group-hover:bg-terracotta-500/15 group-hover:text-terracotta-600"
                   }`}
                 >
-                  {item.subtitle}
+                  {game.icon}
                 </span>
-              </span>
-              {item.badge !== undefined && (
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
-                    item.active
-                      ? "bg-gold-500 text-ink-900"
-                      : "bg-atlas-100 text-atlas-800"
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-1.5">
+                    <span className="font-serif text-[13px] font-extrabold leading-snug">
+                      {game.label}
+                    </span>
+                    {game.badge && (
+                      <span
+                        className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-extrabold ${
+                          game.active
+                            ? "bg-white/15 text-gold-400"
+                            : "bg-parchment-200 text-ink-700"
+                        }`}
+                      >
+                        {game.badge}
+                      </span>
+                    )}
+                  </div>
+                  <div
+                    className={`mt-0.5 text-[11px] leading-snug ${
+                      game.active ? "text-parchment-300" : "text-ink-500"
+                    }`}
+                  >
+                    {game.subtitle}
+                  </div>
+                </div>
+              </div>
+
+              {game.progressPct !== undefined && (
+                <div
+                  className={`mt-2.5 h-1.5 w-full overflow-hidden rounded-full ${
+                    game.active ? "bg-white/15" : "bg-parchment-300/80"
                   }`}
                 >
-                  {item.badge}
-                </span>
+                  <div
+                    className="h-full rounded-full bg-terracotta-500 transition-all duration-300"
+                    style={{ width: `${Math.max(4, game.progressPct)}%` }}
+                  />
+                </div>
               )}
             </button>
           ))}
         </nav>
 
-        {/* Section 2: Guided Chronological Series */}
-        <nav aria-label="Guided Series navigation" className="space-y-2">
-          <div className="flex items-center justify-between px-2">
-            <span className="text-[10px] font-extrabold uppercase tracking-widest text-ink-500">
-              Series
-            </span>
-            <span className="rounded-full bg-terracotta-500/15 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-terracotta-600">
-              New
-            </span>
+        {/* Secondary Compact Tools & Progress */}
+        <nav
+          aria-label="Atlas and progress"
+          className="space-y-1 border-t border-parchment-300/70 pt-3.5"
+        >
+          <div className="px-2 pb-1 text-[10px] font-extrabold uppercase tracking-widest text-ink-400">
+            Atlas &amp; Progress
           </div>
-
-          <button
-            type="button"
-            onClick={() => handleNavigate("series")}
-            aria-current={isSeriesActive ? "page" : undefined}
-            className={`w-full rounded-2xl border p-3 text-left transition ${
-              isSeriesActive
-                ? "border-terracotta-500 bg-ink-900 text-parchment-50 shadow-md"
-                : "border-amber-300/80 bg-gradient-to-br from-amber-50 via-parchment-50 to-orange-50/70 text-ink-900 hover:border-terracotta-500/70 hover:shadow-sm"
-            }`}
-          >
-            <div className="flex items-start gap-2.5">
-              <span
-                className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
-                  isSeriesActive
-                    ? "bg-terracotta-500 text-white"
-                    : "bg-terracotta-500/15 text-terracotta-600"
-                }`}
-              >
-                <BookMarked className="h-4 w-4" />
+          {secondaryItems.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => handleNavigate(item.id)}
+              aria-current={item.active ? "page" : undefined}
+              className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-xs font-bold transition ${
+                item.active
+                  ? "bg-atlas-100 text-atlas-900"
+                  : "text-ink-600 hover:bg-parchment-200/60 hover:text-ink-900"
+              }`}
+            >
+              <span className="inline-flex items-center gap-2">
+                {item.icon}
+                <span>{item.label}</span>
               </span>
-              <div className="min-w-0 flex-1">
-                <div className="font-serif text-sm font-extrabold leading-snug">
-                  How the World Came to Be
-                </div>
-                <div
-                  className={`mt-0.5 text-[11px] leading-snug ${
-                    isSeriesActive ? "text-parchment-300" : "text-ink-600"
-                  }`}
-                >
-                  5 Epochs • 100 chronological stories • Quizzes every 5 stories
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-3 space-y-1">
-              <div
-                className={`flex items-center justify-between text-[10px] font-bold ${
-                  isSeriesActive ? "text-parchment-200" : "text-ink-600"
-                }`}
-              >
-                <span>
-                  {completedChapters === 0
-                    ? "Start at Story #1 (2.5M BCE)"
-                    : `${completedChapters} of ${totalChapters} Stories`}
+              {item.badge !== undefined && (
+                <span className="rounded-full bg-atlas-600/15 px-1.5 py-0.5 text-[10px] font-extrabold text-atlas-800">
+                  {item.badge}
                 </span>
-                <span>{seriesPct}%</span>
-              </div>
-              <div
-                className={`h-1.5 w-full overflow-hidden rounded-full ${
-                  isSeriesActive ? "bg-white/15" : "bg-parchment-300/80"
-                }`}
-              >
-                <div
-                  className="h-full rounded-full bg-terracotta-500 transition-all duration-300"
-                  style={{ width: `${Math.max(4, seriesPct)}%` }}
-                />
-              </div>
-            </div>
-          </button>
+              )}
+            </button>
+          ))}
         </nav>
       </div>
 
@@ -340,7 +365,7 @@ export function LeftNavSidebar({
 
   const collapsedRailContent = (
     <div className="flex h-full flex-col items-center justify-between bg-parchment-50 py-4 text-ink-900">
-      <div className="flex flex-col items-center gap-3">
+      <div className="flex flex-col items-center gap-2.5">
         {/* Brand Emblem */}
         <button
           type="button"
@@ -352,7 +377,7 @@ export function LeftNavSidebar({
           <Compass className="h-5 w-5" />
         </button>
 
-        {/* Clean Expand Sidebar Button */}
+        {/* Expand Sidebar Button */}
         <button
           type="button"
           onClick={onToggleCollapse}
@@ -364,22 +389,45 @@ export function LeftNavSidebar({
           <PanelLeftOpen className="h-4 w-4" />
         </button>
 
-        <div className="my-1 h-px w-8 bg-parchment-300" />
+        <div className="my-0.5 h-px w-8 bg-parchment-300" />
 
-        {/* Compact Regular Game Icons */}
-        <nav aria-label="Regular Game navigation" className="flex flex-col items-center gap-2">
-          {regularItems.map((item) => (
+        {/* 3 Primary Games Icons (exact order) */}
+        <nav aria-label="Games navigation" className="flex flex-col items-center gap-2">
+          {gameItems.map((game) => (
+            <button
+              key={game.id}
+              type="button"
+              onClick={() => handleNavigate(game.id)}
+              title={`${game.label} — ${game.subtitle}`}
+              aria-label={game.label}
+              aria-current={game.active ? "page" : undefined}
+              className={`relative flex h-10 w-10 items-center justify-center rounded-xl border transition ${
+                game.active
+                  ? "border-ink-900 bg-ink-900 text-gold-400 shadow-sm"
+                  : "border-parchment-300 bg-parchment-100 text-ink-700 hover:border-terracotta-500 hover:bg-white"
+              }`}
+            >
+              {game.icon}
+            </button>
+          ))}
+        </nav>
+
+        <div className="my-0.5 h-px w-8 bg-parchment-300" />
+
+        {/* Secondary Compact Icons */}
+        <nav aria-label="Atlas and progress" className="flex flex-col items-center gap-1.5">
+          {secondaryItems.map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => handleNavigate(item.id)}
-              title={`${item.label} — ${item.subtitle}`}
+              title={item.label}
               aria-label={item.label}
               aria-current={item.active ? "page" : undefined}
-              className={`relative flex h-10 w-10 items-center justify-center rounded-xl transition ${
+              className={`relative flex h-9 w-9 items-center justify-center rounded-xl transition ${
                 item.active
-                  ? "bg-ink-900 text-gold-400 shadow-sm"
-                  : "bg-parchment-100 text-ink-700 hover:bg-parchment-200 hover:text-ink-900"
+                  ? "bg-atlas-100 text-atlas-900"
+                  : "text-ink-500 hover:bg-parchment-200 hover:text-ink-900"
               }`}
             >
               {item.icon}
@@ -391,27 +439,6 @@ export function LeftNavSidebar({
             </button>
           ))}
         </nav>
-
-        <div className="my-1 h-px w-8 bg-parchment-300" />
-
-        {/* Compact Series Icon: How the World Came to Be */}
-        <button
-          type="button"
-          onClick={() => handleNavigate("series")}
-          title={`Series: How the World Came to Be (${completedChapters}/${totalChapters} stories)`}
-          aria-label="How the World Came to Be Series"
-          aria-current={isSeriesActive ? "page" : undefined}
-          className={`relative flex h-11 w-11 items-center justify-center rounded-2xl border transition ${
-            isSeriesActive
-              ? "border-terracotta-500 bg-ink-900 text-terracotta-400 shadow-md"
-              : "border-amber-300 bg-amber-50 text-terracotta-600 hover:border-terracotta-500 hover:bg-orange-50"
-          }`}
-        >
-          <BookMarked className="h-5 w-5" />
-          <span className="absolute -bottom-1 rounded-full bg-terracotta-500 px-1 text-[8px] font-extrabold text-white">
-            {seriesPct}%
-          </span>
-        </button>
       </div>
 
       {/* Compact Bottom XP & Streak */}
@@ -449,37 +476,35 @@ export function LeftNavSidebar({
       {/* Mobile / Tablet Sticky Top Bar */}
       <header className="sticky top-0 z-30 border-b border-parchment-300/80 bg-parchment-50/95 backdrop-blur-md lg:hidden">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-2 px-3 py-2.5 sm:px-5">
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
               onClick={onOpenMobile}
               aria-label="Open navigation menu"
-              className="flex h-10 w-10 items-center justify-center rounded-xl border border-parchment-300 bg-parchment-100 text-ink-900 transition hover:bg-parchment-200"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-parchment-300 bg-parchment-100 text-ink-900 transition hover:bg-parchment-200"
             >
               <Menu className="h-5 w-5" />
             </button>
             <button
               type="button"
               onClick={() => handleNavigate("discover")}
-              className="flex items-center gap-2 text-left"
+              className="flex min-w-0 items-center gap-2 text-left"
             >
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-ink-900 text-gold-400">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-ink-900 text-gold-400">
                 <Compass className="h-4 w-4" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <div className="font-serif text-base font-extrabold leading-none tracking-tight text-ink-900">
                   Facts&amp;Maps
                 </div>
-                <div className="mt-0.5 text-[10px] font-semibold text-ink-500">
-                  {isSeriesActive
-                    ? "Series • How the World Came to Be"
-                    : "Regular Game"}
+                <div className="mt-0.5 truncate text-[10px] font-semibold text-ink-500">
+                  {activeMobileLabel}
                 </div>
               </div>
             </button>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5">
             <div
               title="Daily Discovery Streak"
               className="inline-flex items-center gap-1 rounded-full border border-orange-200 bg-orange-50 px-2 py-1 text-[11px] font-bold text-terracotta-600"

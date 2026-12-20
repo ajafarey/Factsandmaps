@@ -97,8 +97,22 @@ export interface TimelineMapMarker {
   discovered: boolean;
 }
 
+export interface CountryCityMarker {
+  name: string;
+  isCapital: boolean;
+  latitude: number;
+  longitude: number;
+}
+
 interface WorldMapCanvasProps {
-  mode: "guess" | "passport" | "story" | "meanwhile" | "timeline";
+  mode:
+    | "guess"
+    | "passport"
+    | "story"
+    | "meanwhile"
+    | "timeline"
+    | "country_study"
+    | "country_quiz";
   showContinentLabels?: boolean;
   interactive?: boolean;
   guessPin?: MapCoordinate | null;
@@ -107,6 +121,14 @@ interface WorldMapCanvasProps {
   clueTarget?: MapCoordinate | null;
   revealed?: boolean;
   onSelectCoordinate?: (coord: MapCoordinate) => void;
+  // Country Discovery Game mode props
+  focusCountryName?: string | null;
+  focusCountryViewport?: {
+    centerLng: number;
+    centerLat: number;
+    zoom: number;
+  } | null;
+  countryCities?: CountryCityMarker[];
   passportStamps?: PassportStamp[];
   selectedStampId?: string | null;
   onSelectStamp?: (stamp: PassportStamp) => void;
@@ -136,6 +158,9 @@ export function WorldMapCanvas({
   clueTarget = null,
   revealed = false,
   onSelectCoordinate,
+  focusCountryName = null,
+  focusCountryViewport = null,
+  countryCities = [],
   passportStamps = [],
   selectedStampId = null,
   onSelectStamp,
@@ -273,15 +298,21 @@ export function WorldMapCanvas({
     };
   }, []);
 
+  const maxZoomAllowed =
+    mode === "country_study" || mode === "country_quiz" ? 8 : 5;
+
   const handleZoom = useCallback(
     (delta: number) => {
       setZoom((prev) => {
-        const next = Math.max(1, Math.min(5, Number((prev + delta).toFixed(2))));
+        const next = Math.max(
+          1,
+          Math.min(maxZoomAllowed, Number((prev + delta).toFixed(2)))
+        );
         setPan((p) => clampPan(p.x, p.y, next));
         return next;
       });
     },
-    [clampPan]
+    [clampPan, maxZoomAllowed]
   );
 
   const resetView = useCallback(() => {
@@ -486,6 +517,54 @@ export function WorldMapCanvas({
     );
   }, [mode, revealed, guessPin, targetPin, projection, clampPan]);
 
+  const focusSingleCountry = useCallback(() => {
+    if (
+      (mode !== "country_study" && mode !== "country_quiz") ||
+      !focusCountryName
+    ) {
+      return;
+    }
+    if (focusCountryViewport) {
+      const pt = projection([
+        focusCountryViewport.centerLng,
+        focusCountryViewport.centerLat,
+      ]);
+      if (pt) {
+        const z = focusCountryViewport.zoom;
+        setZoom(z);
+        setPan(
+          clampPan(
+            (MAP_WIDTH / 2 - pt[0]) * z,
+            (MAP_HEIGHT / 2 - pt[1]) * z,
+            z
+          )
+        );
+        return;
+      }
+    }
+    const entry = countryMeta.find((m) => m.rawName === focusCountryName);
+    if (!entry || !entry.centroid) return;
+    const [[x0, y0], [x1, y1]] = entry.bounds;
+    const bw = Math.max(40, (x1 - x0) * 1.4);
+    const bh = Math.max(30, (y1 - y0) * 1.4);
+    const z = Math.min(
+      6.5,
+      Math.max(2.2, Math.min(MAP_WIDTH / bw, MAP_HEIGHT / bh))
+    );
+    const cx = (x0 + x1) / 2;
+    const cy = (y0 + y1) / 2;
+    setZoom(Number(z.toFixed(2)));
+    setPan(
+      clampPan((MAP_WIDTH / 2 - cx) * z, (MAP_HEIGHT / 2 - cy) * z, z)
+    );
+  }, [mode, focusCountryName, focusCountryViewport, countryMeta, projection, clampPan]);
+
+  // Automatically frame the selected country tightly in Country Study & Country Quiz modes
+  useEffect(() => {
+    if (mode !== "country_study" && mode !== "country_quiz") return;
+    focusSingleCountry();
+  }, [mode, focusSingleCountry]);
+
   // Reset camera & explored country smoothly when switching to a different story
   useEffect(() => {
     if (mode !== "story") return;
@@ -609,7 +688,7 @@ export function WorldMapCanvas({
 
     if (
       !d.moved &&
-      mode === "guess" &&
+      (mode === "guess" || mode === "country_quiz") &&
       interactive &&
       !revealed &&
       onSelectCoordinate
@@ -863,7 +942,9 @@ export function WorldMapCanvas({
         tabIndex={0}
         viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`}
         className={`block h-auto w-full touch-none focus:outline-none focus-visible:ring-2 focus-visible:ring-atlas-600 ${
-          mode === "guess" && interactive && !revealed
+          (mode === "guess" || mode === "country_quiz") &&
+          interactive &&
+          !revealed
             ? "cursor-crosshair"
             : zoom > 1
               ? "cursor-grab active:cursor-grabbing"
@@ -932,37 +1013,53 @@ export function WorldMapCanvas({
               mode === "guess" &&
               revealed &&
               clueSetup?.targetKey === countryKey;
+            const isCountryFocusMode =
+              mode === "country_study" || mode === "country_quiz";
+            const isFocusedCountry =
+              isCountryFocusMode &&
+              focusCountryName !== null &&
+              countryName === focusCountryName;
 
-            const fillColor = isRevealedTargetCountry
-              ? "#BDE3D3"
-              : isClueCountry && !revealed
-                ? "#F4D990"
-                : isClueCountry && revealed
-                  ? "#F3E5BE"
-                  : mode === "timeline" && selectedCountry === countryName
-                    ? "#DFC69B"
-                    : isExplored
-                      ? "#E6D4B3"
-                      : "#F4ECDC";
+            const fillColor = isFocusedCountry
+              ? "#FAF0D0"
+              : isCountryFocusMode
+                ? "#E7DFCE"
+                : isRevealedTargetCountry
+                  ? "#BDE3D3"
+                  : isClueCountry && !revealed
+                    ? "#F4D990"
+                    : isClueCountry && revealed
+                      ? "#F3E5BE"
+                      : mode === "timeline" && selectedCountry === countryName
+                        ? "#DFC69B"
+                        : isExplored
+                          ? "#E6D4B3"
+                          : "#F4ECDC";
 
-            const strokeColor = isRevealedTargetCountry
-              ? "#1B5B5A"
-              : isClueCountry && !revealed
-                ? "#B57B1C"
-                : mode === "timeline" && selectedCountry === countryName
-                  ? "#8C652D"
-                  : isExplored
-                    ? "#9E845A"
-                    : "#C9BA9C";
+            const strokeColor = isFocusedCountry
+              ? "#9E6414"
+              : isCountryFocusMode
+                ? "#C8BEA8"
+                : isRevealedTargetCountry
+                  ? "#1B5B5A"
+                  : isClueCountry && !revealed
+                    ? "#B57B1C"
+                    : mode === "timeline" && selectedCountry === countryName
+                      ? "#8C652D"
+                      : isExplored
+                        ? "#9E845A"
+                        : "#C9BA9C";
 
             const strokeWidth =
-              (isRevealedTargetCountry
-                ? 1.65
-                : isClueCountry && !revealed
-                  ? 1.35
-                  : isExplored
-                    ? 1.15
-                    : 0.75) * invScale;
+              (isFocusedCountry
+                ? 2.0
+                : isRevealedTargetCountry
+                  ? 1.65
+                  : isClueCountry && !revealed
+                    ? 1.35
+                    : isExplored
+                      ? 1.15
+                      : 0.75) * invScale;
 
             return (
               <path
@@ -1173,8 +1270,58 @@ export function WorldMapCanvas({
               />
             ))}
 
+          {/* COUNTRY STUDY MODE — Capital (Gold Star) + Major Cities inside Country Borders */}
+          {mode === "country_study" &&
+            countryCities.map((city) => {
+              const pt = projection([city.longitude, city.latitude]);
+              if (!pt) return null;
+              return (
+                <g
+                  key={city.name}
+                  transform={`translate(${pt[0]}, ${pt[1]}) scale(${invScale})`}
+                  className="pointer-events-none"
+                >
+                  <circle
+                    cx={0}
+                    cy={0}
+                    r={city.isCapital ? 8.5 : 6.2}
+                    fill={city.isCapital ? "#D95D39" : "#1B5B5A"}
+                    stroke="#FFFFFF"
+                    strokeWidth={2.2}
+                  />
+                  {city.isCapital ? (
+                    <circle cx={0} cy={0} r={3} fill="#F4D35E" />
+                  ) : (
+                    <circle cx={0} cy={0} r={2.1} fill="#FAF5EB" />
+                  )}
+                  <g transform="translate(0, -14)">
+                    <rect
+                      x={-Math.max(30, city.name.length * 3.7 + 10)}
+                      y={-15}
+                      width={Math.max(60, city.name.length * 7.4 + 20)}
+                      height={19}
+                      rx={9.5}
+                      fill={city.isCapital ? "#1B1917" : "#1B5B5A"}
+                      fillOpacity={0.93}
+                    />
+                    <text
+                      x={0}
+                      y={-2.5}
+                      textAnchor="middle"
+                      fill="#FAF5EB"
+                      fontSize={9.8}
+                      fontWeight={700}
+                      className="font-sans"
+                    >
+                      {city.isCapital ? `★ ${city.name}` : city.name}
+                    </text>
+                  </g>
+                </g>
+              );
+            })}
+
           {/* Player Guess Pin */}
-          {mode === "guess" && guessPoint && (
+          {(mode === "guess" || mode === "country_quiz") && guessPoint && (
             <g
               transform={`translate(${guessPoint[0]}, ${guessPoint[1]}) scale(${invScale})`}
             >
@@ -1202,8 +1349,11 @@ export function WorldMapCanvas({
             </g>
           )}
 
-          {/* True Historical Location Pin (after lock-in) */}
-          {mode === "guess" && revealed && targetPoint && targetPin && (
+          {/* True Historical / City Location Pin (after lock-in) */}
+          {(mode === "guess" || mode === "country_quiz") &&
+            revealed &&
+            targetPoint &&
+            targetPin && (
             <g
               transform={`translate(${targetPoint[0]}, ${targetPoint[1]}) scale(${invScale})`}
             >
@@ -1501,6 +1651,24 @@ export function WorldMapCanvas({
         </div>
       )}
 
+      {mode === "country_quiz" && !revealed && (
+        <div className="pointer-events-none absolute left-3 top-3 flex max-w-[85%] flex-wrap items-center gap-1.5">
+          <span className="rounded-full border border-parchment-300/80 bg-parchment-50/95 px-3 py-1 text-xs font-medium text-ink-700 shadow-sm backdrop-blur">
+            {guessPin
+              ? "Pin placed! Tap inside the borders to adjust, or Lock In Pin"
+              : "Tap inside the highlighted country borders to drop your pin"}
+          </span>
+        </div>
+      )}
+
+      {mode === "country_study" && focusCountryName && (
+        <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
+          <span className="rounded-full border border-ink-900/15 bg-ink-900/90 px-3 py-1 text-xs font-semibold text-parchment-50 shadow-sm backdrop-blur">
+            ★ Capital &amp; Major Cities — Memorize their locations for the quiz!
+          </span>
+        </div>
+      )}
+
       {/* Bottom-left "Show country names" helper checkbox (works across all maps) */}
       <label
         onPointerDown={(e) => e.stopPropagation()}
@@ -1518,6 +1686,21 @@ export function WorldMapCanvas({
 
       {/* Bottom-right map controls (Focus + World View + Zoom) */}
       <div className="absolute bottom-3 right-3 flex items-center gap-1 rounded-xl border border-parchment-300/90 bg-parchment-50/95 p-1 shadow-sm backdrop-blur">
+        {(mode === "country_study" || mode === "country_quiz") &&
+          focusCountryName && (
+            <>
+              <button
+                type="button"
+                onClick={focusSingleCountry}
+                aria-label={`Refocus ${focusCountryName}`}
+                className="inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-bold text-amber-900 transition hover:bg-amber-100"
+              >
+                <Crosshair className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Center</span>
+              </button>
+              <div className="mx-0.5 h-5 w-px bg-parchment-300" />
+            </>
+          )}
         {mode === "guess" && clueSetup && !revealed && (
           <>
             <button
