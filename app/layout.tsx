@@ -6,6 +6,9 @@ export const metadata: Metadata = {
   description:
     "Discover bite-sized historical stories tailored to every age, test your curiosity in fast quizzes, and drop pins across the world in Facts&Maps.",
   applicationName: "Facts&Maps",
+  icons: {
+    apple: "/apple-touch-icon.png",
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",

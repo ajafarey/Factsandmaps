@@ -27,6 +27,7 @@ import { fetchNewStory } from "@/lib/api";
 import { buildExclusionTokensForStory, isDuplicateStory } from "@/lib/dedup";
 import { getStoryLocation, type PinDropResult } from "@/lib/geo";
 import { chooseRecommendationDirective } from "@/lib/interests";
+import { initNativeIOSExperience } from "@/lib/ios-native";
 import {
   createInitialProgress,
   normalizeKey,
@@ -129,6 +130,7 @@ export function FactsMapsApp() {
   }, []);
 
   useEffect(() => {
+    void initNativeIOSExperience();
     if (typeof window === "undefined") return;
     try {
       const saved = window.localStorage.getItem(NAV_COLLAPSED_STORAGE_KEY);
@@ -948,7 +950,7 @@ export function FactsMapsApp() {
       </AnimatePresence>
 
       {/* Main Editorial Stage — Completely Separate Screens */}
-      <main className="mx-auto max-w-4xl px-4 pb-16 pt-5 sm:px-6 sm:pt-7">
+      <main className="mx-auto max-w-4xl px-4 pb-24 pt-5 sm:px-6 sm:pt-7 lg:pb-16">
         {activeScreen === "quiz" ? (
           /* DEDICATED QUIZ SCREEN — Story cards are completely unmounted/hidden! */
           <QuizGate

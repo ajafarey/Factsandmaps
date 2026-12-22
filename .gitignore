@@ -22,6 +22,7 @@ npm-debug.log*
 next-env.d.ts
 
 # Capacitor native build artifacts
+/.ios-build-parked-api
 /ios/App/Pods
 /ios/App/build
 /ios/App/App/public

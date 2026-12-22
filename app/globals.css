@@ -8,12 +8,26 @@
     background-color: #faf5eb;
     color: #1b1917;
     min-height: 100%;
+    min-height: 100dvh;
     -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
   }
 
-  /* Safe-area padding support for Capacitor iOS notch & home indicator */
+  /* Safe-area support for iPhone notch, Dynamic Island & Home Indicator */
   body {
     padding-top: env(safe-area-inset-top);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
     padding-bottom: env(safe-area-inset-bottom);
   }
+
+  button,
+  a,
+  svg {
+    -webkit-touch-callout: none;
+  }
+}
+
+.ios-safe-bottom {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }

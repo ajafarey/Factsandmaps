@@ -11,12 +11,15 @@
     "typecheck": "tsc --noEmit",
     "cap:sync": "npx cap sync ios",
     "cap:open:ios": "npx cap open ios",
-    "build:ios": "CAPACITOR_BUILD=true next build && npx cap sync ios"
+    "build:ios": "node scripts/build-ios.mjs",
+    "build:ios:export": "node scripts/build-ios.mjs --export-only"
   },
   "dependencies": {
     "@capacitor/core": "^7.2.0",
     "@capacitor/haptics": "^7.0.1",
     "@capacitor/ios": "^7.2.0",
+    "@capacitor/splash-screen": "^7.0.1",
+    "@capacitor/status-bar": "^7.0.1",
     "@google/genai": "^1.0.1",
     "@turf/distance": "^7.2.0",
     "@turf/helpers": "^7.2.0",
@@ -30,6 +33,7 @@
     "world-atlas": "^2.0.2"
   },
   "devDependencies": {
+    "@capacitor/cli": "^7.2.0",
     "@types/d3-geo": "^3.1.0",
     "@types/node": "^22.15.0",
     "@types/react": "^19.1.2",

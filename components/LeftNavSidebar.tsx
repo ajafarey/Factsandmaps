@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { AnimatedCounter } from "@/components/AnimatedCounter";
 import { COUNTRY_PROFILES } from "@/lib/countries-game";
+import { triggerHaptic } from "@/lib/haptics";
 import { ORIGINS_CHAPTERS } from "@/lib/origins-series";
 import { TIERS, getExplorerLevel } from "@/lib/tiers";
 import type { PlayerProgress } from "@/types/game";
@@ -547,6 +548,96 @@ export function LeftNavSidebar({
           </div>
         )}
       </AnimatePresence>
+
+      {/* Native-Style Mobile & iOS Bottom Tab Bar (3 Core Games + Atlas Drawer) */}
+      <nav
+        aria-label="Mobile quick navigation"
+        className="ios-safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-parchment-300/90 bg-parchment-50/95 backdrop-blur-md lg:hidden"
+      >
+        <div className="mx-auto grid max-w-lg grid-cols-4 px-2 pt-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              void triggerHaptic("light");
+              handleNavigate("discover");
+            }}
+            aria-current={isDiscoverActive ? "page" : undefined}
+            className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-bold transition ${
+              isDiscoverActive
+                ? "text-terracotta-600"
+                : "text-ink-500 active:scale-95"
+            }`}
+          >
+            <Compass
+              className={`h-5 w-5 ${
+                isDiscoverActive ? "text-terracotta-500" : "text-ink-500"
+              }`}
+            />
+            <span>Discover</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              void triggerHaptic("light");
+              handleNavigate("countries");
+            }}
+            aria-current={isCountriesActive ? "page" : undefined}
+            className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-bold transition ${
+              isCountriesActive
+                ? "text-atlas-700"
+                : "text-ink-500 active:scale-95"
+            }`}
+          >
+            <Flag
+              className={`h-5 w-5 ${
+                isCountriesActive ? "text-atlas-600" : "text-ink-500"
+              }`}
+            />
+            <span>Countries</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              void triggerHaptic("light");
+              handleNavigate("series");
+            }}
+            aria-current={isSeriesActive ? "page" : undefined}
+            className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-bold transition ${
+              isSeriesActive
+                ? "text-terracotta-600"
+                : "text-ink-500 active:scale-95"
+            }`}
+          >
+            <BookMarked
+              className={`h-5 w-5 ${
+                isSeriesActive ? "text-terracotta-500" : "text-ink-500"
+              }`}
+            />
+            <span>Origins</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              void triggerHaptic("light");
+              onOpenMobile();
+            }}
+            aria-label="Open Atlas, Timeline, Memory Quiz & Passport"
+            className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-bold transition ${
+              activeScreen === "timeline" ||
+              isMemoryActive ||
+              activeScreen === "passport"
+                ? "text-ink-900"
+                : "text-ink-500 active:scale-95"
+            }`}
+          >
+            <Globe2 className="h-5 w-5" />
+            <span>Atlas</span>
+          </button>
+        </div>
+      </nav>
     </>
   );
 }

@@ -1,16 +1,20 @@
+import type { CapacitorConfig } from "@capacitor/cli";
+
 /**
- * Capacitor configuration for wrapping Facts&Maps into an iOS / TestFlight app.
+ * Capacitor configuration for the Facts&Maps iOS app (TestFlight & App Store).
  *
- * Two deployment modes are supported:
- * 1. Hosted Production URL (Recommended for full Next.js API routes):
- *    Set `CAPACITOR_SERVER_URL=https://your-factsandmaps-domain.vercel.app` before running `npm run cap:sync`.
- * 2. Offline Static Shell + Remote API:
- *    Set `NEXT_PUBLIC_API_BASE_URL=https://your-factsandmaps-domain.vercel.app`, then run `npm run build:ios`
- *    (which exports static assets to `./out` and syncs into `./ios`).
+ * Default (App Store Recommended):
+ *   Packages the full offline-capable static bundle (`./out`) directly inside the iOS `.ipa`,
+ *   while calling `https://factsandmaps.vercel.app/api/*` whenever online (with automatic
+ *   offline fallbacks for all 3 games so it passes Apple Review Guideline 4.2).
+ *
+ * Optional Live-Reload Development Mode:
+ *   Set `CAPACITOR_SERVER_URL=https://factsandmaps.vercel.app` (or local LAN URL)
+ *   before running `npm run cap:sync`.
  */
 const serverUrl = process.env.CAPACITOR_SERVER_URL?.trim();
 
-const config = {
+const config: CapacitorConfig = {
   appId: "com.factsandmaps.app",
   appName: "Facts&Maps",
   webDir: "out",
@@ -18,19 +22,37 @@ const config = {
     ? {
         server: {
           url: serverUrl,
-          cleartext: false,
+          cleartext: serverUrl.startsWith("http://"),
         },
       }
-    : {}),
+    : {
+        server: {
+          iosScheme: "capacitor",
+          hostname: "app.factsandmaps.local",
+        },
+      }),
   ios: {
     contentInset: "automatic",
     backgroundColor: "#FAF5EB",
     preferredContentMode: "mobile",
     allowsLinkPreview: false,
+    limitsNavigationsToAppBoundDomains: false,
+    scrollEnabled: true,
   },
   plugins: {
-    Haptics: {
-      enabled: true,
+    SplashScreen: {
+      launchShowDuration: 1800,
+      launchAutoHide: true,
+      launchFadeOutDuration: 260,
+      backgroundColor: "#FAF5EB",
+      showSpinner: false,
+      splashFullScreen: true,
+      splashImmersive: false,
+    },
+    StatusBar: {
+      style: "LIGHT",
+      backgroundColor: "#FAF5EB",
+      overlaysWebView: false,
     },
   },
 };
